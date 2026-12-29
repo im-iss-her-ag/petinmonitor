@@ -9,18 +9,26 @@ const NHA: &str = include_str!("nha.js");
 
 pub struct Nao { pub ctx: Context, _rt: Runtime }
 
-/// thay hàm skin bằng bản Rust; bản JavaScript vẫn còn dưới tên skinJS để đối chiếu
-pub fn nap_hinh(c: &Ctx) -> Result<(), String> {
-    if MEO2D.matches("function skin(").count() != 1 { return Err("hai-meo/meo2d.js không còn đúng một hàm skin".into()) }
-    let ma = MEO2D.replace("function skin(", "const skin=globalThis.MEO_SKIN;function skinJS(").replace("return{C,MAU,", "return{skinJS,C,MAU,");
-    c.globals().set("MEO_SKIN", Function::new(c.clone(), da::skin_js)).catch(c).map_err(|e| e.to_string())?;
-    c.eval::<(), _>(ma).catch(c).map_err(|e| format!("meo2d.js: {e}"))
+/// Mấy chỗ nặng nhất của meo2d.js được thay bằng bản Rust ngay lúc nạp, file gốc giữ nguyên. Chỗ nào không còn khớp (hình đã sửa) thì để JavaScript tự làm: chậm hơn nhưng vẫn đúng.
+const THAY: [(&str, &str); 4] = [
+    ("function skin(", "const skin=globalThis.MEO_SKIN;function skinJS("),
+    ("on=pts.map(q=>wt(q)>0&&under(q))", "on=globalThis.MEO_DUOI(pts,pts.map(q=>wt(q)>0),done)"),
+    ("seps(w.map((v,i)=>[v[0],v[1],O.some(z=>inside(P[i],z))?0:1])", "seps((g=>w.map((v,i)=>[v[0],v[1],g[i]?0:1]))(globalThis.MEO_TRONG(P,O))"),
+    ("path=(q,c,noi)=>{const n=q.length;if(!noi)cr.newPath();", "path=(q,c,noi)=>{if(cr.duong)return cr.duong(q,!!c,!!noi);const n=q.length;if(!noi)cr.newPath();"),
+];
+/// nạp hình vẽ, trả về số chỗ đã thay được
+pub fn nap_hinh(c: &Ctx, nhanh: bool) -> Result<usize, String> {
+    let (mut ma, mut n) = (MEO2D.to_string(), 0);
+    if nhanh { for (cu, moi) in THAY { if ma.matches(cu).count() == 1 { ma = ma.replace(cu, moi); n += 1 } } }
+    let g = c.globals(); let gan = || { g.set("MEO_SKIN", Function::new(c.clone(), da::skin_js)?)?; g.set("MEO_DUOI", Function::new(c.clone(), da::duoi_js)?)?; g.set("MEO_TRONG", Function::new(c.clone(), da::trong_js)?) };
+    gan().catch(c).map_err(|e| e.to_string())?; c.eval::<(), _>(ma).catch(c).map_err(|e| format!("meo2d.js: {e}"))?; Ok(n)
 }
+pub const SO_THAY: usize = THAY.len();
 
 impl Nao {
     pub fn moi() -> Result<Nao, String> {
         let rt = Runtime::new().map_err(|e| e.to_string())?; let ctx = Context::full(&rt).map_err(|e| e.to_string())?;
-        ctx.with(|c| nap_hinh(&c))?; Ok(Nao { ctx, _rt: rt })
+        ctx.with(|c| nap_hinh(&c, true))?; Ok(Nao { ctx, _rt: rt })
     }
     /// `dat` gắn các hàm của máy vào đối tượng `may`, rồi dựng ngôi nhà
     pub fn dung(&self, dat: impl for<'js> FnOnce(&Ctx<'js>, &Object<'js>) -> rquickjs::Result<()>) -> Result<(), String> {

@@ -25,7 +25,7 @@ mod chay {
         while !m.thoat.get() {
             while PeekMessageW(&mut tin, None, 0, 0, PM_REMOVE).as_bool() { if tin.message == WM_QUIT { m.thoat.set(true) } let _ = TranslateMessage(&tin); DispatchMessageW(&tin); }
             lam_viec(); let cho = khung(); if m.thoat.get() { break }
-            if cho.is_zero() { let t = Instant::now(); if DwmFlush().is_err() || t.elapsed() < Duration::from_millis(1) { std::thread::sleep(Duration::from_millis(6)) } } // theo nhịp màn hình
+            if cho.is_zero() { let t = Instant::now(); if DwmFlush().is_err() || t.elapsed() < Duration::from_millis(1) { std::thread::sleep(Duration::from_millis(13)) } } // theo nhịp màn hình; máy không cho nhịp thì tự nghỉ
             else { MsgWaitForMultipleObjectsEx(None, cho.as_millis().max(1) as u32, QS_ALLINPUT, MWMO_INPUTAVAILABLE); }
         }
         m.don(); Ok(())

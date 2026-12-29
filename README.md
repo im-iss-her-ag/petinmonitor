@@ -1,6 +1,6 @@
 # Pet in Monitor
 
-Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nhảy lên biểu tượng, chui vào thư mục ngủ, để bạn nhấc, ném và vuốt ve. Hiện chạy trên Ubuntu 24.04 (GNOME Shell 46, Wayland).
+Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nhảy lên biểu tượng, chui vào thư mục ngủ, để bạn nhấc, ném và vuốt ve. Chạy trên Ubuntu 24.04 (GNOME Shell 46, Wayland) và Windows 10, 11 (64 bit).
 
 - Nuôi 1, 2 hoặc 3 con cùng lúc, mỗi con chọn một màu: đen, trắng, tam thể, mướp, xám tro.
 - Các con tự tránh nhau, không ngồi đè lên nhau.
@@ -14,11 +14,18 @@ Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nh
 
 Lệnh này dùng cho cả cài mới và cập nhật, không cần sudo. Chạy xong nó báo bản mới đã chạy hay phải đăng xuất một lần. Bấm biểu tượng mèo trên thanh trên cùng để chọn số con, màu và cỡ. Gỡ bằng `./ubuntu/go-bo.sh`.
 
+## Chạy trên Windows
+
+Chép `meo-nha.exe` vào đâu cũng được rồi mở lên, không phải cài gì. File chưa ký số nên lần đầu Windows có thể hiện "Windows protected your PC": bấm **More info**, rồi **Run anyway**.
+
+Bấm chuột phải vào mèo, hoặc bấm biểu tượng mèo ở khay đồng hồ, để chọn số con, màu, cỡ, tự chạy khi mở máy, thoát. Gỡ: bỏ dấu "Tự chạy khi mở máy", bấm Thoát rồi xoá file exe.
+
 ## Trong này có gì
 
 | Thư mục | Nội dung |
 |---|---|
 | `ubuntu/` | Tiện ích GNOME Shell |
+| `windows/` | Bản Windows: vỏ Rust, dựng ra một file `meo-nha.exe` |
 | `hai-meo/` | Hình vẽ mèo 2D: mã nguồn, ảnh PNG, SVG, trang xem thử `xem.html` |
 | `nguon/` | Nguồn của các bản cũ, bản vẽ 3D đã cất, hình gốc tải về |
 | `index.html`, `meo-3d.html`, `ban-1-sticker.html` | Các bản thử trên web trước đây, mở thẳng bằng trình duyệt |
@@ -41,6 +48,28 @@ Vài con số để chỉnh:
 - `CACH` trong `meo.js`: khoảng cách tối thiểu giữa hai con. `joy`: mức thích khi được vuốt, 0,25 thì dụi, 0,6 thì gừ gừ, 1 thì ra tim.
 - Lựa chọn của người dùng nằm trong `~/.config/meo-nha.json`.
 - Vị trí biểu tượng đọc từ `metadata::nautilus-icon-position` do tiện ích Desktop Icons NG ghi. Mèo chỉ đọc, không sửa hay mở file nào.
+
+## Bản Windows
+
+Mã nằm ở `windows/`. Bộ não và hình vẽ lấy thẳng từ `meo.js`, `hinh2d.js` của bản Ubuntu và `hai-meo/meo2d.js`, nhúng vào exe và chạy bằng QuickJS. Sửa mèo ở đó thì cả hai bản cùng đổi, bản Windows chỉ cần dựng lại.
+
+- `src/nha.js`: cùng việc với `chinh.js` của Ubuntu (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu).
+- `src/may.rs`: phần gọi Windows. Mỗi con mèo là một cửa sổ trong suốt; `xep` đặt nó vào đúng chỗ giữa các cửa sổ.
+- `src/viec.rs`, `src/mat.rs`: chụp màn hình tìm mặt phẳng và hỏi Explorer vị trí biểu tượng, chạy ở luồng riêng. Ảnh chỉ nằm trong bộ nhớ.
+- `src/ve.rs`: bút vẽ cùng tên hàm với Cairo. `src/da.rs`: mấy hàm nặng của `meo2d.js` viết lại bằng Rust, bảng thay nằm ở `THAY` trong `src/nao.rs`.
+- Lựa chọn nằm trong `%APPDATA%\meo-nha.json`, lỗi nếu có thì ghi vào `%APPDATA%\meo-nha-loi.txt`.
+
+Dựng exe trên Ubuntu (cần Rust):
+
+```
+sudo apt install gcc-mingw-w64-x86-64
+rustup target add x86_64-pc-windows-gnu
+cd windows
+cargo test
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+File ra ở `windows/target/x86_64-pc-windows-gnu/release/meo-nha.exe`. Mỗi lần đẩy mã lên, GitHub Actions cũng dựng exe rồi nuôi thử trên máy Windows thật bằng `windows/thu/thu.ps1`; tải exe và ảnh chụp ở trang của lần chạy đó.
 
 ## Hình vẽ (`hai-meo/`)
 

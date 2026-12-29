@@ -1,6 +1,6 @@
 //! Bút vẽ cho JavaScript, cùng tên hàm với Cairo, nên mã vẽ của bản Ubuntu dùng lại nguyên xi.
 //! Vẽ bằng tiny-skia. Kênh đỏ và xanh được đổi chỗ ngay từ đầu để ra đúng thứ tự BGRA mà Windows cần.
-use rquickjs::{Class, Ctx, Function, Object, Result, class::Trace};
+use rquickjs::{Array, Class, Ctx, Function, Object, Result, class::Trace};
 use std::{cell::RefCell, f32::consts::PI, rc::Rc};
 use tiny_skia::*;
 
@@ -84,6 +84,14 @@ impl But {
     fn curve_to(&self, a: f64, b: f64, c: f64, d: f64, x: f64, y: f64) { self.t.borrow_mut().cong(a as f32, b as f32, c as f32, d as f32, x as f32, y as f32) }
     fn arc(&self, x: f64, y: f64, r: f64, a: f64, b: f64) { self.t.borrow_mut().cung(x as f32, y as f32, r as f32, a as f32, (b as f32).min(a as f32 + 2. * PI)) }
     fn rectangle(&self, x: f64, y: f64, w: f64, h: f64) { let mut t = self.t.borrow_mut(); let (x, y, w, h) = (x as f32, y as f32, w as f32, h as f32); t.di(x, y); t.toi(x + w, y); t.toi(x + w, y + h); t.toi(x, y + h); t.duong.close() }
+    /// cả một đường kín: `cong` thì các điểm là điểm điều khiển, đường đi qua trung điểm. Giống hệt `path` trong meo2d.js
+    fn duong(&self, q: Array<'_>, cong: bool, noi: bool) -> Result<()> {
+        let p = crate::da::doc_diem(&q)?; let mut t = self.t.borrow_mut(); if !noi { t.duong = PathBuilder::new() } let n = p.len(); if n == 0 { return Ok(()) } let f = |a: [f64; 2]| (a[0] as f32, a[1] as f32);
+        if cong { let giua = |i: usize| { let (a, b) = (p[i % n], p[(i + 1) % n]); [(a[0] + b[0]) / 2., (a[1] + b[1]) / 2.] }; let (x, y) = f(giua(n - 1)); t.di(x, y);
+            for i in 0..n { let ((a, b), (x, y)) = (f(p[i]), f(giua(i))); let (c, d) = (t.d(a, b), t.d(x, y)); t.duong.quad_to(c.0, c.1, d.0, d.1); t.diem = (x, y) } }
+        else { for (i, a) in p.iter().enumerate() { let (x, y) = f(*a); if i == 0 { t.di(x, y) } else { t.toi(x, y) } } }
+        t.duong.close(); Ok(())
+    }
     fn close_path(&self) { self.t.borrow_mut().duong.close() }
     fn fill(&self) { self.t.borrow_mut().to(false) }
     fn fill_preserve(&self) { self.t.borrow_mut().to(true) }

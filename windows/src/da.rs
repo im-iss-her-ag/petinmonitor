@@ -1,6 +1,6 @@
 //! Hàm `skin` của meo2d.js viết lại bằng Rust: gộp các ống thân, chân, đuôi thành một đường viền liền.
 //! Đây là chỗ tốn thời gian nhất mỗi khung hình. Phải cho ra đúng từng điểm như bản JavaScript (xem tests/).
-use rquickjs::{Array, Ctx, Result};
+use rquickjs::{Array, Ctx, Object, Result};
 
 type D2 = [f64; 2];
 pub fn skin(ong: &[Vec<[f64; 3]>], dat: bool, ks: &[f64], h: f64, lan: usize) -> Vec<Vec<D2>> {
@@ -50,4 +50,22 @@ pub fn skin_js<'js>(c: Ctx<'js>, ong: Array<'js>, dat: bool, ks: Vec<f64>, h: f6
     let ra = Array::new(c.clone())?;
     for (i, l) in skin(&v, dat, &ks, h, lan).iter().enumerate() { let m = Array::new(c.clone())?; for (j, p) in l.iter().enumerate() { let q = Array::new(c.clone())?; q.set(0, p[0])?; q.set(1, p[1])?; m.set(j, q)? } ra.set(i, m)? }
     Ok(ra)
+}
+
+pub fn doc_diem(a: &Array) -> Result<Vec<D2>> { a.iter::<Array>().map(|p| { let p = p?; Ok([p.get(0)?, p.get(1)?]) }).collect() }
+fn trong(p: D2, q: &[D2]) -> bool { let mut c = false; let mut j = q.len().wrapping_sub(1); for i in 0..q.len() { let (a, b) = (q[i], q[j]); if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] { c = !c } j = i } c }
+
+/// `under` của meo2d.js cho cả loạt điểm: điểm nào (trong những điểm `xet`) nằm đè lên các phần đã vẽ
+pub fn duoi_js<'js>(pts: Array<'js>, xet: Vec<bool>, da_ve: Array<'js>) -> Result<Vec<bool>> {
+    if !xet.contains(&true) { return Ok(xet) }
+    let p = doc_diem(&pts)?; let mut ra = vec![false; p.len()];
+    for d in da_ve.iter::<Object>() { let d = d?;
+        if let Some(dia) = d.get::<_, Option<Array>>("disc")? { for c in dia.iter::<Array>() { let c = c?; let (x, y, r): (f64, f64, f64) = (c.get(0)?, c.get(1)?, c.get(2)?); let r = r - 1.2; if r <= 0. { continue }
+            for (i, q) in p.iter().enumerate() { if xet[i] && !ra[i] { let (a, b) = (q[0] - x, q[1] - y); ra[i] = a * a + b * b < r * r } } } }
+        else { let q = doc_diem(&d.get("pts")?)?; for i in 0..p.len() { if xet[i] && !ra[i] { ra[i] = trong(p[i], &q) } } } }
+    Ok(ra)
+}
+/// điểm nào của `p` nằm trong một trong các hình `hinh`
+pub fn trong_js<'js>(p: Array<'js>, hinh: Array<'js>) -> Result<Vec<bool>> {
+    let h: Vec<Vec<D2>> = hinh.iter::<Array>().map(|a| doc_diem(&a?)).collect::<Result<_>>()?; Ok(doc_diem(&p)?.into_iter().map(|q| h.iter().any(|z| trong(q, z))).collect())
 }

@@ -1,17 +1,21 @@
 // Thử phần dùng chung trên máy nào cũng được: da mèo bản Rust khớp bản JavaScript, và cả nhà mèo sống được lâu trên một màn hình giả.
-use meo_nha::{nao::{Nao, nap_hinh}, ve::ve_js};
+use meo_nha::{nao::{Nao, SO_THAY, nap_hinh}, ve::ve_js};
 use rquickjs::{Context, Ctx, Function, Runtime};
 
 #[test]
-fn da_khop_ban_javascript() {
-    let rt = Runtime::new().unwrap(); let c = Context::full(&rt).unwrap();
-    c.with(|c| { nap_hinh(&c).unwrap();
-        let loi: String = c.eval(r#"(()=>{const M=MEO2D;let n=0,xa=0;const cu=globalThis.MEO_SKIN;
-            for(const a of Object.keys(M.C.beo.dt))for(const u of [0,.3,.7])for(const h of [7,8.5,11]){const p=M.dang('beo',a,M.CHU_KY.beo[a]*u),K=[1,22,30,30,30,30,10];
-              const T=[p.than,p.bung,p.st.n,p.sp.n,p.tt.n,p.tp.n,p.duoi];const x=M.skinJS(T,u>.5,K,h,h>8?2:5),y=cu(T,u>.5,K,h,h>8?2:5);
-              if(x.length!=y.length||x.some((l,i)=>l.length!=y[i].length))return `${a} ${u} ${h}: khác số điểm`;x.forEach((l,i)=>l.forEach((q,j)=>{n++;xa=Math.max(xa,Math.abs(q[0]-y[i][j][0]),Math.abs(q[1]-y[i][j][1]))}))}
-            return n>5000&&xa<1e-6?'':`${n} điểm, lệch ${xa}`})()"#).unwrap();
-        assert_eq!(loi, "") });
+fn ve_khop_ban_javascript() {
+    // dựng mọi dáng, mọi màu bằng bản gốc rồi bằng bản có thay hàm, so từng điểm
+    let ve = |nhanh| { let rt = Runtime::new().unwrap(); let c = Context::full(&rt).unwrap(); c.with(|c| { let n = nap_hinh(&c, nhanh).unwrap(); if nhanh { assert_eq!(n, SO_THAY, "meo2d.js đã đổi, cần sửa bảng THAY trong src/nao.rs") }
+        c.eval::<Vec<f64>, _>(r#"(()=>{const M=MEO2D,o=[];let n=0;for(const a of Object.keys(M.C.beo.dt))for(const u of [.1,.6])for(const lat of [1,-1]){const mau=Object.keys(M.MAU)[n++%5],r=M.build('beo',M.xoayNguoi(M.dang('beo',a,M.CHU_KY.beo[a]*u),n%3/2),{mau,lat,vien:4,h:[7,8.5,11][n%3]});for(const q of r.parts){o.push(q.p.length);for(const p of q.p)o.push(p[0],p[1])}}return o})()"#).unwrap() }) };
+    let (goc, moi) = (ve(false), ve(true)); assert_eq!(goc.len(), moi.len()); assert!(goc.len() > 20000); let lech = goc.iter().zip(&moi).map(|(a, b)| (a - b).abs()).fold(0., f64::max); assert!(lech < 1e-6, "lệch {lech}");
+}
+
+#[test]
+fn net_khop_ban_javascript() {
+    let ve = |nhanh| { let rt = Runtime::new().unwrap(); let c = Context::full(&rt).unwrap(); c.with(|c| { nap_hinh(&c, nhanh).unwrap();
+        let f: Function = c.eval("cr=>{cr.translate(160,280);cr.scale(-.5,.5);MEO2D.cairo(cr,'beo',MEO2D.dang('beo','ngoi',.6),{mau:'muop',vien:4,h:9})}").unwrap(); ve_js(c.clone(), 320, 300, None, f).unwrap() }) };
+    let (a, b) = (ve(false), ve(true)); assert!(a.data().iter().filter(|v| **v > 0).count() > 20000);
+    let lech = a.data().iter().zip(b.data()).filter(|(x, y)| x.abs_diff(**y) > 6).count(); assert!(lech < 40, "{lech} kênh màu lệch");
 }
 
 const MAY_GIA: &str = r#"
@@ -49,7 +53,7 @@ fn but<'js>(c: Ctx<'js>, w: u32, h: u32, f: Function<'js>) -> rquickjs::Result<(
 #[test] #[ignore]
 fn toc_do() {
     let rt = Runtime::new().unwrap(); let c = Context::full(&rt).unwrap();
-    c.with(|c| { nap_hinh(&c).unwrap(); fn but<'js>(c: Ctx<'js>, w: u32, h: u32, f: Function<'js>) -> rquickjs::Result<()> { ve_js(c, w, h, None, f).map(|_| ()) }
+    c.with(|c| { nap_hinh(&c, true).unwrap(); fn but<'js>(c: Ctx<'js>, w: u32, h: u32, f: Function<'js>) -> rquickjs::Result<()> { ve_js(c, w, h, None, f).map(|_| ()) }
         c.globals().set("but", Function::new(c.clone(), but)).unwrap(); let t0 = std::time::Instant::now(); c.globals().set("gio", Function::new(c.clone(), move || t0.elapsed().as_secs_f64() * 1e3)).unwrap();
         let s: String = c.eval(r#"let o='';for(const mau of ['den','muop'])for(const k of [1,1.5,2]){const z=.29*.78*k,W=Math.ceil(560*z);let dung=0,t=gio();for(let i=0;i<60;i++){const p=MEO2D.xoayNguoi(MEO2D.dang('beo','di',i*.016),.9),q={mau,vien:k/z,net:Math.max(2.6,.85/z),h:Math.max(8.5,Math.min(11,2/z))};const a=gio();MEO2D.build('beo',p,q);dung+=gio()-a;but(W,W,cr=>{cr.translate(W/2,W*.95);cr.scale(z,z);MEO2D.cairo(cr,'beo',p,q)})}o+=`${mau} ${k*100}%: dựng hình ${(dung/60).toFixed(1)} ms, cả khung ${((gio()-t-dung)/60).toFixed(1)} ms\n`}o"#).unwrap(); println!("{s}") });
 }
