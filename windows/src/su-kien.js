@@ -362,10 +362,10 @@ export class SuKien {
   bam(id){for(const v of this.dien?.vatDs||[])if(v.id==id)v.bam?.()}
 
   /* bắt đầu: `tay` là người dùng tự chọn trong menu */
-  bat(su,tay){
+  bat(su,tay){   // su.nghe: nhạc nổi lên thì con đang ngủ cũng dậy nhảy, con nào bận thì thôi
     if(typeof su=='string')su=SU.find(q=>q&&q.ma==su);if(!su)return false;const nha=this.nha,san=q=>q.pet.cat.on?.kind=='floor'&&!q.pet.cat.home;
-    const ranh=nha.meo.filter(q=>{const c=q.pet.cat;return tay?c.s!='held':!c.hide&&!HARD.includes(c.s)&&!['nest','pet','dien'].includes(c.s)&&(su.ma=='mo'?c.s=='sleep':c.s!='sleep')&&(!!c.on)&&(su.san?san(q):this._thoang(su,q))&&!nha._phu(nha._monAt(c.X,c.Y))});
-    if(ranh.length<(su.it||1)||!tay&&su.het&&ranh.length<nha.meo.length)return false;this.dung();if(this.dien)return false;
+    const ranh=nha.meo.filter(q=>{const c=q.pet.cat;return tay?c.s!='held':su.nghe?!HARD.includes(c.s)&&!nha._phu(nha._monAt(c.X,c.Y)):!c.hide&&!HARD.includes(c.s)&&!['nest','pet','dien'].includes(c.s)&&(su.ma=='mo'?c.s=='sleep':c.s!='sleep')&&(!!c.on)&&(su.san?san(q):this._thoang(su,q))&&!nha._phu(nha._monAt(c.X,c.Y))});
+    if(ranh.length<(su.it||1)||!tay&&su.het&&!su.nghe&&ranh.length<nha.meo.length)return false;this.dung();if(this.dien)return false;
     const con=pick(ranh),d=new Dien(this,su,con);d.ds=su.het?[con,...ranh.filter(q=>q!=con)]:[con];d.gen=this._chay(d);this.dien=d;d.gen.next();nha._wake();return true}
   *_chay(d){const su=d.su,nha=this.nha;
     // về đúng chỗ diễn trước đã: con nào đang ở trên cao hay trong cửa sổ thì nhảy thẳng xuống sàn
