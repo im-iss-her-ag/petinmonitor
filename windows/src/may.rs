@@ -1,0 +1,243 @@
+//! Mọi thứ của Windows mà mèo cần: lớp hình trong suốt, danh sách cửa sổ, chuột, menu ở khay đồng hồ. JavaScript gọi qua đối tượng `may`.
+//! Thủ tục cửa sổ không bao giờ gọi JavaScript: nó chỉ xếp việc vào hàng (`Su`), vòng lặp chính lấy ra làm sau. Nhờ vậy không bị gọi lồng nhau.
+use crate::viec::{self, Tho};
+use meo_nha::ve::{Chu, ve_js};
+use rquickjs::{Array, Ctx, Function, Object, Result as Kq, Value};
+use std::{cell::{Cell, RefCell}, collections::VecDeque, ffi::c_void, path::PathBuf, rc::Rc};
+use tiny_skia::Pixmap;
+use windows::{Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System::{Com::*, LibraryLoader::*, Registry::*, SystemInformation::*}, UI::{HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*}}, core::*};
+
+pub const LOP_CHINH: PCWSTR = w!("MeoNhaChinh");
+const LOP_CON: PCWSTR = w!("MeoNhaCon");
+pub const TIN_XONG: u32 = WM_APP + 1; // thợ nền làm xong việc
+const TIN_KHAY: u32 = WM_APP + 2;
+pub const TIN_GOI: u32 = WM_APP + 3; // mở exe lần nữa: gọi mèo ra
+const TEN_KHOA: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
+
+/// việc chờ vòng lặp chính làm
+pub enum Su { Nhan(i32), Luot(i32), Tha(i32), Menu, Goi, Khung }
+
+struct Lop { con: HWND, fx: HWND, cho: Cell<(i32, i32)>, hien: Cell<bool>, hien_fx: Cell<bool>, hong: Cell<u32> }
+pub struct May {
+    pub chinh: HWND, k: Cell<f64>, lop: RefCell<Vec<Option<Lop>>>, pub su: RefCell<VecDeque<Su>>, pub thoat: Cell<bool>, chu: Option<Rc<Chu>>, pub tho: Tho,
+    ao: Option<IVirtualDesktopManager>, khay_lai: u32, bieu: HICON,
+}
+thread_local! { static MAY: RefCell<Option<Rc<May>>> = const { RefCell::new(None) }; }
+pub fn may() -> Rc<May> { MAY.with(|m| m.borrow().clone().expect("chưa dựng máy")) }
+
+/* ======================== dựng ======================== */
+pub fn dung() -> Result<Rc<May>> { unsafe {
+    let h: HINSTANCE = GetModuleHandleW(None)?.into();
+    let c = WNDCLASSW { lpfnWndProc: Some(tt_chinh), hInstance: h, lpszClassName: LOP_CHINH, ..Default::default() }; RegisterClassW(&c);
+    let c = WNDCLASSW { lpfnWndProc: Some(tt_con), hInstance: h, lpszClassName: LOP_CON, hCursor: LoadCursorW(None, IDC_HAND)?, ..Default::default() }; RegisterClassW(&c);
+    let chinh = CreateWindowExW(WS_EX_TOOLWINDOW, LOP_CHINH, w!("Mèo nhà"), WS_POPUP, 0, 0, 0, 0, None, None, Some(h), None)?;
+    let phong = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("Fonts");
+    let chu = Chu::doc(&["segoeuib.ttf", "arialbd.ttf", "tahomabd.ttf"].map(|f| phong.join(f)));
+    let bieu = LoadImageW(Some(h), PCWSTR(1 as _), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR).map(|i| HICON(i.0)).unwrap_or_default();
+    let m = Rc::new(May { chinh, k: Cell::new(1.), lop: RefCell::new(vec![]), su: Default::default(), thoat: Cell::new(false), chu, tho: Tho::moi(chinh), ao: CoCreateInstance(&VirtualDesktopManager, None, CLSCTX_INPROC_SERVER).ok(), khay_lai: RegisterWindowMessageW(w!("TaskbarCreated")), bieu });
+    MAY.with(|q| *q.borrow_mut() = Some(m.clone())); m.khay(true); sua_tu_chay(); Ok(m)
+} }
+
+unsafe extern "system" fn tt_chinh(h: HWND, tin: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    let m = MAY.with(|m| m.try_borrow().ok().and_then(|m| m.clone())); let Some(m) = m else { return unsafe { DefWindowProcW(h, tin, w, l) } };
+    let them = |s| m.su.borrow_mut().push_back(s);
+    match tin {
+        TIN_KHAY => { if matches!(l.0 as u32, WM_LBUTTONUP | WM_RBUTTONUP) { them(Su::Menu) } }
+        TIN_GOI => them(Su::Goi),
+        TIN_XONG => {} // chỉ để đánh thức vòng lặp
+        WM_TIMER => { them(Su::Khung); crate::lam_viec() } // chỉ có khi menu đang mở, xem `menu`
+        WM_CLOSE | WM_ENDSESSION => m.thoat.set(true),
+        t if t == m.khay_lai => m.khay(true), // Explorer vừa chạy lại
+        _ => return unsafe { DefWindowProcW(h, tin, w, l) },
+    }
+    LRESULT(0)
+}
+unsafe extern "system" fn tt_con(h: HWND, tin: u32, w: WPARAM, l: LPARAM) -> LRESULT { unsafe {
+    let m = MAY.with(|m| m.try_borrow().ok().and_then(|m| m.clone())); let Some(m) = m else { return DefWindowProcW(h, tin, w, l) };
+    let i = GetWindowLongPtrW(h, GWLP_USERDATA) as i32; let them = |s| m.su.borrow_mut().push_back(s);
+    match tin {
+        WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as _), // bấm vào mèo không cướp bàn phím của cửa sổ đang dùng
+        WM_LBUTTONDOWN => { SetCapture(h); if let Ok(c) = LoadCursorW(None, IDC_SIZEALL) { SetCursor(Some(c)); } them(Su::Nhan(i)) }
+        WM_MOUSEMOVE => { if !matches!(m.su.borrow().back(), Some(Su::Luot(j)) if *j == i) { them(Su::Luot(i)) } }
+        WM_LBUTTONUP => { them(Su::Tha(i)); let _ = ReleaseCapture(); }
+        WM_CAPTURECHANGED => them(Su::Tha(i)), // bị giành mất chuột cũng coi như thả tay
+        WM_RBUTTONUP => them(Su::Menu),
+        WM_DPICHANGED => {} // hình đã tính theo màn hình chính, không để Windows tự đổi cỡ
+        _ => return DefWindowProcW(h, tin, w, l),
+    }
+    LRESULT(0)
+} }
+
+impl May {
+    fn khay(&self, co: bool) { unsafe {
+        let mut n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.chinh, uID: 1, uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP, uCallbackMessage: TIN_KHAY, hIcon: self.bieu, ..Default::default() };
+        for (a, b) in n.szTip.iter_mut().zip("Mèo nhà".encode_utf16()) { *a = b }
+        let _ = Shell_NotifyIconW(if co { NIM_ADD } else { NIM_DELETE }, &n);
+    } }
+    pub fn don(&self) { self.khay(false); for l in self.lop.borrow_mut().drain(..).flatten() { unsafe { let _ = DestroyWindow(l.con); } } }
+    pub fn k(&self) -> f64 { self.k.get() }
+    /// chỗ con trỏ, đã đổi ra điểm ảnh lô-gic
+    pub fn chuot(&self) -> (f64, f64) { let mut p = POINT::default(); unsafe { let _ = GetCursorPos(&mut p); } (p.x as f64 / self.k(), p.y as f64 / self.k()) }
+    fn lop<R>(&self, i: usize, f: impl FnOnce(&Lop) -> R) -> Option<R> {
+        let mut v = self.lop.borrow_mut(); while v.len() <= i { v.push(None) }
+        if v[i].is_none() { v[i] = tao_lop(i).ok() }
+        let l = v[i].as_ref()?; let l = Lop { con: l.con, fx: l.fx, cho: l.cho.clone(), hien: l.hien.clone(), hien_fx: l.hien_fx.clone(), hong: l.hong.clone() }; drop(v); // nhả ra trước khi gọi Windows
+        let r = f(&l); if let Some(Some(q)) = self.lop.borrow().get(i) { q.cho.set(l.cho.get()); q.hien.set(l.hien.get()); q.hien_fx.set(l.hien_fx.get()); q.hong.set(l.hong.get()) } Some(r)
+    }
+
+    /* ---------- menu ---------- */
+    /// hiện menu, trả về mã của mục được bấm
+    pub fn menu(&self, muc: Vec<Muc>) -> Option<String> { unsafe {
+        let mut ma = vec![]; let mut anh = vec![]; let co = (22. * self.k()).round() as i32; let m = dung_menu(muc, &mut ma, &mut anh, co).ok()?;
+        let mut p = POINT::default(); let _ = GetCursorPos(&mut p); let _ = SetForegroundWindow(self.chinh); // thiếu dòng này thì bấm ra ngoài menu không tắt
+        SetTimer(Some(self.chinh), 1, 15, None); // menu đang mở thì vòng lặp chính bị giữ, nhờ đồng hồ này mà mèo vẫn cử động
+        let r = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, p.x, p.y, None, self.chinh, None).0;
+        let _ = KillTimer(Some(self.chinh), 1); let _ = PostMessageW(Some(self.chinh), WM_NULL, WPARAM(0), LPARAM(0)); let _ = DestroyMenu(m); for b in anh { let _ = DeleteObject(HBITMAP::into(b)); }
+        (r > 0).then(|| ma.swap_remove(r as usize - 1))
+    } }
+}
+
+fn tao_lop(i: usize) -> Result<Lop> { unsafe {
+    let h: HINSTANCE = GetModuleHandleW(None)?.into(); let ex = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST;
+    let con = CreateWindowExW(ex, LOP_CON, w!("Mèo"), WS_POPUP, 0, 0, 1, 1, None, None, Some(h), None)?; SetWindowLongPtrW(con, GWLP_USERDATA, i as isize);
+    // lớp tim, sao, chữ thuộc về lớp mèo nên luôn nằm ngay trên nó; chuột bấm xuyên qua
+    let fx = CreateWindowExW(ex | WS_EX_TRANSPARENT, LOP_CON, w!("Mèo"), WS_POPUP, 0, 0, 1, 1, Some(con), None, Some(h), None)?; SetWindowLongPtrW(fx, GWLP_USERDATA, i as isize);
+    Ok(Lop { con, fx, cho: Cell::new((i32::MIN, 0)), hien: Cell::new(false), hien_fx: Cell::new(false), hong: Cell::new(0) })
+} }
+
+/* ======================== hình ======================== */
+/// ảnh 32 bit của Windows, điểm ảnh BGRA nhân sẵn độ trong
+unsafe fn to_bitmap(w: i32, h: i32, px: Option<&[u8]>) -> Result<(HBITMAP, *mut u8)> { unsafe {
+    let bi = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0, ..Default::default() }, ..Default::default() };
+    let mut p: *mut c_void = std::ptr::null_mut(); let b = CreateDIBSection(None, &bi, DIB_RGB_COLORS, &mut p, None, 0)?;
+    if let Some(d) = px { std::ptr::copy_nonoverlapping(d.as_ptr(), p as *mut u8, d.len().min((w * h * 4) as usize)) } Ok((b, p as *mut u8))
+} }
+fn dan(hwnd: HWND, x: i32, y: i32, p: &Pixmap) -> Result<()> { unsafe {
+    let (w, h) = (p.width() as i32, p.height() as i32); let (b, _) = to_bitmap(w, h, Some(p.data()))?; let dc = CreateCompatibleDC(None); let cu = SelectObject(dc, b.into());
+    let bl = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+    let r = UpdateLayeredWindow(hwnd, None, Some(&POINT { x, y }), Some(&SIZE { cx: w, cy: h }), Some(dc), Some(&POINT::default()), COLORREF(0), Some(&bl), ULW_ALPHA);
+    SelectObject(dc, cu); let _ = DeleteDC(dc); let _ = DeleteObject(b.into()); r
+} }
+/// chụp một ô màn hình vào bộ nhớ
+pub fn chup(x: i32, y: i32, w: i32, h: i32) -> Option<meo_nha::mat::Anh> { unsafe {
+    if w <= 0 || h <= 0 { return None } let man = GetDC(None); let dc = CreateCompatibleDC(Some(man)); let mut ra = None;
+    if let Ok((b, p)) = to_bitmap(w, h, None) { let cu = SelectObject(dc, b.into()); if BitBlt(dc, 0, 0, w, h, Some(man), x, y, SRCCOPY).is_ok() { let _ = GdiFlush(); ra = Some(meo_nha::mat::Anh { px: std::slice::from_raw_parts(p, (w * h * 4) as usize).to_vec(), w: w as usize, h: h as usize }) } SelectObject(dc, cu); let _ = DeleteObject(b.into()); }
+    let _ = DeleteDC(dc); ReleaseDC(None, man); ra
+} }
+
+/* ======================== menu ======================== */
+pub enum Muc { Vach, Muc { t: String, ma: String, chon: bool, anh: Option<String>, con: Vec<Muc> } }
+/// đọc menu do JavaScript đưa
+pub fn doc_menu(a: Array) -> Kq<Vec<Muc>> {
+    a.iter::<Value>().map(|v| { let v = v?; let Some(o) = v.as_object() else { return Ok(Muc::Vach) };
+        Ok(Muc::Muc { t: o.get("t")?, ma: o.get::<_, Option<String>>("ma")?.unwrap_or_default(), chon: o.get::<_, Option<bool>>("chon")?.unwrap_or(false), anh: o.get("anh")?, con: o.get::<_, Option<Array>>("con")?.map(doc_menu).transpose()?.unwrap_or_default() }) }).collect()
+}
+fn mat_meo(mau: &str) -> &'static [u8] { macro_rules! a { ($f:literal) => { include_bytes!(concat!("../../ubuntu/meo-nha@pet.local/mau-", $f, ".png")) } } match mau { "trang" => a!("trang"), "tamthe" => a!("tamthe"), "muop" => a!("muop"), "xam" => a!("xam"), _ => a!("den") } }
+fn anh_menu(mau: &str, co: i32) -> Option<HBITMAP> {
+    let g = Pixmap::decode_png(mat_meo(mau)).ok()?; let mut p = Pixmap::new(co as u32, co as u32)?; let k = co as f32 / g.width() as f32;
+    p.draw_pixmap(0, 0, g.as_ref(), &tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bilinear, ..Default::default() }, tiny_skia::Transform::from_scale(k, k), None);
+    for q in p.data_mut().chunks_exact_mut(4) { q.swap(0, 2) } unsafe { to_bitmap(co, co, Some(p.data())).ok().map(|b| b.0) }
+}
+unsafe fn dung_menu(muc: Vec<Muc>, ma: &mut Vec<String>, anh: &mut Vec<HBITMAP>, co: i32) -> Result<HMENU> { unsafe {
+    let m = CreatePopupMenu()?;
+    for (i, q) in muc.into_iter().enumerate() { let mut o = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, ..Default::default() }; let mut chu: Vec<u16>;
+        match q { Muc::Vach => { o.fMask = MIIM_FTYPE; o.fType = MFT_SEPARATOR }
+            Muc::Muc { t, ma: k, chon, anh: mau, con } => { chu = t.encode_utf16().chain([0]).collect(); o.fMask = MIIM_STRING | MIIM_ID | MIIM_STATE; o.dwTypeData = PWSTR(chu.as_mut_ptr()); o.fState = if chon { MFS_CHECKED } else { MFS_UNCHECKED };
+                ma.push(k); o.wID = ma.len() as u32; if let Some(b) = mau.and_then(|a| anh_menu(&a, co)) { o.fMask |= MIIM_BITMAP; o.hbmpItem = b; anh.push(b) } if !con.is_empty() { o.fMask |= MIIM_SUBMENU; o.hSubMenu = dung_menu(con, ma, anh, co)? }
+                InsertMenuItemW(m, i as u32, true, &o)?; continue } }
+        InsertMenuItemW(m, i as u32, true, &o)?; }
+    Ok(m)
+} }
+
+/* ======================== cửa sổ của người dùng ======================== */
+fn dwm<T: Default>(h: HWND, a: DWMWINDOWATTRIBUTE) -> Option<T> { let mut v = T::default(); unsafe { DwmGetWindowAttribute(h, a, &mut v as *mut T as _, size_of::<T>() as u32).ok().map(|_| v) } }
+fn che_giau(h: HWND) -> bool { dwm::<u32>(h, DWMWA_CLOAKED).unwrap_or(0) != 0 }
+/// phần nhìn thấy, không tính viền bóng mờ
+fn khung(h: HWND) -> Option<RECT> { dwm::<RECT>(h, DWMWA_EXTENDED_FRAME_BOUNDS).filter(|r| r.right > r.left).or_else(|| unsafe { let mut r = RECT::default(); GetWindowRect(h, &mut r).ok().map(|_| r) }) }
+fn cua_minh(h: HWND) -> bool { let mut p = 0; unsafe { GetWindowThreadProcessId(h, Some(&mut p)); p == std::process::id() } }
+/// cửa sổ mèo quan tâm: thấy được, có thân, không phải đồ của Windows (thanh tác vụ, Start...) hay lớp phủ
+fn dang_ke(h: HWND) -> bool { unsafe {
+    if !IsWindowVisible(h).as_bool() || IsIconic(h).as_bool() { return false }
+    let ex = WINDOW_EX_STYLE(GetWindowLongW(h, GWL_EXSTYLE) as u32); if ex.contains(WS_EX_TRANSPARENT) || ex.contains(WS_EX_NOACTIVATE) || ex.contains(WS_EX_TOOLWINDOW) && !ex.contains(WS_EX_APPWINDOW) { return false }
+    if che_giau(h) || cua_minh(h) { return false }
+    let mut t = [0u16; 64]; let n = GetClassNameW(h, &mut t) as usize; let t = String::from_utf16_lossy(&t[..n]);
+    !["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", "TopLevelWindowForOverflowXamlIsland", "ForegroundStaging"].contains(&t.as_str())
+} }
+fn o_chu<'js>(c: &Ctx<'js>, r: &RECT, k: f64) -> Kq<Object<'js>> { let o = Object::new(c.clone())?; o.set("x", r.left as f64 / k)?; o.set("y", r.top as f64 / k)?; o.set("width", (r.right - r.left) as f64 / k)?; o.set("height", (r.bottom - r.top) as f64 / k)?; Ok(o) }
+fn ds_man() -> Vec<(RECT, RECT, bool, f64)> { unsafe {
+    unsafe extern "system" fn gom(m: HMONITOR, _: HDC, _: *mut RECT, l: LPARAM) -> BOOL { unsafe { (*(l.0 as *mut Vec<HMONITOR>)).push(m) } true.into() }
+    let mut v: Vec<HMONITOR> = vec![]; let _ = EnumDisplayMonitors(None, None, Some(gom), LPARAM(&mut v as *mut _ as isize));
+    v.into_iter().filter_map(|m| { let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() }; GetMonitorInfoW(m, &mut i).as_bool().then_some(())?; let (mut x, mut y) = (96, 96); let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut x, &mut y); Some((i.rcMonitor, i.rcWork, i.dwFlags & 1 != 0, x as f64 / 96.)) }).collect()
+} }
+fn quet<'js>(c: Ctx<'js>) -> Kq<Object<'js>> {
+    let m = may(); let ra = Object::new(c.clone())?; let mut man = ds_man(); if man.is_empty() { let r = RECT { left: 0, top: 0, right: 1280, bottom: 720 }; man.push((r, r, true, 1.)) }
+    let prim = man.iter().position(|q| q.2).unwrap_or(0); let k = man[prim].3; if m.k() != k { m.k.set(k); c.globals().get::<_, Object>("may")?.set("k", k)? }
+    let ms = Array::new(c.clone())?; for (i, q) in man.iter().enumerate() { let o = o_chu(&c, &q.0, k)?; let w = q.1; o.set("wx", w.left as f64 / k)?; o.set("wy", w.top as f64 / k)?; o.set("ww", (w.right - w.left) as f64 / k)?; o.set("wh", (w.bottom - w.top) as f64 / k)?; ms.set(i, o)? }
+    ra.set("prim", prim)?; ra.set("mons", ms)?;
+    unsafe extern "system" fn gom(h: HWND, l: LPARAM) -> BOOL { if dang_ke(h) { unsafe { (*(l.0 as *mut Vec<HWND>)).push(h) } } true.into() }
+    let mut v: Vec<HWND> = vec![]; unsafe { let _ = EnumWindows(Some(gom), LPARAM(&mut v as *mut _ as isize)); }
+    let ws = Array::new(c.clone())?; let mut n = 0;
+    for h in v.into_iter().rev() { let Some(r) = khung(h) else { continue }; if r.right - r.left < 60 || r.bottom - r.top < 40 { continue }
+        let phu = man.iter().any(|q| r.left <= q.0.left && r.top <= q.0.top && r.right >= q.0.right && r.bottom >= q.0.bottom) && unsafe { !(IsZoomed(h).as_bool() && WINDOW_STYLE(GetWindowLongW(h, GWL_STYLE) as u32).contains(WS_CAPTION)) };
+        let o = Object::new(c.clone())?; o.set("win", h.0 as usize as f64)?; o.set("r", o_chu(&c, &r, k)?)?; o.set("phu", phu)?; ws.set(n, o)?; n += 1 }
+    ra.set("wins", ws)?; Ok(ra)
+}
+fn cua_so(w: f64) -> HWND { HWND(w as usize as *mut c_void) }
+fn cua<'js>(c: Ctx<'js>, w: f64) -> Kq<Option<Object<'js>>> { unsafe {
+    let h = cua_so(w); let m = may(); if !IsWindow(Some(h)).as_bool() || !IsWindowVisible(h).as_bool() || IsIconic(h).as_bool() { return Ok(None) } let Some(r) = khung(h) else { return Ok(None) };
+    // bị giấu: hoặc nằm ở màn hình ảo khác (mèo trốn theo), hoặc ứng dụng đã đóng (mèo nhảy ra)
+    let an = che_giau(h); if an && m.ao.as_ref().and_then(|a| a.IsWindowOnCurrentVirtualDesktop(h).ok()).is_none_or(|b| b.as_bool()) { return Ok(None) }
+    let o = o_chu(&c, &r, m.k())?; o.set("an", an)?; Ok(Some(o))
+} }
+
+/* ======================== lớp mèo ======================== */
+fn hien(l: &Lop, co: bool) { if l.hien.replace(co) != co { unsafe { let _ = ShowWindow(l.con, if co { SW_SHOWNOACTIVATE } else { SW_HIDE }); if !co { l.hien_fx.set(false); let _ = ShowWindow(l.fx, SW_HIDE); } } } }
+fn ve<'js>(c: Ctx<'js>, i: usize, x: i32, y: i32, w: i32, h: i32, f: Function<'js>) -> Kq<()> { let m = may(); if !(1..4000).contains(&w) || !(1..4000).contains(&h) { return Ok(()) } let p = ve_js(c, w as u32, h as u32, m.chu.clone(), f)?; m.lop(i, |l| { if dan(l.con, x, y, &p).is_ok() { l.cho.set((x, y)) } hien(l, true) }); Ok(()) }
+fn ve_fx<'js>(c: Ctx<'js>, i: usize, x: i32, y: i32, w: i32, h: i32, f: Function<'js>) -> Kq<()> { let m = may(); let p = ve_js(c, w.clamp(1, 4000) as u32, h.clamp(1, 4000) as u32, m.chu.clone(), f)?; m.lop(i, |l| { let _ = dan(l.fx, x, y, &p); if l.hien.get() && !l.hien_fx.replace(true) { unsafe { let _ = ShowWindow(l.fx, SW_SHOWNOACTIVATE); } } }); Ok(()) }
+fn tat_fx(i: usize) { may().lop(i, |l| if l.hien_fx.replace(false) { unsafe { let _ = ShowWindow(l.fx, SW_HIDE); } }); }
+fn doi(i: usize, x: i32, y: i32) { may().lop(i, |l| if l.cho.replace((x, y)) != (x, y) { unsafe { let _ = SetWindowPos(l.con, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER); } }); }
+fn bo(i: usize) { let l = may().lop.borrow_mut().get_mut(i).and_then(|l| l.take()); if let Some(l) = l { unsafe { let _ = DestroyWindow(l.con); } } }
+
+fn dau_bang(h: HWND) -> bool { unsafe { WINDOW_EX_STYLE(GetWindowLongW(h, GWL_EXSTYLE) as u32).contains(WS_EX_TOPMOST) } }
+/// cửa sổ thấy được kế bên trên hoặc bên dưới, bỏ qua mèo và những cửa sổ ẩn
+fn ke(h: HWND, huong: GET_WINDOW_CMD) -> Option<HWND> { unsafe { let mut q = h; for _ in 0..2000 { q = GetWindow(q, huong).ok()?; if IsWindowVisible(q).as_bool() && !cua_minh(q) { return Some(q) } } None } }
+/// xếp lớp mèo vào đúng chỗ giữa các cửa sổ: 'tren' ngay trên cửa sổ w, 'day' dưới mọi cửa sổ, 'dau' trên hết
+fn xep(i: usize, kieu: String, w: f64) { may().lop(i, |l| unsafe {
+    const F: SET_WINDOW_POS_FLAGS = SET_WINDOW_POS_FLAGS(SWP_NOMOVE.0 | SWP_NOSIZE.0 | SWP_NOACTIVATE.0); let dat = |sau: HWND| { let _ = SetWindowPos(l.con, Some(sau), 0, 0, 0, 0, F); };
+    // xếp mãi không được (có chương trình khác giành chỗ) thì thỉnh thoảng mới thử lại, khỏi nhấp nháy
+    let lan = |dung: bool| { if dung { l.hong.set(0); return false } let n = l.hong.get(); l.hong.set(n + 1); n < 3 || n % 60 == 0 };
+    match kieu.as_str() {
+        "tren" => { let q = cua_so(w); if !lan(ke(l.con, GW_HWNDNEXT) == Some(q) && dau_bang(l.con) == dau_bang(q)) { return }
+            let mut tr = GetWindow(q, GW_HWNDPREV).ok(); while let Some(t) = tr && cua_minh(t) { tr = GetWindow(t, GW_HWNDPREV).ok() }
+            if dau_bang(q) { dat(HWND_TOPMOST); if let Some(t) = tr { dat(t) } }
+            else { if dau_bang(l.con) { dat(HWND_NOTOPMOST) } match tr { Some(t) if !dau_bang(t) => dat(t), _ => { dat(HWND_TOPMOST); dat(HWND_NOTOPMOST) } } } }
+        "day" => { let mut duoi = ke(l.con, GW_HWNDNEXT); while let Some(d) = duoi && !dang_ke(d) { duoi = ke(d, GW_HWNDNEXT) } if !lan(duoi.is_none() && !dau_bang(l.con)) { return } if dau_bang(l.con) { dat(HWND_NOTOPMOST) } dat(HWND_BOTTOM) }
+        _ => if lan(dau_bang(l.con)) { dat(HWND_TOPMOST) },
+    }
+}); }
+
+/* ======================== chuyện lặt vặt ======================== */
+fn nghi() -> f64 { unsafe { let mut l = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 }; if GetLastInputInfo(&mut l).as_bool() { GetTickCount().wrapping_sub(l.dwTime) as f64 / 1e3 } else { 0. } } }
+fn chuot() -> Vec<f64> { let (x, y) = may().chuot(); let an = unsafe { let nut = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON }; GetAsyncKeyState(nut.0 as i32) < 0 }; vec![x, y, an as u8 as f64] }
+fn thu_muc() -> PathBuf { std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
+/// lỗi thì ghi vào %APPDATA%\meo-nha-loi.txt, tối đa 20 lần mỗi lần chạy
+pub fn ghi_loi(s: &str) { thread_local! { static N: Cell<u32> = const { Cell::new(0) }; } let n = N.with(|n| n.replace(n.get() + 1)); if n < 20 { use std::io::Write; if let Ok(mut f) = std::fs::OpenOptions::new().create(true).write(true).append(n > 0).truncate(n == 0).open(thu_muc().join("meo-nha-loi.txt")) { let _ = writeln!(f, "{s}"); } } }
+
+fn dong_tu_chay() -> Option<String> { std::env::current_exe().ok().map(|p| format!("\"{}\"", p.display())) }
+fn doc_tu_chay() -> Option<String> { unsafe { let mut b = [0u16; 1024]; let mut n = size_of_val(&b) as u32; RegGetValueW(HKEY_CURRENT_USER, TEN_KHOA, w!("MeoNha"), RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as _), Some(&mut n)).ok().ok()?; Some(String::from_utf16_lossy(&b[..(n as usize / 2).saturating_sub(1)])) } }
+fn dat_tu_chay(co: bool) { unsafe { if co { if let Some(d) = dong_tu_chay() { let d: Vec<u16> = d.encode_utf16().chain([0]).collect(); let _ = RegSetKeyValueW(HKEY_CURRENT_USER, TEN_KHOA, w!("MeoNha"), REG_SZ.0, Some(d.as_ptr() as _), d.len() as u32 * 2); } } else { let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, TEN_KHOA, w!("MeoNha")); } } }
+/// file exe bị dời chỗ thì chỉnh lại đường dẫn tự chạy
+fn sua_tu_chay() { if let Some(c) = doc_tu_chay() && Some(c) != dong_tu_chay() { dat_tu_chay(true) } }
+
+/// gắn mọi hàm vào đối tượng `may` của JavaScript
+pub fn gan<'js>(c: &Ctx<'js>, o: &Object<'js>) -> Kq<()> {
+    macro_rules! ham { ($($ten:literal => $f:expr),* $(,)?) => { $(o.set($ten, Function::new(c.clone(), $f)?)?;)* } }
+    o.set("k", may().k())?;
+    ham!("quet" => quet, "cua" => cua, "ve" => ve, "veFx" => ve_fx, "tatFx" => tat_fx, "doi" => doi, "bo" => bo, "xep" => xep, "nghi" => nghi, "chuot" => chuot,
+        "hien" => |i: usize| { may().lop(i, |l| hien(l, true)); }, "an" => |i: usize| { may().lop(i, |l| hien(l, false)); },
+        "doc" => || std::fs::read_to_string(thu_muc().join("meo-nha.json")).unwrap_or_default(), "luu" => |s: String| { if let Err(e) = std::fs::write(thu_muc().join("meo-nha.json"), s) { ghi_loi(&format!("không lưu được lựa chọn: {e}")) } },
+        "tuChay" => || doc_tu_chay().is_some(), "datTuChay" => dat_tu_chay, "thoat" => || may().thoat.set(true),
+        "docBieu" => || may().tho.bieu(), "nhin" => |x: i32, y: i32, w: i32, h: i32, che: Vec<f64>| { let m = may(); m.tho.giao(viec::Viec::Nhin { x, y, w, h, k: m.k(), che }) },
+        "dai" => |i: i32, x: i32, y: i32, w: i32, h: i32, tam: f64, ne: f64| { let m = may(); m.tho.giao(viec::Viec::Dai { i, x, y, w, h, k: m.k(), tam, ne }) });
+    Ok(())
+}

@@ -1,0 +1,31 @@
+[package]
+name = "meo-nha"
+version = "0.1.0"
+edition = "2024"
+description = "Mèo nhà: mèo béo sống trên màn hình Windows"
+publish = false
+
+[dependencies]
+rquickjs = { version = "0.15", features = ["macro"] }
+tiny-skia = "0.12"
+ttf-parser = "0.25"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation", "Win32_Security", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Controls", "Win32_System_Com", "Win32_System_Ole",
+  "Win32_System_Variant", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_SystemServices"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+# cargo test chạy bản này: dựng nhanh, vẫn đủ lẹ để giả lập mấy phút sống của mèo
+[profile.dev]
+opt-level = 2
+debug = 1

@@ -139,6 +139,8 @@ function step(dt,now){
     p.rx=-sin(cat.h)*cat.ang;p.ry=-cos(cat.h)*cat.ang;v.rx=v.ry=0;g.sq=clamp(abs(cat.vy)/9000,0,.12);if(abs(cat.vx)>90)cat.dir=sign(cat.vx);
     face=cat.leap||drop>45||abs(cat.vx)>90?(cat.dir>0?-.2:-PI+.2):FRONT+cat.dir*.48;const lim=(cat.inside&&env.surf(cat.inside))||env.bounds();if(cat.X<lim.x0+30*S||cat.X>lim.x1-30*S){cat.X=clamp(cat.X,lim.x0+30*S,max(lim.x0+30*S,lim.x1-30*S));if(abs(cat.vx)>120){v.sq+=2;dash(cat.X);cat.hard=max(cat.hard||0,abs(cat.vx))}cat.vx*=-.55;cat.av*=-1}
     const top=(cat.inside?lim.top:env.bounds().y0)+(cat.inside?92*S:30);if(cat.Y<top&&cat.vy>0){cat.vy*=.6;cat.Y=cat.inside?top:cat.Y}
+    // đang rơi thì sàn luôn đỡ được, kể cả vừa nhảy từ sàn lên mà trượt; cửa sổ đang rơi vào bị đóng thì thôi không nhắm nữa. Thiếu dòng này mèo rơi mãi không về
+    if(cat.vy<=0){if(cat.skip?.kind=='floor')cat.skip=null;if(cat.inside&&!env.surf(cat.inside))cat.inside=cat.home=null;if(cat.home&&!env.surf({kind:'in',win:cat.home}))cat.home=null}
     if(cat.vy<=0){let hit=null;const list=cands();
       for(const o of list){if(cat.skip&&same(o,cat.skip))continue;const f=env.surf(o);if(!f||f.hidden||f.gone||f.covered&&o.kind=='mat')continue;const across=Y0<=f.y+2&&cat.Y>=f.y||(o.kind=='floor'||o.kind=='in')&&cat.Y>=f.y;if(across&&cat.X>f.x0-6&&cat.X<f.x1+6&&(!hit||f.y<hit.f.y))hit={o,f}}
       if(hit){const pw=-cat.vy,n=cat.then,h=cat.hard||0;cat.on={...hit.o};cat.Y=hit.f.y;cat.hard=0;cat.inside=cat.tgt=cat.skip=null;cat.ang=wrap(cat.ang);cat.av=0;v.sq-=clamp(pw/420,.1,3.2);cat.v.up=0;if(pw>520){dash(cat.X-16*S);dash(cat.X+16*S)}if(h>1100)cat.set('fall',{dur:1.5+min(1.4,(h-1100)/600)});else cat.set('land',{pw,then:n,dur:.07+min(.5,pw/2700)})}}}

@@ -1,0 +1,65 @@
+//! Mèo nhà cho Windows. Bộ não và hình vẽ là JavaScript dùng chung với bản Ubuntu; ở đây là vỏ nối nó với Windows.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+#[cfg(windows)] mod may;
+#[cfg(windows)] mod viec;
+
+#[cfg(not(windows))]
+fn main() { eprintln!("Bản này chỉ chạy trên Windows. Trên Ubuntu dùng ./ubuntu/cai-dat.sh") }
+
+#[cfg(windows)]
+mod chay {
+    use crate::{may::{self, Su, ghi_loi, may}, viec::Xong};
+    use meo_nha::nao::Nao;
+    use rquickjs::{Array, CatchResultExt, Function, Object, function::This};
+    use std::{cell::Cell, time::{Duration, Instant}};
+    use windows::{Win32::{Foundation::*, Graphics::Dwm::DwmFlush, System::{Com::*, Threading::CreateMutexW}, UI::WindowsAndMessaging::*}, core::*};
+
+    thread_local! { static NAO: std::cell::OnceCell<Nao> = const { std::cell::OnceCell::new() }; static LUC: Cell<Option<Instant>> = const { Cell::new(None) }; static BAN: Cell<bool> = const { Cell::new(false) }; }
+
+    pub fn chay() -> std::result::Result<(), String> { unsafe {
+        let _khoa = CreateMutexW(None, false, w!("Local\\MeoNhaPetInMonitor"));
+        if GetLastError() == ERROR_ALREADY_EXISTS { if let Ok(h) = FindWindowW(may::LOP_CHINH, None) { let _ = PostMessageW(Some(h), may::TIN_GOI, WPARAM(0), LPARAM(0)); } return Ok(()) } // đang chạy rồi: gọi mèo ra
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let m = may::dung().map_err(|e| e.to_string())?; let nao = Nao::moi()?; nao.dung(may::gan)?; NAO.with(|n| { let _ = n.set(nao); });
+        let mut tin = MSG::default();
+        while !m.thoat.get() {
+            while PeekMessageW(&mut tin, None, 0, 0, PM_REMOVE).as_bool() { if tin.message == WM_QUIT { m.thoat.set(true) } let _ = TranslateMessage(&tin); DispatchMessageW(&tin); }
+            lam_viec(); let cho = khung(); if m.thoat.get() { break }
+            if cho.is_zero() { let t = Instant::now(); if DwmFlush().is_err() || t.elapsed() < Duration::from_millis(1) { std::thread::sleep(Duration::from_millis(6)) } } // theo nhịp màn hình
+            else { MsgWaitForMultipleObjectsEx(None, cho.as_millis().max(1) as u32, QS_ALLINPUT, MWMO_INPUTAVAILABLE); }
+        }
+        m.don(); Ok(())
+    } }
+
+    fn goi<A: for<'js> rquickjs::function::IntoArgs<'js>>(ham: &str, a: A) { NAO.with(|n| if let Some(n) = n.get() && let Err(e) = n.goi(ham, a) { ghi_loi(&e) }) }
+    fn nhip() -> u8 { NAO.with(|n| n.get().map_or(1, |n| n.nhip())) }
+
+    /// tới lúc thì cho mèo sống thêm một nhịp; trả về thời gian còn được nghỉ, 0 là theo màn hình
+    fn khung() -> Duration {
+        let nghi = |n: u8| Duration::from_millis([0, 33, 80][n.min(2) as usize]); let gio = Instant::now(); let qua = LUC.get().map_or(Duration::from_millis(16), |l| gio - l);
+        if qua + Duration::from_millis(2) >= nghi(nhip()) && qua > Duration::from_millis(3) { LUC.set(Some(gio)); goi("khung", (qua.as_secs_f64(),)); return nghi(nhip()).saturating_sub(gio.elapsed()) }
+        nghi(nhip()).saturating_sub(qua).max(Duration::from_millis(1))
+    }
+
+    /// làm hết việc đang chờ: chuột, menu, kết quả của thợ nền
+    pub fn lam_viec() {
+        if BAN.replace(true) { return } let m = may();
+        while let Ok(x) = m.tho.xong.try_recv() { match x {
+            Xong::Nhin(l, x, y) => goi("nhinXong", (l.into_iter().map(|q| vec![q[0] as f64 + x as f64, q[1] as f64 + x as f64, q[2] as f64 + y as f64]).collect::<Vec<_>>(),)),
+            Xong::Dai(i, p) => goi("daiXong", (i, p)),
+            Xong::Bieu(l) => bieu(l) } }
+        loop { let s = m.su.borrow_mut().pop_front(); let Some(s) = s else { break }; let (x, y) = m.chuot();
+            match s { Su::Nhan(i) => goi("nhan", (i, x, y)), Su::Luot(i) => goi("luot", (i, x, y)), Su::Tha(i) => goi("tha", (i, x, y)), Su::Goi => goi("chon", ("goi",)), Su::Khung => { khung(); }
+                Su::Menu => { let muc = NAO.with(|n| n.get()?.ctx.with(|c| { let f = || { let nha: Object = c.globals().get("nha")?; may::doc_menu(nha.get::<_, Function>("menu")?.call::<_, Array>((This(nha.clone()),))?) }; f().catch(&c).map_err(|e| ghi_loi(&e.to_string())).ok() }));
+                    if let Some(muc) = muc { BAN.set(false); let ma = m.menu(muc); BAN.set(true); if let Some(ma) = ma { goi("chon", (ma,)) } } } } }
+        BAN.set(false)
+    }
+    fn bieu(l: Vec<crate::viec::Bieu>) { NAO.with(|n| { let Some(n) = n.get() else { return }; let k = may().k();
+        n.ctx.with(|c| { let f = || -> rquickjs::Result<()> { let a = Array::new(c.clone())?; for (i, b) in l.iter().enumerate() { let o = Object::new(c.clone())?; o.set("id", b.ten.as_str())?; o.set("dir", b.thu_muc)?; o.set("x", (b.x as f64 + (b.co - b.o) as f64 / 2.) / k)?; o.set("w", b.o as f64 / k)?; o.set("top", b.y as f64 / k)?; o.set("size", b.co as f64 / k)?; a.set(i, o)? }
+            let nha: Object = c.globals().get("nha")?; nha.get::<_, Function>("bieuXong")?.call::<_, ()>((This(nha.clone()), a)) }; if let Err(e) = f().catch(&c) { ghi_loi(&e.to_string()) } }) }) }
+
+    pub fn bao(s: &str) { let s: Vec<u16> = s.encode_utf16().chain([0]).collect(); unsafe { MessageBoxW(None, PCWSTR(s.as_ptr()), w!("Mèo nhà"), MB_ICONERROR); } }
+}
+#[cfg(windows)] use chay::lam_viec;
+#[cfg(windows)]
+fn main() { if let Err(e) = chay::chay() { may::ghi_loi(&e); chay::bao(&format!("Mèo không dậy được:\n{e}")) } }
