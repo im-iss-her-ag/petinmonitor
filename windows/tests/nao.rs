@@ -20,7 +20,7 @@ fn net_khop_ban_javascript() {
 
 const MAY_GIA: &str = r#"
 Object.assign(may,{dem:{},k:1.5,_vat:new Map,_lop:new Map,_gio:[2026,7,15,14,5,3],_tieng:0,_pin:-1,
-  vatVe(id,xuyen,[x,y,w,h],f){if(![x,y,w,h].every(Number.isInteger)||w<1||h<1||w>5000||h>3000)throw Error(`đồ vật ${id} khung lạ ${[x,y,w,h]}`);may._vat.set(id,{x,y,w,h,f,ke:may._vat.get(id)?.ke});may.dem.vat=(may.dem.vat||0)+1;if(may.dem.vat%25==0)may.but(w,h,f)},vatDoi(id,x,y){const v=may._vat.get(id);if(!v)throw Error("dời đồ vật chưa có");if(!Number.isInteger(x+y))throw Error("đồ vật lạc");v.x=x;v.y=y},vatBo:id=>may._vat.delete(id),vatKe(id,i,truoc){if(!may._vat.has(id))throw Error("kê đồ vật chưa có");may._vat.get(id).ke=[i,truoc]},tieng:()=>may._tieng,gio:()=>may._gio,pin:()=>may._pin,
+  vatVe(id,xuyen,[x,y,w,h],f){if(![x,y,w,h].every(Number.isInteger)||w<1||h<1||w>5000||h>3000)throw Error(`đồ vật ${id} khung lạ ${[x,y,w,h]}`);may._vat.set(id,{x,y,w,h,f,ke:may._vat.get(id)?.ke});may.dem.vat=(may.dem.vat||0)+1;if(may.dem.vat%25==0)may.but(w,h,f)},vatDoi(id,x,y){const v=may._vat.get(id);if(!v)throw Error("dời đồ vật chưa có");if(!Number.isInteger(x+y))throw Error("đồ vật lạc");v.x=x;v.y=y},vatBo:id=>may._vat.delete(id),vatKe(id,i,truoc){if(!may._vat.has(id))throw Error("kê đồ vật chưa có");may._vat.get(id).ke=[i,truoc]},noi(i){const v=may._lop.get(i);if(v){may._lop.delete(i);may._lop.set(i,v)}},tieng:()=>may._tieng,gio:()=>may._gio,pin:()=>may._pin,
   _t:0,_c:[600,300,0],_an:new Set,nghi:()=>1,chuot:()=>may._c,doc:()=>'{"so":3,"mau":["muop","sai","xam"]}',luu:s=>{may.luuLai=s},tuChay:()=>false,datTuChay(){},thoat(){may.daThoat=true},
   _w:new Map([[11,{x:300,y:400,width:700,height:420}],[12,{x:900,y:250,width:500,height:500}]]),
   cua:w=>may._w.get(w)??null,quet:()=>({prim:0,mons:[{x:0,y:0,width:1600,height:900,wx:0,wy:0,ww:1600,wh:860}],wins:[...may._w].map(([win,r])=>({win,r:{...r},phu:!!may._phu}))}),
@@ -93,6 +93,13 @@ fn keo_tu_noc_xuong_long_cua_so() {
     thu("may.doc=()=>'{\"chuyen\":\"tat\"}'", r#"(()=>{const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};chay(200);const c=nha.meo[0].pet.cat;c.on={kind:'win',win:11};c.home=c.inside=null;c.X=600;c.set('sit',{dur:99});chay(10);if(Math.abs(c.Y-404)>1)throw Error('chưa ở nóc '+c.Y);
         may._c=[600,350,1];nha.nhan(0,600,350);nha.luot(0,602,358);for(let y=358;y<610;y+=6){may._c=[602,y,1];chay(1)}chay(30);if(!c.hold?.up)throw Error('còn bám nóc');nha.tha(0,602,606);may._c=[602,606,0];chay(100);if(c.on?.kind=='win'||c.on?.win!=11)throw Error('không vào trong '+JSON.stringify(c.on));
         may._c=[600,350,0];c.home=null;c.on={kind:'win',win:11};c.set('sit',{dur:99});chay(5);nha.nhan(0,600,350);nha.luot(0,602,358);may._c=[602,362,1];chay(20);nha.tha(0,602,362);chay(30);if(c.on?.kind!='win')throw Error('nhích nhẹ mà rời nóc');return 'ổn'})()"#);
+}
+
+/// mèo ngồi trên cửa sổ sát mép trên màn hình: trò cần chỗ trống phía trên thì phải xuống sàn mới diễn
+#[test]
+fn tro_can_cho_trong_tren_dau() {
+    thu("may.doc=()=>'{\"chuyen\":\"tat\"}';may._w.get(11).y=110", r#"(()=>{const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};chay(200);const c=nha.meo[0].pet.cat;for(const m of ['mua','buom','anh','mo']){nha.sk.dung();c.inside=c.home=null;c.on={kind:'win',win:11};c.X=600;c.set('sit',{dur:99});chay(10);if(c.on?.kind!='win')throw Error('chưa ở nóc');nha.chon('su '+m);chay(180);if(c.s!='dien'||c.on?.kind!='floor')throw Error(m+' diễn ở '+JSON.stringify(c.on)+c.s);
+          for(const v of may._vat.values())if(v.y+v.h<0)throw Error(m+' bày đồ ngoài màn hình')}return 'ổn'})()"#);
 }
 
 /// để tự chơi nhiều giờ: có chuyện tự xảy ra, không lặp ngay, có nhắc giờ, đi vắng thì thôi

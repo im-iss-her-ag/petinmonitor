@@ -253,6 +253,9 @@ fn vat_ke(id: i32, i: usize, truoc: bool) { let m = may(); let Some(q) = m.vat.b
         let sau = if truoc { GetWindow(l.con, GW_HWNDPREV).unwrap_or(if dau_bang(l.con) { HWND_TOPMOST } else { HWND_TOP }) } else { l.con };
         let _ = SetWindowPos(q, Some(sau), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }); }
 
+/// đưa một con đang đứng dưới sàn lên trước mấy con khác
+fn noi(i: usize) { may().lop(i, |l| unsafe { if dau_bang(l.con) { for q in [l.con, l.fx] { let _ = SetWindowPos(q, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } } }); }
+
 /* ======================== chuyện lặt vặt ======================== */
 /// loa đang phát to cỡ nào, 0 tới 1; -1 là không biết. Chỉ hỏi Windows mức của đồng hồ âm lượng, không thu tiếng.
 fn tieng() -> f64 { let m = may(); let mut t = m.tai.borrow_mut();
@@ -280,7 +283,7 @@ pub fn gan<'js>(c: &Ctx<'js>, o: &Object<'js>) -> Kq<()> {
     macro_rules! ham { ($($ten:literal => $f:expr),* $(,)?) => { $(o.set($ten, Function::new(c.clone(), $f)?)?;)* } }
     o.set("k", may().k())?;
     ham!("quet" => quet, "cua" => cua, "ve" => ve, "veFx" => ve_fx, "tatFx" => tat_fx, "doi" => doi, "bo" => bo, "xep" => xep, "nghi" => nghi, "chuot" => chuot,
-        "vatVe" => vat_ve, "vatDoi" => vat_doi, "vatBo" => vat_bo, "vatKe" => vat_ke, "tieng" => tieng, "gio" => gio, "pin" => pin,
+        "vatVe" => vat_ve, "vatDoi" => vat_doi, "vatBo" => vat_bo, "vatKe" => vat_ke, "noi" => noi, "tieng" => tieng, "gio" => gio, "pin" => pin,
         "hien" => |i: usize| { may().lop(i, |l| hien(l, true)); }, "an" => |i: usize| { may().lop(i, |l| hien(l, false)); },
         "doc" => || std::fs::read_to_string(thu_muc().join("meo-nha.json")).unwrap_or_default(), "luu" => |s: String| { if let Err(e) = std::fs::write(thu_muc().join("meo-nha.json"), s) { ghi_loi(&format!("không lưu được lựa chọn: {e}")) } },
         "tuChay" => || doc_tu_chay().is_some(), "datTuChay" => dat_tu_chay, "thoat" => || may().thoat.set(true),

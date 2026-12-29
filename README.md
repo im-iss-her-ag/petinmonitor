@@ -18,7 +18,19 @@ Lệnh này dùng cho cả cài mới và cập nhật, không cần sudo. Chạ
 
 Chép `meo-nha.exe` vào đâu cũng được rồi mở lên, không phải cài gì. File chưa ký số nên lần đầu Windows có thể hiện "Windows protected your PC": bấm **More info**, rồi **Run anyway**.
 
-Bấm chuột phải vào mèo, hoặc bấm biểu tượng mèo ở khay đồng hồ, để chọn số con, màu, cỡ, tự chạy khi mở máy, thoát. Gỡ: bỏ dấu "Tự chạy khi mở máy", bấm Thoát rồi xoá file exe.
+Bấm chuột phải vào mèo, hoặc bấm biểu tượng mèo ở khay đồng hồ, để chọn số con, màu, cỡ, mũ, tự chạy khi mở máy, thoát. Gỡ: bỏ dấu "Tự chạy khi mở máy", bấm Thoát rồi xoá file exe.
+
+### Chuyện vui (chỉ có ở bản Windows)
+
+Vài phút một lần mèo tự bày ra một trò. Muốn xem ngay thì chọn trong menu **Chuyện vui**; **Tự có chuyện vui** chỉnh thưa, dày hay tắt hẳn.
+
+- Đồ chơi: cuộn len, thùng các-tông biết chạy, mưa cá, chấm laser theo chuột, chùm bóng bay (bấm cho nổ), robot hút bụi, câu cá, chụp ảnh lấy liền.
+- Chuyện lạ: đĩa bay bắt mèo, cổng thần kỳ, siêu mèo, cá mập, quả dưa chuột.
+- Nhẹ nhàng: đám mây khó tính, bướm (tối thì đom đóm), nhảy theo nhạc đang mở trên máy, nằm mơ, nhảy dù lúc mới mở, pháo hoa.
+- Từ hai con: đua mèo, tháp mèo.
+- Mũ theo mùa lễ, pháo hoa giao thừa, nhắc nghỉ mắt sau 50 phút, nhắc ngủ khi khuya, báo pin yếu. Tắt được trong menu.
+
+Nhấc mèo lên hay mở phim toàn màn hình thì trò dừng ngay. Để nhảy theo nhạc, mèo chỉ đọc mức to nhỏ của loa, không thu tiếng.
 
 ## Trong này có gì
 
@@ -54,6 +66,7 @@ Vài con số để chỉnh:
 Mã nằm ở `windows/`. Bộ não và hình vẽ lấy thẳng từ `meo.js`, `hinh2d.js` của bản Ubuntu và `hai-meo/meo2d.js`, nhúng vào exe và chạy bằng QuickJS. Sửa mèo ở đó thì cả hai bản cùng đổi, bản Windows chỉ cần dựng lại.
 
 - `src/nha.js`: cùng việc với `chinh.js` của Ubuntu (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu).
+- `src/su-kien.js`: kịch bản các chuyện vui, mỗi chuyện là một hàm `function*` kể từng bước; thêm chuyện mới thì thêm hàm và một dòng trong `SU`. `src/do-vat.js`: hình vẽ đồ vật, mũ áo.
 - `src/may.rs`: phần gọi Windows. Mỗi con mèo là một cửa sổ trong suốt; `xep` đặt nó vào đúng chỗ giữa các cửa sổ.
 - `src/viec.rs`, `src/mat.rs`: chụp màn hình tìm mặt phẳng và hỏi Explorer vị trí biểu tượng, chạy ở luồng riêng. Ảnh chỉ nằm trong bộ nhớ.
 - `src/ve.rs`: bút vẽ cùng tên hàm với Cairo. `src/da.rs`: mấy hàm nặng của `meo2d.js` viết lại bằng Rust, bảng thay nằm ở `THAY` trong `src/nao.rs`.
@@ -64,7 +77,7 @@ Dựng exe trên Ubuntu (cần rustup, nó tự tải đúng phiên bản Rust �
 ```
 sudo apt install gcc-mingw-w64-x86-64
 cd windows
-cargo test
+cargo test --release
 cargo build --release --target x86_64-pc-windows-gnu
 ```
 

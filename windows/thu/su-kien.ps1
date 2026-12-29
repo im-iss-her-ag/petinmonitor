@@ -4,7 +4,7 @@ param([string]$Exe, [string]$Anh = "anh", [string]$TenHam = "", [int]$TiLe = 100
 trap { Gay $_ }
 
 Set-Content $luu '{"so":3,"size":0.78,"mau":["den","tamthe","muop"],"chuyen":"tat","nhac":false,"mu":"khong"}'; $p = Nuoi; $chinh = [U]::Tim("MeoNhaChinh", $false); $h = $p.Handle.ToInt64()
-[void](Cho 12 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) }); $nha = Mo-Cua "Đang làm việc" (90 * $k) (60 * $k) (420 * $k) (260 * $k); $gdi = [U]::Gdi($h); $user = [U]::User($h)
+[void](Cho 12 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) }); $nha = Mo-Cua "Đang làm việc" (90 * $k) (60 * $k) (420 * $k) (260 * $k); $gdi = 0; $user = 0
 # tên trong menu và những giây cần chụp
 $het = @(@("Cuộn len", 5), @("Thùng", 7), @("Mưa cá", 3), @("Chấm laser", 5), @("Robot", 10), @("Câu cá", 6), @("Chụp ảnh", 6)), @(@("Đĩa bay", 5), @("Cổng", 5), @("Siêu mèo", 6), @("Cá mập", 7), @("Quả dưa", 5), @("Đám mây", 9), @("Bướm", 5)), @(@("Nhảy theo", 5), @("Nằm mơ", 4), @("Nhảy dù", 4), @("Pháo hoa", 6), @("Đua mèo", 7), @("Tháp mèo", 9))
 $ds = if ($env:PHAN) { $het[[int]$env:PHAN - 1] } else { $het[0] + $het[1] + $het[2] }; $so = 0
@@ -14,11 +14,13 @@ foreach ($s in $ds) { $so++; $ten = $s[0]; [U]::Truoc($nha); Ngu .3; if (-not (B
     if (-not $chup -and ((Get-Date) - $bat).TotalSeconds -ge $s[1]) { $chup = $true; Chup "$so-$($ten -replace ' ', '-')"; $moi = [U]::DangDung() -ne $dung }
     if ($ten -eq "Chấm laser") { $n++; [U]::Toi([int]($man.Rt * (.5 + .35 * [math]::Sin($n / 9))), [int]($san - 30 * $k)) }
     # hết đồ liền ba giây là đã diễn xong
-    if ($v -eq 0) { $trong++ } else { $trong = 0 }; if ($chup -and $trong -ge 30) { break }; Ngu .1 }
+    if ($v -eq 0) { $trong++ } else { $trong = 0 }; if ($chup -and $trong -ge 30 -and ($ten -ne "Siêu mèo" -or ((Get-Date) - $bat).TotalSeconds -gt 18)) { break }; Ngu .1 }
   $dai = ((Get-Date) - $bat).TotalSeconds; $p.Refresh(); $cpu = ($p.TotalProcessorTime.TotalSeconds - $c0) / $dai * 100
   # siêu mèo chỉ mặc đồ, không bày món nào
-  Bao $ten (($max -gt 0 -or $ten -eq "Siêu mèo") -and $trong -ge 30 -and -not $moi -and $cham -lt 500) ("{0:n0} giây, nhiều nhất {1} món đồ, trả lời chậm nhất {2} ms, {3:n0}% của một nhân{4}{5}" -f $dai, $max, $cham, $cpu, $(if ($moi) { ", GIÀNH BÀN PHÍM" }), $(if ($trong -lt 30) { ", CHƯA DỌN" })) }
-Bao "diễn xong không rò" ([U]::Gdi($h) -le $gdi + 6 -and [U]::User($h) -le $user + 6) "GDI $gdi -> $([U]::Gdi($h)), USER $user -> $([U]::User($h))"
+  Bao $ten (($max -gt 0 -or $ten -eq "Siêu mèo") -and $trong -ge 30 -and -not $moi -and $cham -lt 500) ("{0:n0} giây, nhiều nhất {1} món đồ, trả lời chậm nhất {2} ms, {3:n0}% của một nhân{4}{5}" -f $dai, $max, $cham, $cpu, $(if ($moi) { ", GIÀNH BÀN PHÍM" }), $(if ($trong -lt 30) { ", CHƯA DỌN" }))
+  # mở menu và lấy phông lần đầu có nạp vài thứ dùng mãi, nên lấy mốc sau trò đầu tiên
+  if ($so -eq 1) { $gdi = [U]::Gdi($h); $user = [U]::User($h) } }
+Bao "diễn xong không rò" ([U]::Gdi($h) -le $gdi + 2 -and [U]::User($h) -le $user + 2) "GDI $gdi -> $([U]::Gdi($h)), USER $user -> $([U]::User($h))"
 
 if ($env:PHAN -ne "2" -and $env:PHAN -ne "3") {
   # bấm vào bóng bay thì nổ, không giành bàn phím

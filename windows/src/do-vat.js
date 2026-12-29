@@ -64,7 +64,9 @@ export const cup=cr=>{dan(cr,[[()=>gap(cr,[[-13,-34],[13,-34],[12,-18,6,-12,0,-1
 export const manh=(cr,L,t)=>{for(const q of L){const x=q.x+q.vx*t*(1-t*.12),y=q.y+q.vy*t+150*t*t*.5,a=clamp((q.s-t)*2,0,1);if(a<=0)continue;cr.save();cr.translate(x,y);cr.rotate(q.g+t*q.q);cr.scale(1,abs(cos(t*q.q*1.3+q.g))*.9+.1);cr.rectangle(-q.r,-q.r*.6,q.r*2,q.r*1.2);cr.restore();to(cr,q.m,a);cr.newPath()}};
 export const phao=(cr,t)=>{dan(cr,[[()=>gap(cr,[[-6,0],[-6,-24],[0,-34],[6,-24],[6,0]]),'#ef4b4b'],[()=>gap(cr,[[-6,-6],[-12,2],[-6,2]]),'#ffc83d'],[()=>gap(cr,[[6,-6],[12,2],[6,2]]),'#ffc83d']],1.8);hop(cr,-6,-18,12,5);to(cr,TRANG,.85);if(t>0)for(let i=0;i<3;i++){gap(cr,[[-4+i,2],[-2+sin(t*40+i)*3,12+i*4],[4-i,2]]);to(cr,['#ffd23e','#ff9f3f','#fff3b0'][i],.9)}};
 // một chùm pháo hoa nổ từ tâm; L: các tia {a, v, m}
-export const chum=(cr,t,L,song=1.7)=>{const u=t/song;if(u>=1)return;for(const q of L){const k=1-Math.exp(-t*2.6),r=q.v*k,g=60*t*t*.5;for(let i=0;i<4;i++){const w=max(0,r-i*q.v*.055*(1-u)*2),x=cos(q.a)*w,y=sin(q.a)*w+g*(1-i*.08);bau(cr,x,y,(2.7-i*.5)*(1-u*.6));to(cr,i?q.m:TRANG,(1-u)*(1-i*.2)*(u>.6?.55+.45*sin(t*50+q.a*9):1))}}};
+export const chum=(cr,t,L,song=2)=>{const u=t/song;if(u>=1)return;if(t<.22)for(const[r,a]of[[46,.25],[26,.5],[12,1]]){bau(cr,0,0,r*(.5+t*3));to(cr,'#fffbe0',a*(1-t/.22))}
+  const vi=(q,t)=>{const k=q.v*(1-Math.exp(-2.5*t));return[cos(q.a)*k,sin(q.a)*k+34*t*t]};
+  for(const q of L){const nhay=u>.55?.5+.5*sin(t*46+q.a*23):1,al=min(1,(1-u)*2.2);for(const[d,r,a]of[[.05,5.2,.28],[.30,1.3,.35],[.24,1.6,.5],[.18,2,.65],[.12,2.4,.8],[.06,2.8,.95]]){if(t<d)continue;const[x,y]=vi(q,t-(d==.05?0:d));bau(cr,x,y,r*(1-u*.45));to(cr,q.m,a*al*(d==.05?nhay:1))}const[x,y]=vi(q,t);bau(cr,x,y,3*(1-u*.5));to(cr,u<.75?'#fffdf0':q.m,al*nhay)}};
 export const baoLiXi=cr=>{dan(cr,[[()=>hop(cr,-11,-16,22,32,2.5),'#d92b2b']]);gap(cr,[[-11,-13],[0,-4],[11,-13]],false);net(cr,'#ffd23e',1.8);bau(cr,0,4,5.5);to(cr,'#ffd23e')};
 
 /* ======================== trang phục: phu = {om, ve, sau} ======================== */
