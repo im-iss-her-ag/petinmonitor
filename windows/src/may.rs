@@ -221,7 +221,7 @@ fn nghi() -> f64 { unsafe { let mut l = LASTINPUTINFO { cbSize: size_of::<LASTIN
 fn chuot() -> Vec<f64> { let (x, y) = may().chuot(); let an = unsafe { let nut = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON }; GetAsyncKeyState(nut.0 as i32) < 0 }; vec![x, y, an as u8 as f64] }
 fn thu_muc() -> PathBuf { std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
 /// lỗi thì ghi vào %APPDATA%\meo-nha-loi.txt, tối đa 20 lần mỗi lần chạy
-pub fn ghi_loi(s: &str) { thread_local! { static N: Cell<u32> = const { Cell::new(0) }; } let n = N.with(|n| n.replace(n.get() + 1)); if n < 20 { use std::io::Write; if let Ok(mut f) = std::fs::OpenOptions::new().create(true).write(true).append(n > 0).truncate(n == 0).open(thu_muc().join("meo-nha-loi.txt")) { let _ = writeln!(f, "{s}"); } } }
+pub fn ghi_loi(s: &str) { static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0); let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if n < 20 { use std::io::Write; if let Ok(mut f) = std::fs::OpenOptions::new().create(true).write(true).append(n > 0).truncate(n == 0).open(thu_muc().join("meo-nha-loi.txt")) { let _ = writeln!(f, "{s}"); } } }
 
 fn dong_tu_chay() -> Option<String> { std::env::current_exe().ok().map(|p| format!("\"{}\"", p.display())) }
 fn doc_tu_chay() -> Option<String> { unsafe { let mut b = [0u16; 1024]; let mut n = size_of_val(&b) as u32; RegGetValueW(HKEY_CURRENT_USER, TEN_KHOA, w!("MeoNha"), RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as _), Some(&mut n)).ok().ok()?; Some(String::from_utf16_lossy(&b[..(n as usize / 2).saturating_sub(1)])) } }

@@ -1,6 +1,7 @@
 //! Mèo nhà cho Windows. Bộ não và hình vẽ là JavaScript dùng chung với bản Ubuntu; ở đây là vỏ nối nó với Windows.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 #[cfg(windows)] mod may;
+#[cfg(windows)] mod sap;
 #[cfg(windows)] mod viec;
 
 #[cfg(not(windows))]
@@ -63,6 +64,7 @@ mod chay {
 #[cfg(windows)] use chay::lam_viec;
 #[cfg(windows)]
 fn main() {
+    sap::canh();
     std::panic::set_hook(Box::new(|p| may::ghi_loi(&format!("sập: {p}")))); // không có cửa sổ dòng lệnh nên phải tự ghi lại
     if let Err(e) = chay::chay() { may::ghi_loi(&e); chay::bao(&format!("Mèo không dậy được:\n{e}")) }
 }

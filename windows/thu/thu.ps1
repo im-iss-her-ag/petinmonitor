@@ -1,5 +1,5 @@
 ﻿# Nuôi thử mèo trên Windows thật: cầm chuột nhấc, thả, kéo cửa sổ rồi xem mèo có ở đúng chỗ không. Cần một màn hình đang mở, đừng đụng chuột lúc chạy.
-param([string]$Exe, [string]$Anh = "anh")
+param([string]$Exe, [string]$Anh = "anh", [string]$TenHam = "")
 $ErrorActionPreference = "Stop"; New-Item -ItemType Directory -Force $Anh | Out-Null; $Exe = (Resolve-Path $Exe).Path; $Anh = (Resolve-Path $Anh).Path
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms @"
@@ -56,14 +56,18 @@ public static class U {
 }
 "@
 [U]::Dpi()
-$hong = 0; $dau = Get-Date; trap { Write-Host "::error::bài thử gãy: $_ (dòng $($_.InvocationInfo.ScriptLineNumber))"; Write-Host ([U]::Ke()); Chup 'gay'; Get-Content "$env:APPDATA\meo-nha-loi.txt" -ErrorAction SilentlyContinue; exit 99 }
+$hong = 0; $dau = Get-Date; trap { Write-Host "::error::bài thử gãy: $_ (dòng $($_.InvocationInfo.ScriptLineNumber))"; Write-Host ([U]::Ke()); Chup 'gay'; Nhat-Ky; exit 99 }
 $man = [System.Windows.Forms.Screen]::PrimaryScreen
 function Bao($ten, $dung, $them = "") { if ($dung) { Write-Host "::notice::DAT  $ten $them" } else { $script:hong++; Write-Host "::error::HONG $ten $them"; Write-Host ([U]::Ke()); Chup "hong-$($script:hong)" } }
 function Ngu($s) { Start-Sleep -Milliseconds ([int]($s * 1000)) }
 function Chup($ten) { $b = $man.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $b.Size); $i.Save("$Anh\$ten.png")
   # in thêm một bản nhỏ vào nhật ký để xem được mà không cần tải kho ảnh
   $n = New-Object Drawing.Bitmap $i, 640, 480; $m = New-Object IO.MemoryStream; $n.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "ANH $ten $([Convert]::ToBase64String($m.ToArray()))"; $n.Dispose(); $g.Dispose(); $i.Dispose() }
-function Nhat-Ky { Get-Content "$env:APPDATA\meo-nha-loi.txt" -Encoding UTF8 -ErrorAction SilentlyContinue; Get-WinEvent -FilterHashtable @{LogName = 'Application'; StartTime = $dau; ProviderName = 'Application Error', 'Windows Error Reporting', 'SideBySide' } -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "SUCO $($_.Message -replace '\s+', ' ')" } }
+function Nhat-Ky {
+  $l = @(Get-Content "$env:APPDATA\meo-nha-loi.txt" -Encoding UTF8 -ErrorAction SilentlyContinue); $l | ForEach-Object { Write-Host "LOI $_" }
+  if ($TenHam -and (Test-Path $TenHam)) { $ham = @(Get-Content $TenHam | ForEach-Object { , @([Convert]::ToInt64($_.Substring(0, 16), 16), $_.Substring(19)) })
+    foreach ($m in [regex]::Matches(($l -join ' '), '\+([0-9a-f]+)')) { $d = 0x140000000 + [Convert]::ToInt64($m.Groups[1].Value, 16); $a = 0; $b = $ham.Count - 1; while ($a -lt $b) { $g = [int][math]::Ceiling(($a + $b) / 2); if ($ham[$g][0] -le $d) { $a = $g } else { $b = $g - 1 } }; Write-Host "HAM $($m.Value) $($ham[$a][1])" } }
+  Get-WinEvent -FilterHashtable @{LogName = 'Application'; StartTime = $dau; ProviderName = 'Application Error', 'Windows Error Reporting', 'SideBySide' } -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "SUCO $($_.Message -replace '\s+', ' ')" } }
 function Meo { [U]::Meo() }
 function Mo($r) { "[$($r.L),$($r.T) - $($r.Rt),$($r.B)]" }
 function Chan { ([U]::O((Meo))).B }
@@ -85,7 +89,7 @@ if (-not $nha) { throw "không mở được cửa sổ thử" }
 [U]::Truoc($nha)
 
 $p = Start-Process $Exe -PassThru; $null = $p.Handle; Ngu 4; $m = Meo
-if ($p.HasExited) { Ngu 3; Nhat-Ky; throw ("mèo tự tắt, mã thoát 0x{0:x}" -f $p.ExitCode) }
+if ($p.HasExited) { Ngu 3; throw ("mèo tự tắt, mã thoát 0x{0:x}" -f $p.ExitCode) }
 Bao "mèo dậy" ([U]::Hien($m) -and -not $p.HasExited) (Mo ([U]::O($m))); Chup "1-day"
 $truoc = [U]::DangDung()
 $san = $man.WorkingArea.Bottom - 3; $ok = $false; for ($i = 0; $i -lt 20 -and -not $ok; $i++) { $ok = [math]::Abs((Chan) - $san) -le 8; Ngu .1 }
