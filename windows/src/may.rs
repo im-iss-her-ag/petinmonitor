@@ -74,7 +74,7 @@ impl May {
         for (a, b) in n.szTip.iter_mut().zip("Mèo nhà".encode_utf16()) { *a = b }
         let _ = Shell_NotifyIconW(if co { NIM_ADD } else { NIM_DELETE }, &n);
     } }
-    pub fn don(&self) { self.khay(false); for l in self.lop.borrow_mut().drain(..).flatten() { unsafe { let _ = DestroyWindow(l.con); } } }
+    pub fn don(&self) { self.khay(false); for l in self.lop.borrow_mut().drain(..).flatten() { dep(&l) } }
     pub fn k(&self) -> f64 { self.k.get() }
     /// chỗ con trỏ, đã đổi ra điểm ảnh lô-gic
     pub fn chuot(&self) -> (f64, f64) { let mut p = POINT::default(); unsafe { let _ = GetCursorPos(&mut p); } (p.x as f64 / self.k(), p.y as f64 / self.k()) }
@@ -100,8 +100,8 @@ impl May {
 fn tao_lop(i: usize) -> Result<Lop> { unsafe {
     let h: HINSTANCE = GetModuleHandleW(None)?.into(); let ex = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST;
     let con = CreateWindowExW(ex, LOP_CON, w!("Mèo"), WS_POPUP, 0, 0, 1, 1, None, None, Some(h), None)?; SetWindowLongPtrW(con, GWLP_USERDATA, i as isize);
-    // lớp tim, sao, chữ thuộc về lớp mèo nên luôn nằm ngay trên nó; chuột bấm xuyên qua
-    let fx = CreateWindowExW(ex | WS_EX_TRANSPARENT, LOP_CON, w!("Mèo"), WS_POPUP, 0, 0, 1, 1, Some(con), None, Some(h), None)?; SetWindowLongPtrW(fx, GWLP_USERDATA, i as isize);
+    // lớp tim, sao, chữ; chuột bấm xuyên qua. Không cho nó thuộc về lớp mèo: Windows xếp cửa sổ chủ và cửa sổ con lệch nhau, mèo không lên trên hết được. `xep` tự đặt cả hai.
+    let fx = CreateWindowExW(ex | WS_EX_TRANSPARENT, LOP_CON, w!("Mèo"), WS_POPUP, 0, 0, 1, 1, None, None, Some(h), None)?; SetWindowLongPtrW(fx, GWLP_USERDATA, i as isize);
     Ok(Lop { con, fx, cho: Cell::new((i32::MIN, 0)), hien: Cell::new(false), hien_fx: Cell::new(false), hong: Cell::new(0) })
 } }
 
@@ -196,23 +196,27 @@ fn ve<'js>(c: Ctx<'js>, i: usize, x: i32, y: i32, w: i32, h: i32, f: Function<'j
 fn ve_fx<'js>(c: Ctx<'js>, i: usize, x: i32, y: i32, w: i32, h: i32, f: Function<'js>) -> Kq<()> { let m = may(); let p = ve_js(c, w.clamp(1, 4000) as u32, h.clamp(1, 4000) as u32, m.chu.clone(), f)?; m.lop(i, |l| { let _ = dan(l.fx, x, y, &p); if l.hien.get() && !l.hien_fx.replace(true) { unsafe { let _ = ShowWindow(l.fx, SW_SHOWNOACTIVATE); } } }); Ok(()) }
 fn tat_fx(i: usize) { may().lop(i, |l| if l.hien_fx.replace(false) { unsafe { let _ = ShowWindow(l.fx, SW_HIDE); } }); }
 fn doi(i: usize, x: i32, y: i32) { may().lop(i, |l| if l.cho.replace((x, y)) != (x, y) { unsafe { let _ = SetWindowPos(l.con, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER); } }); }
-fn bo(i: usize) { let l = may().lop.borrow_mut().get_mut(i).and_then(|l| l.take()); if let Some(l) = l { unsafe { let _ = DestroyWindow(l.con); } } }
+fn bo(i: usize) { let l = may().lop.borrow_mut().get_mut(i).and_then(|l| l.take()); if let Some(l) = l { dep(&l) } }
+fn dep(l: &Lop) { unsafe { let _ = DestroyWindow(l.fx); let _ = DestroyWindow(l.con); } }
 
 fn dau_bang(h: HWND) -> bool { unsafe { WINDOW_EX_STYLE(GetWindowLongW(h, GWL_EXSTYLE) as u32).contains(WS_EX_TOPMOST) } }
 /// cửa sổ thấy được kế bên trên hoặc bên dưới, bỏ qua mèo và những cửa sổ ẩn
 fn ke(h: HWND, huong: GET_WINDOW_CMD) -> Option<HWND> { unsafe { let mut q = h; for _ in 0..2000 { q = GetWindow(q, huong).ok()?; if IsWindowVisible(q).as_bool() && !cua_minh(q) { return Some(q) } } None } }
 /// xếp lớp mèo vào đúng chỗ giữa các cửa sổ: 'tren' ngay trên cửa sổ w, 'day' dưới mọi cửa sổ, 'dau' trên hết
 fn xep(i: usize, kieu: String, w: f64) { may().lop(i, |l| unsafe {
-    const F: SET_WINDOW_POS_FLAGS = SET_WINDOW_POS_FLAGS(SWP_NOMOVE.0 | SWP_NOSIZE.0 | SWP_NOACTIVATE.0); let dat = |sau: HWND| { let _ = SetWindowPos(l.con, Some(sau), 0, 0, 0, 0, F); };
+    const F: SET_WINDOW_POS_FLAGS = SET_WINDOW_POS_FLAGS(SWP_NOMOVE.0 | SWP_NOSIZE.0 | SWP_NOACTIVATE.0); 
+    // chen lớp mèo rồi chen lớp tim vào cùng chỗ thì lớp tim nằm ngay trên; riêng dưới đáy thì ngược lại
+    let dat = |sau: HWND| for q in if sau == HWND_BOTTOM { [l.fx, l.con] } else { [l.con, l.fx] } { let _ = SetWindowPos(q, Some(sau), 0, 0, 0, 0, F); };
+    let bang = |b: bool| dau_bang(l.con) == b && dau_bang(l.fx) == b;
     // xếp mãi không được (có chương trình khác giành chỗ) thì thỉnh thoảng mới thử lại, khỏi nhấp nháy
     let lan = |dung: bool| { if dung { l.hong.set(0); return false } let n = l.hong.get(); l.hong.set(n + 1); n < 3 || n % 60 == 0 };
     match kieu.as_str() {
-        "tren" => { let q = cua_so(w); if !lan(ke(l.con, GW_HWNDNEXT) == Some(q) && dau_bang(l.con) == dau_bang(q)) { return }
+        "tren" => { let q = cua_so(w); if !lan(ke(l.con, GW_HWNDNEXT) == Some(q) && bang(dau_bang(q))) { return }
             let mut tr = GetWindow(q, GW_HWNDPREV).ok(); while let Some(t) = tr && cua_minh(t) { tr = GetWindow(t, GW_HWNDPREV).ok() }
             if dau_bang(q) { dat(HWND_TOPMOST); if let Some(t) = tr { dat(t) } }
-            else { if dau_bang(l.con) { dat(HWND_NOTOPMOST) } match tr { Some(t) if !dau_bang(t) => dat(t), _ => { dat(HWND_TOPMOST); dat(HWND_NOTOPMOST) } } } }
-        "day" => { let mut duoi = ke(l.con, GW_HWNDNEXT); while let Some(d) = duoi && !dang_ke(d) { duoi = ke(d, GW_HWNDNEXT) } if !lan(duoi.is_none() && !dau_bang(l.con)) { return } if dau_bang(l.con) { dat(HWND_NOTOPMOST) } dat(HWND_BOTTOM) }
-        _ => if lan(dau_bang(l.con)) { dat(HWND_TOPMOST) },
+            else { if !bang(false) { dat(HWND_NOTOPMOST) } match tr { Some(t) if !dau_bang(t) => dat(t), _ => { dat(HWND_TOPMOST); dat(HWND_NOTOPMOST) } } } }
+        "day" => { let mut duoi = ke(l.con, GW_HWNDNEXT); while let Some(d) = duoi && !dang_ke(d) { duoi = ke(d, GW_HWNDNEXT) } if !lan(duoi.is_none() && bang(false)) { return } if !bang(false) { dat(HWND_NOTOPMOST) } dat(HWND_BOTTOM) }
+        _ => if lan(bang(true)) { dat(HWND_TOPMOST) },
     }
 }); }
 

@@ -24,6 +24,11 @@ jobs:
         with: {name: meo-nha, path: windows/target/x86_64-pc-windows-gnu/release/meo-nha.exe, if-no-files-found: error}
   thu:
     needs: dung
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{bai: co-ban, tile: 100}, {bai: co-ban, tile: 125}, {bai: co-ban, tile: 150}, {bai: cua-so, tile: 100}, {bai: ca-nha, tile: 100}, {bai: lau, tile: 100}]
+    name: thu ${{matrix.bai}} ${{matrix.tile}}%
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -32,7 +37,7 @@ jobs:
         with: {name: meo-nha, path: exe}
       - uses: actions/download-artifact@v8
         with: {name: ten-ham, path: ten-ham}
-      - run: powershell -ExecutionPolicy Bypass -File windows/thu/thu.ps1 -Exe exe/meo-nha.exe -Anh anh -TenHam ten-ham/ten-ham.txt
+      - run: powershell -ExecutionPolicy Bypass -File windows/thu/${{matrix.bai}}.ps1 -Exe exe/meo-nha.exe -Anh anh -TenHam ten-ham/ten-ham.txt -TiLe ${{matrix.tile}}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: {name: anh-chup, path: anh}
+        with: {name: "anh-${{matrix.bai}}-${{matrix.tile}}", path: anh}

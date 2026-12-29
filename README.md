@@ -68,7 +68,7 @@ cargo test
 cargo build --release --target x86_64-pc-windows-gnu
 ```
 
-File ra ở `windows/target/x86_64-pc-windows-gnu/release/meo-nha.exe`. Mỗi lần đẩy mã lên, GitHub Actions cũng dựng exe rồi nuôi thử trên máy Windows thật bằng `windows/thu/thu.ps1`; tải exe và ảnh chụp ở trang của lần chạy đó.
+File ra ở `windows/target/x86_64-pc-windows-gnu/release/meo-nha.exe`. Mỗi lần đẩy mã lên, GitHub Actions cũng dựng exe rồi nuôi thử trên máy Windows thật bằng các bài trong `windows/thu` (cửa sổ, menu, ba con, phóng màn hình 125% và 150%, quậy liên tục); tải exe và ảnh chụp ở trang của lần chạy đó.
 
 ## Hình vẽ (`hai-meo/`)
 
