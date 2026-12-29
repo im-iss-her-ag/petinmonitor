@@ -60,6 +60,8 @@ public static class U {
   public static bool TrenHet(long h) { return (W.GetWindowLong(P(h), -20) & 8) != 0; }
   // lớp mèo thứ i: cửa sổ MeoNhaCon không cho chuột xuyên qua
   public static long Meo(int i) { long k = 0; W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaCon" && (W.GetWindowLong(h, -20) & 0x20) == 0 && W.GetWindowLong(h, -21) == i) k = h.ToInt64(); return true; }, IntPtr.Zero); return k; }
+  // đồ vật của các sự kiện đang bày ra; `bam`: chỉ những món bấm vào được
+  public static long[] Do(bool bam) { var k = new System.Collections.Generic.List<long>(); W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaVat" && W.IsWindowVisible(h) && (!bam || (W.GetWindowLong(h, -20) & 0x20) == 0)) k.Add(h.ToInt64()); return true; }, IntPtr.Zero); return k.ToArray(); }
   public static int DemMeo() { int k = 0; W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaCon" && (W.GetWindowLong(h, -20) & 0x20) == 0 && W.IsWindowVisible(h)) k++; return true; }, IntPtr.Zero); return k; }
   // cửa sổ dòng lệnh của máy chạy thử choán gần hết màn hình: thu nhỏ hết; hộp thoại báo thiếu file trao đổi: đóng
   public static void Don() { W.EnumWindows((h, l) => { string t = Ten(h); if ((t == "CASCADIA_HOSTING_WINDOW_CLASS" || t == "ConsoleWindowClass") && W.IsWindowVisible(h)) W.ShowWindow(h, 6); if (t == "#32770") W.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); return true; }, IntPtr.Zero); }
@@ -85,7 +87,7 @@ public static class U {
   public static long Tim(string lop, bool hien) { long k = 0; W.EnumWindows((h, l) => { if (Ten(h) == lop && (!hien || W.IsWindowVisible(h))) k = h.ToInt64(); return true; }, IntPtr.Zero); return k; }
   public static long Cua(int pid, string dau) { long k = 0; W.EnumWindows((h, l) => { int p; W.GetWindowThreadProcessId(h, out p); if (p == pid && W.IsWindowVisible(h) && Ten(h).StartsWith(dau)) k = h.ToInt64(); return true; }, IntPtr.Zero); return k; }
   // lớp kế bên dưới, bỏ qua cửa sổ ẩn và lớp của mèo
-  public static long Duoi(long x) { var h = P(x); for (;;) { h = W.GetWindow(h, 2); if (h == IntPtr.Zero) return 0; if (Thay(h) && Khung(h).Rt > Khung(h).L && Ten(h) != "MeoNhaCon") return h.ToInt64(); } }
+  public static long Duoi(long x) { var h = P(x); for (;;) { h = W.GetWindow(h, 2); if (h == IntPtr.Zero) return 0; if (Thay(h) && Khung(h).Rt > Khung(h).L && !Ten(h).StartsWith("MeoNha")) return h.ToInt64(); } }
   public static string Ke() { var s = new StringBuilder(); W.EnumWindows((h, l) => { if (Thay(h) || Ten(h).StartsWith("MeoNha")) { var r = Khung(h); s.AppendFormat("{0:x} {1} [{2},{3} - {4},{5}] ex={6:x} hien={7}\n", h.ToInt64(), Ten(h), r.L, r.T, r.Rt, r.B, W.GetWindowLong(h, -20), W.IsWindowVisible(h)); } return true; }, IntPtr.Zero); return s.ToString(); }
   public static void Doi(long h, int x, int y) { W.SetWindowPos(P(h), IntPtr.Zero, x, y, 0, 0, 0x15); }
   public static void Dat(long h, int x, int y, int w, int c) { W.SetWindowPos(P(h), IntPtr.Zero, x, y, w, c, 0x10); }
@@ -133,7 +135,7 @@ function Mo-Cua($ten, $x, $y, $w, $h, $them = "") {
   $ma = "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; `$f = New-Object Windows.Forms.Form; `$f.Text = '$ten'; `$f.StartPosition = 'Manual'; `$f.AutoScaleMode = 'None'; `$f.SetBounds(50, 50, 400, 300); `$f.BackColor = 'White'; $them; [Windows.Forms.Application]::Run(`$f)"
   $q = Start-Process powershell -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($ma))) -PassThru; $c = 0
   for ($i = 0; $i -lt 60 -and -not $c; $i++) { Ngu .5; $c = [U]::Cua($q.Id, 'WindowsForms10') }; if (-not $c) { throw "không mở được cửa sổ thử" }
-  [U]::Dat($c, $x, $y, $w, $h); [U]::Truoc($c); $script:cacCua[$c] = $q; Ngu .4; $c }
+  [U]::Don(); [U]::Dat($c, $x, $y, $w, $h); [U]::Truoc($c); $script:cacCua[$c] = $q; Ngu .4; $c }
 function Dong-Cua($c) { [U]::Gui($c, 0x10, 0); Ngu .3 }
 # bấm chuột phải ở khay đồng hồ rồi bấm lần lượt các mục có chữ mở đầu như vậy
 function Bam-Menu {
@@ -141,7 +143,8 @@ function Bam-Menu {
   if (-not (Cho 3 { [U]::Menu() -ne 0 })) { return $false }; Ngu .3; $h = [U]::Menu()
   foreach ($t in $args) { $i = [U]::MucSo($h, $t); if ($i -lt 0) { Write-Host "không có mục $t"; [U]::Phim(27); return $false }; $r = [U]::MucO($h, $i); [U]::Toi([int](($r.L + $r.Rt) / 2), [int](($r.T + $r.B) / 2)); Ngu .2; $c = [U]::MucCon($h, $i); [U]::Nut(2); [U]::Nut(4); Ngu .7; if ($c) { $h = $c } }
   return (Cho 2 { [U]::Menu() -eq 0 }) }
-function Nuoi { $q = Start-Process $script:Exe -PassThru; $null = $q.Handle; [void](Cho 8 { [U]::Hien((Meo)) }); if ($q.HasExited) { Ngu 3; throw ("mèo tự tắt, mã thoát 0x{0:x}" -f $q.ExitCode) }; $q }
+# mặc định tắt các chuyện vui tự đến để bài thử khỏi bị xen ngang; bài nào cần thì tự ghi file lựa chọn trước
+function Nuoi { if (-not (Test-Path $luu)) { Set-Content $luu '{"chuyen":"tat","nhac":false,"mu":"khong"}' }; $q = Start-Process $script:Exe -PassThru; $null = $q.Handle; [void](Cho 8 { [U]::Hien((Meo)) }); if ($q.HasExited) { Ngu 3; throw ("mèo tự tắt, mã thoát 0x{0:x}" -f $q.ExitCode) }; $q }
 function Tat($q) { [U]::Gui([U]::Tim("MeoNhaChinh", $false), 0x10, 0); [void]$q.WaitForExit(5000); $q.HasExited -and $q.ExitCode -eq 0 }
 # cuối bài: mèo còn sống, thoát êm, không ghi lỗi
 function Xong($q) {

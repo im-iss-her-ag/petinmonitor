@@ -248,7 +248,10 @@ fn vat_doi(id: i32, x: i32, y: i32) { let m = may(); let q = m.vat.borrow_mut().
 fn vat_bo(id: i32) { let q = may().vat.borrow_mut().remove(&id); if let Some(q) = q { unsafe { let _ = DestroyWindow(q.0); } } }
 /// đặt đồ vật ngay trước hoặc ngay sau con mèo thứ i
 fn vat_ke(id: i32, i: usize, truoc: bool) { let m = may(); let Some(q) = m.vat.borrow().get(&id).map(|v| v.0) else { return };
-    m.lop(i, |l| unsafe { let (tren, duoi) = if truoc { (q, l.con) } else { (l.con, q) }; if GetWindow(tren, GW_HWNDNEXT).ok() != Some(duoi) { let _ = SetWindowPos(duoi, Some(tren), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } }); }
+    // chỉ dời đồ vật, không dời mèo: chỗ của mèo giữa các cửa sổ là do `xep` lo
+    m.lop(i, |l| unsafe { let (tren, duoi) = if truoc { (q, l.con) } else { (l.con, q) }; if GetWindow(tren, GW_HWNDNEXT).ok() == Some(duoi) { return }
+        let sau = if truoc { GetWindow(l.con, GW_HWNDPREV).unwrap_or(if dau_bang(l.con) { HWND_TOPMOST } else { HWND_TOP }) } else { l.con };
+        let _ = SetWindowPos(q, Some(sau), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }); }
 
 /* ======================== chuyện lặt vặt ======================== */
 /// loa đang phát to cỡ nào, 0 tới 1; -1 là không biết. Chỉ hỏi Windows mức của đồng hồ âm lượng, không thu tiếng.

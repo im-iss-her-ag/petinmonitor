@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7 # từ 6.0.3 mới đọc được repo SHA-256
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup toolchain install
-      - run: cargo test --locked
+      - run: cargo test --release --locked
       # giữ bảng tên hàm của đúng bản này để tra chỗ sập, rồi mới bỏ tên hàm khỏi exe
       - run: |
           CARGO_PROFILE_RELEASE_STRIP=false cargo build --locked --release --target x86_64-pc-windows-gnu
@@ -27,10 +27,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{bai: co-ban, tile: 100}, {bai: co-ban, tile: 125}, {bai: co-ban, tile: 150}, {bai: cua-so, tile: 100}, {bai: ca-nha, tile: 100}, {bai: lau, tile: 100}]
-    name: thu ${{matrix.bai}} ${{matrix.tile}}%
+        include: [{bai: co-ban, tile: 100}, {bai: co-ban, tile: 125}, {bai: co-ban, tile: 150}, {bai: cua-so, tile: 100}, {bai: ca-nha, tile: 100}, {bai: lau, tile: 100}, {bai: su-kien, tile: 100, phan: 1}, {bai: su-kien, tile: 100, phan: 2}, {bai: su-kien, tile: 150, phan: 3}]
+    name: thu ${{matrix.bai}}${{matrix.phan}} ${{matrix.tile}}%
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    env: {PHAN: "${{matrix.phan}}"}
     steps:
       - uses: actions/checkout@v7 # từ 6.0.3 mới đọc được repo SHA-256
       - uses: actions/download-artifact@v8
@@ -40,4 +41,4 @@ jobs:
       - run: powershell -ExecutionPolicy Bypass -File windows/thu/${{matrix.bai}}.ps1 -Exe exe/meo-nha.exe -Anh anh -TenHam ten-ham/ten-ham.txt -TiLe ${{matrix.tile}}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: {name: "anh-${{matrix.bai}}-${{matrix.tile}}", path: anh}
+        with: {name: "anh-${{matrix.bai}}${{matrix.phan}}-${{matrix.tile}}", path: anh}

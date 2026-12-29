@@ -123,7 +123,7 @@ function step(dt,now){
     g.eye=cat.base=='sleep'?0:mix(1,.35,e);if(J>.6){mode=1;const a=min(1,(J-.6)*4);g.ey+=sin(T*44)*.35*a;g.hy=sin(T*44+1)*.3*a;g.sq=sin(T*2.6)*.02}
     if(J>=1){cat.loved=1;cat.hz-=dt;if(cat.hz<=0&&hand){cat.hz=rnd(1.1,1.9);heart()}}if(J<.12){const b=cat.base;cat.set(cat.loved&&b=='sit'&&chance(.5)?pick(['knead','lie']):b)}}
   else if(s=='held'){const H=cat.hold,q=1+p.sq,X0=cat.X,Y0=cat.Y,k=1-exp(-24*dt);
-    if(!H.up){H.l=clamp(max((H.y-cat.Y)/(62*S),(abs(cat.X-H.x)-40*S)/(60*S)),0,1);if(H.l>=1)H.up=true}
+    if(!H.up){H.l=clamp(max((H.y-cat.Y)/(62*S),(abs(cat.X-H.x)-40*S)/(60*S),H.on&&H.on.kind!='floor'?(mouse.y+H.oy-H.y-24*S)/(60*S):0),0,1);if(H.l>=1)H.up=true}   // kéo lên, kéo ngang, hoặc đang ở trên cao mà kéo tuột xuống
     const l=ease(H.l),ty=mouse.y+mix(H.oy,47*S*q,l);cat.X+=(mouse.x+H.ox*(1-l)-cat.X)*k;cat.Y+=((H.up?ty:min(ty,H.y))-cat.Y)*k;
     const f=1-exp(-14*dt);cat.vx+=((cat.X-X0)/dt-cat.vx)*f;cat.vy+=((Y0-cat.Y)/dt-cat.vy)*f;
     cat.av+=((clamp(-cat.vx/700,-1.25,1.25)*l-cat.ang)*75-cat.av*4.5)*dt;cat.ang+=cat.av*dt;p.rx=cat.ang;v.rx=0;

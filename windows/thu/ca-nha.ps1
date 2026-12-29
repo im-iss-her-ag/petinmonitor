@@ -4,7 +4,8 @@ param([string]$Exe, [string]$Anh = "anh", [string]$TenHam = "", [int]$TiLe = 100
 trap { Gay $_ }
 
 function Luu { Get-Content $luu -Raw -Encoding UTF8 | ConvertFrom-Json }
-Set-Content $luu '{"so": 3, "size": hỏng rồi' -Encoding UTF8; $p = Nuoi; Ngu 1; Bao "file lựa chọn hỏng thì vẫn chạy với một con" ([U]::DemMeo() -eq 1)
+Set-Content $luu '{"so": 3, "size": hỏng rồi' -Encoding UTF8; $p = Nuoi; Ngu 1; Bao "file lựa chọn hỏng thì vẫn chạy với một con" ([U]::DemMeo() -eq 1); Chup "0-nhay-du"
+Bao "tắt chuyện tự đến" ((Bam-Menu "Tự có" "Tắt") -and (Luu).chuyen -eq 'tat'); Bao "tắt nhắc" ((Bam-Menu "Nhắc") -and (Luu).nhac -eq $false); Bao "đội nón lá" ((Bam-Menu "Mũ" "Nón") -and (Luu).mu -eq 'nonLa')
 Bao "chọn 3 con" ((Bam-Menu "Số mèo" "3 con") -and (Cho 4 { [U]::DemMeo() -eq 3 })) "$([U]::DemMeo()) con"; Bao "đã nhớ 3 con" ((Luu).so -eq 3)
 Bao "cả ba xuống sàn" (Cho 12 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) }) "đáy $(Chan 0) $(Chan 1) $(Chan 2)"; Chup "1-ba-con"
 Bao "đổi màu con 2 thành mướp" ((Bam-Menu "Màu con 2" "Mướp") -and (Luu).mau[1] -eq 'muop')
