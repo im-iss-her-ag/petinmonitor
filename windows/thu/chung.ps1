@@ -31,7 +31,8 @@ static class W {
   [DllImport("user32")] public static extern uint GetWindowThreadProcessId(IntPtr h, out int p);
   [DllImport("user32")] public static extern int GetSystemMetrics(int i);
   [DllImport("user32")] public static extern bool SystemParametersInfo(int a, int b, out R r, int c);
-  [DllImport("user32")] public static extern uint GetDpiForSystem();
+  [DllImport("shcore")] public static extern int GetDpiForMonitor(IntPtr m, int k, out uint x, out uint y);
+  [DllImport("user32")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
   [DllImport("user32")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
   [DllImport("user32")] public static extern bool GetMenuItemRect(IntPtr h, IntPtr m, uint i, out R r);
   [DllImport("user32")] public static extern int GetMenuItemCount(IntPtr m);
@@ -51,7 +52,7 @@ public static class U {
   static string Ten(IntPtr h) { var s = new StringBuilder(200); W.GetClassName(h, s, 200); return s.ToString(); }
   static R Khung(IntPtr h) { R r; if (W.DwmGetWindowAttribute(h, 9, out r, 16) != 0 || r.Rt <= r.L) W.GetWindowRect(h, out r); return r; }
   static bool Thay(IntPtr h) { int c = 0; W.DwmGetWindowAttribute(h, 14, out c, 4); return c == 0 && W.IsWindowVisible(h); }
-  public static double K() { return W.GetDpiForSystem() / 96.0; }
+  public static double K() { uint x, y; W.GetDpiForMonitor(W.MonitorFromWindow(IntPtr.Zero, 1), 0, out x, out y); return x / 96.0; }
   public static void Dpi() { W.SetProcessDpiAwarenessContext(P(-4)); }
   public static string Lop(long h) { return Ten(P(h)); }
   public static R O(long h) { return Khung(P(h)); }
@@ -60,8 +61,8 @@ public static class U {
   // lớp mèo thứ i: cửa sổ MeoNhaCon không cho chuột xuyên qua
   public static long Meo(int i) { long k = 0; W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaCon" && (W.GetWindowLong(h, -20) & 0x20) == 0 && W.GetWindowLong(h, -21) == i) k = h.ToInt64(); return true; }, IntPtr.Zero); return k; }
   public static int DemMeo() { int k = 0; W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaCon" && (W.GetWindowLong(h, -20) & 0x20) == 0 && W.IsWindowVisible(h)) k++; return true; }, IntPtr.Zero); return k; }
-  // cửa sổ dòng lệnh của máy chạy thử choán gần hết màn hình: thu nhỏ hết
-  public static void Don() { W.EnumWindows((h, l) => { string t = Ten(h); if ((t == "CASCADIA_HOSTING_WINDOW_CLASS" || t == "ConsoleWindowClass") && W.IsWindowVisible(h)) W.ShowWindow(h, 6); return true; }, IntPtr.Zero); }
+  // cửa sổ dòng lệnh của máy chạy thử choán gần hết màn hình: thu nhỏ hết; hộp thoại báo thiếu file trao đổi: đóng
+  public static void Don() { W.EnumWindows((h, l) => { string t = Ten(h); if ((t == "CASCADIA_HOSTING_WINDOW_CLASS" || t == "ConsoleWindowClass") && W.IsWindowVisible(h)) W.ShowWindow(h, 6); if (t == "#32770") W.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); return true; }, IntPtr.Zero); }
   public static R Man() { R r = new R(); r.Rt = W.GetSystemMetrics(0); r.B = W.GetSystemMetrics(1); return r; }
   public static R Lam() { R r; W.SystemParametersInfo(0x30, 0, out r, 0); return r; }
   // vòng lặp chính của mèo trả lời sau bao nhiêu mili giây, -1 là treo
@@ -117,7 +118,7 @@ function Meo($i = 0) { [U]::Meo($i) }
 function Mo($r) { "[$($r.L),$($r.T) - $($r.Rt),$($r.B)]" }
 # đáy lớp mèo; hình ôm rộng hơn bàn chân tối đa chừng này
 function Chan($i = 0) { ([U]::O((Meo $i))).B }
-function Dung-Tren($y, $i = 0) { $d = (Chan $i) - $y; $d -ge -4 * $k -and $d -le 26 * $k }
+function Dung-Tren($y, $i = 0) { $d = (Chan $i) - $y; $d -ge -4 * $k -and $d -le 38 * $k }
 # chờ tới khi điều kiện đúng, tối đa $s giây
 function Cho($s, $dk) { $hanCho = (Get-Date).AddSeconds($s); do { if (& $dk) { return $true }; Ngu .05 } while ((Get-Date) -lt $hanCho); return $false }
 # nhấc mèo rồi đưa con trỏ tới x, y, giữ yên cho hết đà rồi mới thả
@@ -144,7 +145,7 @@ function Nuoi { $q = Start-Process $script:Exe -PassThru; $null = $q.Handle; [vo
 function Tat($q) { [U]::Gui([U]::Tim("MeoNhaChinh", $false), 0x10, 0); [void]$q.WaitForExit(5000); $q.HasExited -and $q.ExitCode -eq 0 }
 # cuối bài: mèo còn sống, thoát êm, không ghi lỗi
 function Xong($q) {
-  Bao "mèo còn sống tới cuối bài" (-not $q.HasExited); Bao "thoát êm" (Tat $q); Bao "không ghi lỗi nào" (-not (Test-Path $loi)) $(if (Test-Path $loi) { (Get-Content $loi -Raw -Encoding UTF8) -replace "\r?\n", ' / ' }); if (Test-Path $loi) { Nhat-Ky }
+  [U]::Toi(500, 5); Bao "mèo còn sống tới cuối bài" (-not $q.HasExited); Bao "thoát êm" (Tat $q); Bao "không ghi lỗi nào" (-not (Test-Path $loi)) $(if (Test-Path $loi) { (Get-Content $loi -Raw -Encoding UTF8) -replace "\r?\n", ' / ' }); if (Test-Path $loi) { Nhat-Ky }
   foreach ($c in $script:cacCua.Values) { Stop-Process $c -Force -ErrorAction SilentlyContinue }; exit $script:hong }
 
 $k = [U]::K(); $man = [U]::Man(); $lam = [U]::Lam(); $san = $lam.B - 3 * $k

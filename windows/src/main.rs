@@ -50,7 +50,7 @@ mod chay {
             Xong::Dai(i, p) => goi("daiXong", (i, p)),
             Xong::Bieu(l) => bieu(l) } }
         loop { let s = m.su.borrow_mut().pop_front(); let Some(s) = s else { break }; let (x, y) = m.chuot();
-            match s { Su::Nhan(i) => goi("nhan", (i, x, y)), Su::Luot(i) => goi("luot", (i, x, y)), Su::Tha(i) => goi("tha", (i, x, y)), Su::Goi => goi("chon", ("goi",)), Su::Khung => { khung(); }
+            let k = m.k(); match s { Su::Nhan(i, p) => goi("nhan", (i, p.x as f64 / k, p.y as f64 / k)), Su::Luot(i) => goi("luot", (i, x, y)), Su::Tha(i, p) => goi("tha", (i, p.x as f64 / k, p.y as f64 / k)), Su::Bam(i) => goi("bam", (i,)), Su::Goi => goi("chon", ("goi",)), Su::Khung => { khung(); }
                 Su::Menu => { let muc = NAO.with(|n| n.get()?.ctx.with(|c| { let f = || { let nha: Object = c.globals().get("nha")?; may::doc_menu(nha.get::<_, Function>("menu")?.call::<_, Array>((This(nha.clone()),))?) }; f().catch(&c).map_err(|e| ghi_loi(&e.to_string())).ok() }));
                     if let Some(muc) = muc { BAN.set(false); let ma = m.menu(muc); BAN.set(true); if let Some(ma) = ma { goi("chon", (ma,)) } } } } }
         BAN.set(false)

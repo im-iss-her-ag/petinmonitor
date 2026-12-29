@@ -8,7 +8,7 @@ export function tao(M,ch){
   const K=CON[ch],beo=ch=='beo',D=(a,t,u)=>M.C[ch].dt[a](t,u),B=M.blend;let cu=null,tu=null,luc=0,dai=.2,s0='',mat=1,ph=0,X0=null,lac=[0,0],vl=[0,0],T=0,moi=null,lat=1,lung=0,bu=null;const Q=beo?M.C.beo.them:null;
   const nhin=(p,c,z,m,k=1)=>{if(!m.on)return p;const dx=(m.x-c.X)*(mat<0?-1:1)/z,dy=(m.y-c.Y)/z-p.dau.y,x=(dx-p.dau.x)/420,d=hypot(x,dy/420)||1,q=min(1,d*1.6)/d;return{...p,mat:{...p.mat,nx:mix(p.mat.nx,x*q*(1-lung),k),ny:mix(p.mat.ny,dy/420*q*.8,k)},dau:{...p.dau,x:p.dau.x+x*q*7*k,r:p.dau.r+x*q*.05*k}}};
   const lacDau=(p,x,r,y=0)=>({...p,dau:{...p.dau,x:p.dau.x+x,y:p.dau.y+y,r:p.dau.r+r}});
-  function dang(c,S,z,m){const s=c.s,t=c.t,u=clamp(t/(c.dur||1),0,1),up=max(0,c.p.up||0)*S/z;
+  function dang(c,S,z,m){if(c.s=='dien')return dien(c.dien,c,z,m);const s=c.s,t=c.t,u=clamp(t/(c.dur||1),0,1),up=max(0,c.p.up||0)*S/z;
     if(s=='walk')return D('di',ph*M.CHU_KY[ch].di);
     if(s=='run')return D(beo?'di':'chay',ph*M.CHU_KY[ch][beo?'di':'chay']);
     if(s=='sit'||s=='box'||s=='both'||s=='hop'||s=='eat'){const p=nhin(D('ngoi',T),c,z,m);p.dy=-up;return p}
@@ -39,15 +39,20 @@ export function tao(M,ch){
     if(s=='land'){const d=ease(((c.pw||0)-140)/760),k=d*cos(clamp(u,0,1)*PI*.5);return beo?B(D('dung',T),M.BET(k*1.1,k,T),min(1,d*1.5)):B(D('dung',T),M.DAP(k),1)}
     return nhin(D('dung',T),c,z,m)}
   const bay=()=>({...D('roi',0),dy:0});
+  // mèo đang diễn một sự kiện: d.k tên dáng, thêm vài con số tuỳ dáng; d.nhin chỗ cần nhìn, d.sua chỉnh dáng lần cuối, d.doi giơ hai tay
+  function dien(d,c,z,m){const t=c.t,k=d.k,N=d.nhin===null?{on:false}:d.nhin?{x:d.nhin[0],y:d.nhin[1],on:true}:m;
+    let p=k=='di'?D('di',ph*M.CHU_KY[ch].di):k=='xach'?{...D('xach',T,d.a||[lac[0]*.5+sin(T*2.4)*.1,lac[0]+sin(T*2.4)*.16,lac[1]+sin(T*2.4-.6)*.22]),dy:0}:k=='rinh'&&beo?Q.RINH(d.a??1,sin(T*14)*(d.w??1),T):k=='vot'?beo?Q.VOT(d.a??0,T):M.BAY(d.a??0,0):k=='nem'&&beo?Q.NEM(T):k=='xoai'&&beo?Q.XOAI(max(0,1-t*3.5)*cos(min(1,t)*14),T):k=='bay'?bay():k=='xoa'&&beo?D('xoa',T,[d.a??0]):k=='ngap'&&beo?D('ngap',.5+clamp(d.a??0,0,1)*1.9):k=='bep'?D(beo?'bep':'nam',T):D(C0.has(k)?k:'ngoi',T);
+    if(['ngoi','dung','bep'].includes(k))p=nhin(p,c,z,N);if(d.sua)p=d.sua(p,T,t)||p;return p}
+  const C0=new Set(Object.keys(M.C[ch].dt));
   return{con:K,
     // tính dáng của khung này: p dáng, z tỉ lệ, rot góc nghiêng, lat mặt quay trái hay phải
-    khung(c,S,dt,m){const z=S*K.ti;T+=dt;const dx=X0==null?0:c.X-X0;X0=c.X;
-      if(c.s=='walk'||c.s=='run'){const b=(c.s=='run'?K.chay:K.buoc)*z,v=abs(dx)/b;ph=(ph+(c.shift?min(v,.06):min(v,3.6*dt)))%2}   // chân bước đúng quãng đường đi được, ph chạy 2 vòng để chớp mắt đủ nhịp
+    khung(c,S,dt,m){const z=S*K.ti*(c.s=='dien'?c.dien.co??1:1),ten=c.s=='dien'?'dien '+c.dien.k:c.s;T+=dt;const dx=X0==null?0:c.X-X0;X0=c.X;
+      if(c.s=='walk'||c.s=='run'||ten=='dien di'){const b=(c.s=='run'?K.chay:K.buoc)*z,v=abs(dx)/b;ph=(ph+(c.shift?min(v,.06):min(v,3.6*dt)))%2}   // chân bước đúng quãng đường đi được, ph chạy 2 vòng để chớp mắt đủ nhịp
       const th=c.s=='held'?-c.ang:0;const g=c.s=='held'?clamp(-(c.vx||0)/520,-1.6,1.6)*(mat<0?-1:1):0,n=max(1,Math.ceil(dt*200)),h=dt/n;   // người đu trễ theo tay kéo, nửa dưới trễ hơn nữa
       for(let k=0;k<n;k++)[14,8].forEach((w,i)=>{vl[i]=(vl[i]+w*w*h*((i?lac[0]:g)-lac[i]))/(1+2*.32*w*h);lac[i]+=vl[i]*h});
-      if(c.s!=s0){tu=cu;luc=T;const nhanh=['air','land','held','pounce','scare'];dai=nhanh.includes(c.s)||nhanh.includes(s0)?.11:.24;s0=c.s}
+      if(ten!=s0){tu=cu;luc=T;const nhanh=['air','land','held','pounce','scare','dien vot','dien nem','dien xoai'];dai=nhanh.includes(ten)||nhanh.includes(s0)?.11:.24;s0=ten}
       // góc quay người: đứng thì đứng chéo, đi thì nhìn ngang; đổi hướng thì quay qua mặt chính diện chứ không lật như tờ giấy
-      const goc=!beo?1:s0=='idle'?.62:s0=='lie'||s0=='sleep'?.86:1,dich=(c.dir>0?1:-1)*goc;mat+=clamp(dich-mat,-dt*(beo?8:11),dt*(beo?8:11));if(beo&&abs(mat)>.02)lat=mat<0?-1:1;lung+=clamp((c.sau&&s0=='sit'?1:0)-lung,-dt*3.2,dt*3.2);
+      const goc=!beo?1:s0=='idle'?.62:s0=='lie'||s0=='sleep'?.86:c.s=='dien'?c.dien.goc??1:1,dich=(c.dir>0?1:-1)*goc;mat+=clamp(dich-mat,-dt*(beo?8:11),dt*(beo?8:11));if(beo&&abs(mat)>.02)lat=mat<0?-1:1;lung+=clamp((c.sau&&s0=='sit'?1:0)-lung,-dt*3.2,dt*3.2);
       let p=dang(c,S,z,m);const k=tu?(T-luc)/dai:1;if(k<1)p=B(tu,p,ease(k));else tu=null;cu=p;
       if(beo){ // bụng mỡ: một cục nặng treo bằng lò xo vào người, người dừng thì bụng còn lắc
         const tx=c.X/z,ty=c.Y/z+p.dy+(p.than[1][1]+p.than[2][1])/2;bu??={x:tx,y:ty,vx:0,vy:0,tx,ty};const ux=(tx-bu.tx)/max(dt,.001),uy=(ty-bu.ty)/max(dt,.001),w=21,n=max(1,Math.ceil(dt*240)),h=dt/n,x0=bu.tx,y0=bu.ty;
@@ -56,10 +61,10 @@ export function tao(M,ch){
         p={...p,bung:p.bung.map(q=>[q[0]+bx,q[1]+gy,q[2]+phong]),than:p.than.map((q,i)=>i==1||i==2?[q[0]+bx*.25,q[1]+gy*.25,q[2]+gy*.10]:q),ngan:p.ngan.map(g=>({n:g.n.map(q=>[q[0]+bx*.7,q[1]+gy*.7]),s:g.s})),dau:{...p.dau,sx:p.dau.sx*(1+gy*.0016),sy:p.dau.sy*(1-gy*.0016)}};
         if(lung>.01){const e=ease(lung),U=[[0,-44,26],[44,-24,22],[100,-20,22],[150,-32,25],[176,-66,29],[172,-78,29]],hien=l=>({n:l.n,s:l.s*max(0,1-lung*2)});p={...p,tt:hien(p.tt),tp:hien(p.tp),duoi:p.duoi.map((q,i)=>q.map((v,j)=>mix(v,U[i][j],e))),duoiTruoc:lung>.5?1:p.duoiTruoc,dau:{...p.dau,q:PI*e}}}
         p=M.xoayNguoi(p,abs(mat))}
-      const xoay=c.s=='roll'||c.s=='flip'?(c.p.ry||0)*(c.dir>0?1:-1):c.s=='held'?th*.45*ease(c.hold?.l??1):c.s=='air'?-(c.ang||0)*(c.leap?(beo?.35:.45):1):0,tam=c.s=='held'?-K.gay+p.dy:-120+p.dy;
+      const xoay=c.s=='roll'||c.s=='flip'?(c.p.ry||0)*(c.dir>0?1:-1):c.s=='held'?th*.45*ease(c.hold?.l??1):c.s=='air'?-(c.ang||0)*(c.leap?(beo?.35:.45):1):c.s=='dien'?c.dien.xoay||0:0,tam=c.s=='held'?-K.gay+p.dy:-120+p.dy;
       const f=beo?lat:abs(mat)<.14?.14*(mat<0?-1:1):mat;c.top=max(26,(-(p.dau.y+p.dy)+(beo?96:112))*z);c.mid=[p.dau.x*f*z,-(p.dau.y+p.dy)*z];const N=[...p.than.map(n=>[n[0]-n[2]*.8,n[0]+n[2]*.8]),[p.dau.x-90,p.dau.x+90]],a=min(...N.map(n=>n[0])),b=max(...N.map(n=>n[1]));   // bề ngang để bấm chuột
       // khung vẽ ôm hết người kể cả khi văng ngang, tính theo mọi khúc thân, chân, đuôi và cái đầu
       const cr=cos(xoay),sr=sin(xoay),bx=[1e9,1e9,-1e9,-1e9],om=(x,y,r)=>{x*=f;y+=p.dy-tam;const X=x*cr-y*sr,Y=tam+x*sr+y*cr;if(X-r<bx[0])bx[0]=X-r;if(Y-r<bx[1])bx[1]=Y-r;if(X+r>bx[2])bx[2]=X+r;if(Y+r>bx[3])bx[3]=Y+r},du=p.xu>.5?26:14;
-      for(const n of p.than)om(n[0],n[1],n[2]+du);for(const n of p.bung||[])om(n[0],n[1],n[2]+du);for(const n of p.duoi)om(n[0],n[1],n[2]+du);for(const k of ['tt','tp','st','sp'])for(const n of p[k].n)om(n[0],n[1],n[2]+du);om(p.dau.x,p.dau.y,178);
+      for(const n of p.than)om(n[0],n[1],n[2]+du);for(const n of p.bung||[])om(n[0],n[1],n[2]+du);for(const n of p.duoi)om(n[0],n[1],n[2]+du);for(const k of ['tt','tp','st','sp'])for(const n of p[k].n)om(n[0],n[1],n[2]+du);om(p.dau.x,p.dau.y,178);for(const q of c.phu||[])q.om(p,om);
       moi={p,z,b:bx.map(q=>q*z),rot:xoay,tam,lat:f,x0:(f>0?a:-b)*z,x1:(f>0?b:-a)*z};return moi},
     get cuoi(){return moi}}}

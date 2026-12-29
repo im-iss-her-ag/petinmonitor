@@ -40,13 +40,13 @@ const cat={id:env.id||0,p:{...STAND},v:Object.fromEntries(KEY.map(k=>[k,0])),X:0
 const gY=()=>cat.Y,sf=()=>{const f=cat.on&&env.surf(cat.on);return f&&!f.hidden&&!f.gone?f:null},lo=()=>{const f=sf();return f?min(f.x0+34*S,(f.x0+f.x1)/2):cat.X},hi=()=>{const f=sf();return f?max(f.x1-34*S,(f.x0+f.x1)/2):cat.X};
 const over=()=>mouse.on&&abs(mouse.x-cat.X)<36*S&&mouse.y<gY()+6&&mouse.y>gY()-(cat.top||60)-6;   // con trỏ đang đặt trên người mèo
 const near=()=>mouse.on&&mouse.y>gY()-165&&mouse.y<gY()+55;
-const HARD=['roll','fall','held','air','climb','flip','land','scare'];
+const HARD=['dien','roll','fall','held','air','climb','flip','land','scare'];
 const ledge=()=>cat.on&&['win','mat','icon'].includes(cat.on.kind)&&['sit','lie','lick','itch','idle','meow','pet'].includes(cat.s);
 /* ---- hiệu ứng nhỏ ---- */
 const heart=()=>fx.push({t:'h',x:cat.X+rnd(-26,26)*S,y:gY()-88*S,vx:rnd(-10,10),vy:-rnd(28,46),life:0,max:1.2,s:rnd(5,8)*max(S,.7),a:rnd(-.3,.3)});
 const star=()=>fx.push({t:'s',x:cat.X+rnd(-40,40)*S,y:gY()-rnd(20,90)*S,vx:rnd(-60,60),vy:-rnd(10,60),life:0,max:.8,s:rnd(4,8)*max(S,.7),a:rnd(0,1)});
 const dash=x=>{for(const a of [-.9,-.3,.3,.9])fx.push({t:'d',x:x+sin(a)*13*S,y:gY()+4-cos(a)*2*S,a,life:0,max:.24})};
-const say=s=>{fx=fx.filter(f=>f.t!='b');fx.push({t:'b',s,x:0,y:0,life:0,max:1.1})};
+const say=(s,max=1.1)=>{fx=fx.filter(f=>f.t!='b');fx.push({t:'b',s,x:0,y:0,life:0,max})};
 const zzz=()=>fx.push({t:'z',x:cat.X+16*S,y:gY()-(cat.top||60)*.8,vx:9,vy:-22,life:0,max:2.1,s:rnd(11,16)*max(.8,S)});
 /* ---- có thể đáp xuống đâu; chỗ gần nhất bên dưới ---- */
 function cands(){return cat.inside?[...env.mats(cat.inside.win),cat.inside]:cat.tgt?[cat.tgt,cat.home?{kind:'in',win:cat.home}:env.floorAt(cat.X)]:[...env.plats(),env.floorAt(cat.X)]}
@@ -151,6 +151,7 @@ function step(dt,now){
     else{const u=clamp((t-1.32)/.3,0,1);cat.X=tx;cat.Y=mix(yh,we,ease(u))-sin(u*PI)*13*S;g=u<.6?{...HELD}:{...SIT};if(u>=1&&cat.land<2){cat.land=2;v.sq-=3}}
     if(t>cat.dur){cat.on={...cat.tgt};cat.tgt=null;cat.Y=we;const n=cat.then;n?n(cat.on):cat.set('sit')}}}
   else if(s=='nest'){const w=t<3.2;g=w?{...SIT,hz:16,cz:28,ez:54,flz:12,frz:12,tl:.5,tu:.4}:{...LIE,hz:12,hx:-7,cz:20,cx:-1,ez:40,ex:6,eye:0,pit:-.10,rol:.13+sin(T*.7)*.02,ear:.3,tl:.5,tu:.4,sq:sin(T*1.5)*.04};if(!w){cat.zz-=dt;if(cat.zz<0){cat.zz=rnd(1.4,2);zzz()}}if(t>cat.dur){v.sq+=3;leaveNest()}}
+  else if(s=='dien');   // đang diễn: su-kien.js cầm tay chỉ việc, xem `dien` trong hinh2d.js
   else{g.sq=sin(T*2.2)*.014;g.ts=sin(T*1.7)*.30;g.tc=.55+sin(T*1.3)*.14;g.rol=sin(T*.8)*.03;if(t>cat.dur)think()}
   if(s=='held');else if(['climb','nest'].includes(s))face=FRONT;else if(!['air','land','aim','peek','scare','walk','run','stalk','pounce','roll','eat'].includes(s))face=typing>0?FRONT:FRONT+cat.dir*.48;
   // mắt và đầu nhìn theo phím vừa gõ, hoặc theo chuột
@@ -177,7 +178,7 @@ function stand(dt){const p=cat.p,s=cat.s;cat.hide=false;
         else if(o.kind=='in'&&abs(o.sv)>2600&&!HARD.includes(s)){o.sv=0;cat.set('fall')}}
       o.px=f.ox;o.py=f.y;if(cat.on){if(s=='nest'){cat.X=(f.x0+f.x1)/2;const c=mix(6,17,ease(cat.t/.3));cat.cut=c;cat.Y=f.rim+c*S}else{cat.cut=null;cat.Y=f.y}cat.X=clamp(cat.X,lo(),hi());
         if(f.covered){o.cv=(o.cv||0)+dt;if(o.cv>2.5&&!HARD.includes(cat.s)&&(o.kind=='win'||o.kind=='mat'&&!cat.home)){popOut()}}else o.cv=0}}}
-  else{cat.cut=null;if(!['held','air','climb'].includes(s))cat.set('air',{vx:0,vy:0})}
+  else{cat.cut=null;if(!['dien','held','air','climb'].includes(s))cat.set('air',{vx:0,vy:0})}
   const pv={held:50,air:30,roll:20,flip:26}[cat.s]??13;cat.pv=abs(p.rx)+abs(p.ry)<.05?pv:mix(cat.pv,pv,1-exp(-12*dt));cat.shade=mix(cat.shade,cat.on&&cat.s!='nest'?1:0,1-exp(-20*dt));
   if(cat.calm&&cat.t>.12&&cat.q){const f=cat.q;cat.q=null;f()}}
 function draw(now){
@@ -220,7 +221,7 @@ function petting(dt){const got=min(cat.rubbed||0,.34*dt);cat.rubbed=min(.05,(cat
 function call(){cat.bored=0;cat.q=null;cat.after=null;if(cat.on)popOut('MEO!')}
 let now=0;
 function tick(dt){now+=dt;petting(dt);const N=Math.ceil(dt/.034);for(let i=0;i<N;i++)step(dt/N,now-dt+dt*(i+1)/N);for(const f of fx){f.life+=dt;f.x+=(f.vx||0)*dt;f.y+=(f.vy||0)*dt}fx=fx.filter(f=>f.life<f.max)}
-return{cat,tick,frame:()=>draw(now),fx:()=>fx,grab,release,poke,rub,call,go,dive,nest,intoFolder,popOut,setSize:v=>{S=v},say,get S(){return S},
+return{cat,tick,frame:()=>draw(now),fx:()=>fx,heart,star,grab,release,poke,rub,call,go,dive,nest,intoFolder,popOut,setSize:v=>{S=v},say,get S(){return S},
   /* 0 vẽ hết cỡ · 1 ngồi yên, 30 hình/giây · 2 ngủ, 12 hình/giây */
   get pace(){if(this.quiet)return 2;const still=['idle','sit','lie','lick','itch','knead','sleep','nest'].includes(cat.s)&&cat.t>.8&&cat.l>.5&&cat.r>.5&&now-(cat.shift??-9)>.6&&abs(cat.v.up)<1;return still?1:0},
   get quiet(){return ['sleep','nest'].includes(cat.s)&&cat.t>4||cat.hide}}}

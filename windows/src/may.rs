@@ -3,24 +3,25 @@
 use crate::viec::{self, Tho};
 use meo_nha::ve::{Chu, ve_js};
 use rquickjs::{Array, Ctx, Function, Object, Result as Kq, Value};
-use std::{cell::{Cell, RefCell}, collections::VecDeque, ffi::c_void, path::PathBuf, rc::Rc};
+use std::{cell::{Cell, RefCell}, collections::{HashMap, VecDeque}, time::{Duration, Instant}, ffi::c_void, path::PathBuf, rc::Rc};
 use tiny_skia::Pixmap;
-use windows::{Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System::{Com::*, LibraryLoader::*, Registry::*, SystemInformation::*}, UI::{HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*}}, core::*};
+use windows::{Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, Media::Audio::{Endpoints::*, *}, System::{Com::*, LibraryLoader::*, Power::*, Registry::*, SystemInformation::*}, UI::{HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*}}, core::*};
 
 pub const LOP_CHINH: PCWSTR = w!("MeoNhaChinh");
 const LOP_CON: PCWSTR = w!("MeoNhaCon");
+const LOP_VAT: PCWSTR = w!("MeoNhaVat"); // đồ vật của các sự kiện: bóng, hộp, đĩa bay...
 pub const TIN_XONG: u32 = WM_APP + 1; // thợ nền làm xong việc
 const TIN_KHAY: u32 = WM_APP + 2;
 pub const TIN_GOI: u32 = WM_APP + 3; // mở exe lần nữa: gọi mèo ra
 const TEN_KHOA: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 
 /// việc chờ vòng lặp chính làm
-pub enum Su { Nhan(i32), Luot(i32), Tha(i32), Menu, Goi, Khung }
+pub enum Su { Nhan(i32, POINT), Luot(i32), Tha(i32, POINT), Bam(i32), Menu, Goi, Khung }
 
 struct Lop { con: HWND, fx: HWND, cho: Cell<(i32, i32)>, hien: Cell<bool>, hien_fx: Cell<bool>, hong: Cell<u32> }
 pub struct May {
     pub chinh: HWND, k: Cell<f64>, lop: RefCell<Vec<Option<Lop>>>, pub su: RefCell<VecDeque<Su>>, pub thoat: Cell<bool>, chu: Option<Rc<Chu>>, pub tho: Tho,
-    ao: Option<IVirtualDesktopManager>, khay_lai: u32, bieu: HICON,
+    ao: Option<IVirtualDesktopManager>, khay_lai: u32, bieu: HICON, vat: RefCell<HashMap<i32, (HWND, (i32, i32))>>, tai: RefCell<(Option<IAudioMeterInformation>, Option<Instant>)>,
 }
 thread_local! { static MAY: RefCell<Option<Rc<May>>> = const { RefCell::new(None) }; }
 pub fn may() -> Rc<May> { MAY.with(|m| m.borrow().clone().expect("chưa dựng máy")) }
@@ -30,11 +31,12 @@ pub fn dung() -> Result<Rc<May>> { unsafe {
     let h: HINSTANCE = GetModuleHandleW(None)?.into();
     let c = WNDCLASSW { lpfnWndProc: Some(tt_chinh), hInstance: h, lpszClassName: LOP_CHINH, ..Default::default() }; RegisterClassW(&c);
     let c = WNDCLASSW { lpfnWndProc: Some(tt_con), hInstance: h, lpszClassName: LOP_CON, hCursor: LoadCursorW(None, IDC_HAND)?, ..Default::default() }; RegisterClassW(&c);
+    let c = WNDCLASSW { lpfnWndProc: Some(tt_vat), hInstance: h, lpszClassName: LOP_VAT, hCursor: LoadCursorW(None, IDC_HAND)?, ..Default::default() }; RegisterClassW(&c);
     let chinh = CreateWindowExW(WS_EX_TOOLWINDOW, LOP_CHINH, w!("Mèo nhà"), WS_POPUP, 0, 0, 0, 0, None, None, Some(h), None)?;
     let phong = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("Fonts");
     let chu = Chu::doc(&["segoeuib.ttf", "arialbd.ttf", "tahomabd.ttf"].map(|f| phong.join(f)));
     let bieu = LoadImageW(Some(h), PCWSTR(1 as _), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR).map(|i| HICON(i.0)).unwrap_or_default();
-    let m = Rc::new(May { chinh, k: Cell::new(1.), lop: RefCell::new(vec![]), su: Default::default(), thoat: Cell::new(false), chu, tho: Tho::moi(chinh), ao: CoCreateInstance(&VirtualDesktopManager, None, CLSCTX_INPROC_SERVER).ok(), khay_lai: RegisterWindowMessageW(w!("TaskbarCreated")), bieu });
+    let m = Rc::new(May { chinh, k: Cell::new(1.), lop: RefCell::new(vec![]), su: Default::default(), thoat: Cell::new(false), chu, tho: Tho::moi(chinh), ao: CoCreateInstance(&VirtualDesktopManager, None, CLSCTX_INPROC_SERVER).ok(), khay_lai: RegisterWindowMessageW(w!("TaskbarCreated")), bieu, vat: Default::default(), tai: Default::default() });
     MAY.with(|q| *q.borrow_mut() = Some(m.clone())); m.khay(true); sua_tu_chay(); Ok(m)
 } }
 
@@ -55,17 +57,28 @@ unsafe extern "system" fn tt_chinh(h: HWND, tin: u32, w: WPARAM, l: LPARAM) -> L
 unsafe extern "system" fn tt_con(h: HWND, tin: u32, w: WPARAM, l: LPARAM) -> LRESULT { unsafe {
     let m = MAY.with(|m| m.try_borrow().ok().and_then(|m| m.clone())); let Some(m) = m else { return DefWindowProcW(h, tin, w, l) };
     let i = GetWindowLongPtrW(h, GWLP_USERDATA) as i32; let them = |s| m.su.borrow_mut().push_back(s);
+    // con trỏ ở đâu đúng lúc bấm hay thả: tới khi làm tới việc này thì nó có thể đã đi xa rồi
+    let luc = || { let p = GetMessagePos(); POINT { x: p as i16 as i32, y: (p >> 16) as i16 as i32 } };
     match tin {
         WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as _), // bấm vào mèo không cướp bàn phím của cửa sổ đang dùng
-        WM_LBUTTONDOWN => { SetCapture(h); if let Ok(c) = LoadCursorW(None, IDC_SIZEALL) { SetCursor(Some(c)); } them(Su::Nhan(i)) }
+        WM_LBUTTONDOWN => { SetCapture(h); if let Ok(c) = LoadCursorW(None, IDC_SIZEALL) { SetCursor(Some(c)); } them(Su::Nhan(i, luc())) }
         WM_MOUSEMOVE => { if !matches!(m.su.borrow().back(), Some(Su::Luot(j)) if *j == i) { them(Su::Luot(i)) } }
-        WM_LBUTTONUP => { them(Su::Tha(i)); let _ = ReleaseCapture(); }
-        WM_CAPTURECHANGED => them(Su::Tha(i)), // bị giành mất chuột cũng coi như thả tay
+        WM_LBUTTONUP => { them(Su::Tha(i, luc())); let _ = ReleaseCapture(); }
+        WM_CAPTURECHANGED => { let mut p = POINT::default(); let _ = GetCursorPos(&mut p); them(Su::Tha(i, p)) } // bị giành mất chuột cũng coi như thả tay
         WM_RBUTTONUP => them(Su::Menu),
         WM_DPICHANGED => {} // hình đã tính theo màn hình chính, không để Windows tự đổi cỡ
         _ => return DefWindowProcW(h, tin, w, l),
     }
     LRESULT(0)
+} }
+
+unsafe extern "system" fn tt_vat(h: HWND, tin: u32, w: WPARAM, l: LPARAM) -> LRESULT { unsafe {
+    match tin {
+        WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as _),
+        WM_LBUTTONDOWN => { if let Some(m) = MAY.with(|m| m.try_borrow().ok().and_then(|m| m.clone())) { m.su.borrow_mut().push_back(Su::Bam(GetWindowLongPtrW(h, GWLP_USERDATA) as i32)) } LRESULT(0) }
+        WM_DPICHANGED => LRESULT(0),
+        _ => DefWindowProcW(h, tin, w, l),
+    }
 } }
 
 impl May {
@@ -74,7 +87,7 @@ impl May {
         for (a, b) in n.szTip.iter_mut().zip("Mèo nhà".encode_utf16()) { *a = b }
         let _ = Shell_NotifyIconW(if co { NIM_ADD } else { NIM_DELETE }, &n);
     } }
-    pub fn don(&self) { self.khay(false); for l in self.lop.borrow_mut().drain(..).flatten() { dep(&l) } }
+    pub fn don(&self) { self.khay(false); for l in self.lop.borrow_mut().drain(..).flatten() { dep(&l) } for (_, v) in self.vat.borrow_mut().drain() { unsafe { let _ = DestroyWindow(v.0); } } }
     pub fn k(&self) -> f64 { self.k.get() }
     /// chỗ con trỏ, đã đổi ra điểm ảnh lô-gic
     pub fn chuot(&self) -> (f64, f64) { let mut p = POINT::default(); unsafe { let _ = GetCursorPos(&mut p); } (p.x as f64 / self.k(), p.y as f64 / self.k()) }
@@ -220,7 +233,33 @@ fn xep(i: usize, kieu: String, w: f64) { may().lop(i, |l| unsafe {
     }
 }); }
 
+/* ======================== đồ vật của các sự kiện ======================== */
+/// vẽ lại một đồ vật, chưa có thì tạo; `xuyen`: chuột bấm xuyên qua
+fn vat_ve<'js>(c: Ctx<'js>, id: i32, xuyen: bool, o: Vec<i32>, f: Function<'js>) -> Kq<()> {
+    let [x, y, w, h] = o[..] else { return Ok(()) };
+    let m = may(); if !(1..6000).contains(&w) || !(1..4000).contains(&h) { return Ok(()) } let p = ve_js(c, w as u32, h as u32, m.chu.clone(), f)?; let cu = m.vat.borrow().get(&id).copied();
+    unsafe {
+        let q = match cu { Some(q) => q.0, None => { let ex = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | if xuyen { WS_EX_TRANSPARENT } else { WINDOW_EX_STYLE(0) };
+            let Ok(q) = GetModuleHandleW(None).and_then(|h| CreateWindowExW(ex, LOP_VAT, w!("Đồ của mèo"), WS_POPUP, x, y, 1, 1, None, None, Some(h.into()), None)) else { return Ok(()) }; SetWindowLongPtrW(q, GWLP_USERDATA, id as isize); q } };
+        let _ = dan(q, x, y, &p); m.vat.borrow_mut().insert(id, (q, (x, y))); if cu.is_none() { let _ = ShowWindow(q, SW_SHOWNOACTIVATE); }
+    } Ok(())
+}
+fn vat_doi(id: i32, x: i32, y: i32) { let m = may(); let q = m.vat.borrow_mut().get_mut(&id).and_then(|v| (std::mem::replace(&mut v.1, (x, y)) != (x, y)).then_some(v.0)); if let Some(q) = q { unsafe { let _ = SetWindowPos(q, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); } } }
+fn vat_bo(id: i32) { let q = may().vat.borrow_mut().remove(&id); if let Some(q) = q { unsafe { let _ = DestroyWindow(q.0); } } }
+/// đặt đồ vật ngay trước hoặc ngay sau con mèo thứ i
+fn vat_ke(id: i32, i: usize, truoc: bool) { let m = may(); let Some(q) = m.vat.borrow().get(&id).map(|v| v.0) else { return };
+    m.lop(i, |l| unsafe { let (tren, duoi) = if truoc { (q, l.con) } else { (l.con, q) }; if GetWindow(tren, GW_HWNDNEXT).ok() != Some(duoi) { let _ = SetWindowPos(duoi, Some(tren), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } }); }
+
 /* ======================== chuyện lặt vặt ======================== */
+/// loa đang phát to cỡ nào, 0 tới 1; -1 là không biết. Chỉ hỏi Windows mức của đồng hồ âm lượng, không thu tiếng.
+fn tieng() -> f64 { let m = may(); let mut t = m.tai.borrow_mut();
+    if t.1.is_none_or(|l| l.elapsed() > Duration::from_secs(10)) { // hỏi lại thỉnh thoảng vì người dùng có thể đổi sang tai nghe
+        t.1 = Some(Instant::now()); t.0 = unsafe { CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL).and_then(|e| e.GetDefaultAudioEndpoint(eRender, eMultimedia)).and_then(|d| d.Activate(CLSCTX_ALL, None)).ok() } }
+    t.0.as_ref().and_then(|t| unsafe { t.GetPeakValue().ok() }).map_or(-1., |v| v as f64) }
+/// năm, tháng, ngày, giờ, phút, thứ (0 là chủ nhật)
+fn gio() -> Vec<i32> { let t = unsafe { GetLocalTime() }; vec![t.wYear as i32, t.wMonth as i32, t.wDay as i32, t.wHour as i32, t.wMinute as i32, t.wDayOfWeek as i32] }
+/// phần trăm pin còn lại khi đang dùng pin; -1 là đang cắm điện hoặc máy không có pin
+fn pin() -> i32 { let mut s = SYSTEM_POWER_STATUS::default(); if unsafe { GetSystemPowerStatus(&mut s) }.is_ok() && s.ACLineStatus == 0 && s.BatteryLifePercent <= 100 { s.BatteryLifePercent as i32 } else { -1 } }
 fn nghi() -> f64 { unsafe { let mut l = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 }; if GetLastInputInfo(&mut l).as_bool() { GetTickCount().wrapping_sub(l.dwTime) as f64 / 1e3 } else { 0. } } }
 fn chuot() -> Vec<f64> { let (x, y) = may().chuot(); let an = unsafe { let nut = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON }; GetAsyncKeyState(nut.0 as i32) < 0 }; vec![x, y, an as u8 as f64] }
 fn thu_muc() -> PathBuf { std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
@@ -238,6 +277,7 @@ pub fn gan<'js>(c: &Ctx<'js>, o: &Object<'js>) -> Kq<()> {
     macro_rules! ham { ($($ten:literal => $f:expr),* $(,)?) => { $(o.set($ten, Function::new(c.clone(), $f)?)?;)* } }
     o.set("k", may().k())?;
     ham!("quet" => quet, "cua" => cua, "ve" => ve, "veFx" => ve_fx, "tatFx" => tat_fx, "doi" => doi, "bo" => bo, "xep" => xep, "nghi" => nghi, "chuot" => chuot,
+        "vatVe" => vat_ve, "vatDoi" => vat_doi, "vatBo" => vat_bo, "vatKe" => vat_ke, "tieng" => tieng, "gio" => gio, "pin" => pin,
         "hien" => |i: usize| { may().lop(i, |l| hien(l, true)); }, "an" => |i: usize| { may().lop(i, |l| hien(l, false)); },
         "doc" => || std::fs::read_to_string(thu_muc().join("meo-nha.json")).unwrap_or_default(), "luu" => |s: String| { if let Err(e) = std::fs::write(thu_muc().join("meo-nha.json"), s) { ghi_loi(&format!("không lưu được lựa chọn: {e}")) } },
         "tuChay" => || doc_tu_chay().is_some(), "datTuChay" => dat_tu_chay, "thoat" => || may().thoat.set(true),
