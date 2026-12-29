@@ -30,7 +30,7 @@ class Dien {
   /* ---- mượn mèo, bảo nó làm dáng ---- */
   muon(con,k='ngoi',o){const c=con.pet.cat;c.cut=null;c.q=c.after=null;c.set('dien',{dien:{k,...o}});this.muonDs.add(con);return c}
   dang(con,k,o){const c=con.pet.cat;if(c.dien?.k!=k)c.t=0;c.dien={k,...o};return c}
-  tha(con,s,o){this.muonDs.delete(con);const c=con.pet.cat;c.phu2=null;if(c.s=='dien'){if(s)c.set(s,o);else if(c.on)c.set('sit',{dur:rnd(1.5,3)});else c.set('air',{vx:0,vy:0,...o})}}
+  tha(con,s,o){this.muonDs.delete(con);const c=con.pet.cat;c.phu2=null;if(c.s=='dien'){if(s)c.set(s,o);else if(c.on)c.set('sit',{dur:rnd(1.5,3)});else{c.Y=min(c.Y,this.san(con).y-4);c.set('air',{vx:0,vy:0,...o})}}}   // đang rơi qua cổng mà bị cắt ngang thì đừng để kẹt dưới sàn
   vat(o){const v=new Vat(this.sk,o);this.vatDs.add(v);return v}
   bo(...L){for(const v of L)if(this.vatDs.delete(v)&&v.co)may.vatBo(v.id)}
   noi(con,s,giay=1.5){con.pet.say(s,giay)}
