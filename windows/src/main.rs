@@ -62,4 +62,7 @@ mod chay {
 }
 #[cfg(windows)] use chay::lam_viec;
 #[cfg(windows)]
-fn main() { if let Err(e) = chay::chay() { may::ghi_loi(&e); chay::bao(&format!("Mèo không dậy được:\n{e}")) } }
+fn main() {
+    std::panic::set_hook(Box::new(|p| may::ghi_loi(&format!("sập: {p}")))); // không có cửa sổ dòng lệnh nên phải tự ghi lại
+    if let Err(e) = chay::chay() { may::ghi_loi(&e); chay::bao(&format!("Mèo không dậy được:\n{e}")) }
+}
