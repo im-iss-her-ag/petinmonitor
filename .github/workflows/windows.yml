@@ -12,7 +12,7 @@ jobs:
     defaults: {run: {working-directory: windows}}
     steps:
       - uses: actions/checkout@v7 # từ 6.0.3 mới đọc được repo SHA-256
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup update stable --no-self-update && rustup target add x86_64-pc-windows-gnu
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup toolchain install
       - run: cargo test --locked
       # giữ bảng tên hàm của đúng bản này để tra chỗ sập, rồi mới bỏ tên hàm khỏi exe
       - run: |

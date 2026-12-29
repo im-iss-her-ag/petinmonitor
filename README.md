@@ -59,11 +59,10 @@ Mã nằm ở `windows/`. Bộ não và hình vẽ lấy thẳng từ `meo.js`, 
 - `src/ve.rs`: bút vẽ cùng tên hàm với Cairo. `src/da.rs`: mấy hàm nặng của `meo2d.js` viết lại bằng Rust, bảng thay nằm ở `THAY` trong `src/nao.rs`.
 - Lựa chọn nằm trong `%APPDATA%\meo-nha.json`, lỗi nếu có thì ghi vào `%APPDATA%\meo-nha-loi.txt`.
 
-Dựng exe trên Ubuntu (cần Rust):
+Dựng exe trên Ubuntu (cần rustup, nó tự tải đúng phiên bản Rust đã ghim):
 
 ```
 sudo apt install gcc-mingw-w64-x86-64
-rustup target add x86_64-pc-windows-gnu
 cd windows
 cargo test
 cargo build --release --target x86_64-pc-windows-gnu

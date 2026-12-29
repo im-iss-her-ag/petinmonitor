@@ -1,0 +1,6 @@
+# Ghim phiên bản: exe dựng bằng Rust 1.101.0 cùng mingw của Ubuntu 24.04 sập ngay khi mở trên Windows thật (vùng nhớ riêng của luồng chưa có).
+# Muốn nâng lên thì phải chờ bài thử Windows trên GitHub Actions xanh.
+[toolchain]
+channel = "1.100.1"
+targets = ["x86_64-pc-windows-gnu"]
+profile = "minimal"
