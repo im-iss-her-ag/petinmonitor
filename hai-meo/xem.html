@@ -1,0 +1,25 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hai con mèo 2D</title>
+<style>*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#eef1f0;color:#22282a}main{max-width:1180px;margin:0 auto;padding:18px}
+.hai{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.hai{grid-template-columns:1fr}}.o{background:var(--nen,#fff);border-radius:14px;overflow:hidden}.o canvas{display:block;width:100%;aspect-ratio:1.12}
+h2{font-size:17px;margin:14px 0 8px}.nut{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;border:0;border-radius:8px;padding:8px 12px;min-height:38px;background:#dbe2e0;color:inherit;cursor:pointer}button:hover{background:#cbd5d2}button[aria-pressed=true]{background:#22282a;color:#fff}button:focus-visible{outline:2px solid #2b7a78;outline-offset:2px}
+.that{margin-top:20px;border-radius:14px;overflow:hidden;background:var(--nen,#fff)}.that canvas{display:block;width:100%;height:150px}.hang{display:flex;gap:6px;align-items:center;margin-top:18px;flex-wrap:wrap}</style>
+<main><div class="hai"><section><div class="o"><canvas id="beo"></canvas></div><h2>Mèo béo</h2><div class="nut" id="n_beo"></div></section><section><div class="o"><canvas id="gay"></canvas></div><h2>Mèo gầy</h2><div class="nut" id="n_gay"></div></section></div>
+<div class="hang" id="mau"><span>Màu mèo béo:</span></div>
+<div class="hang"><label>Góc nhìn mèo béo <input type="range" id="goc" min="-1" max="1" step=".01" value="1"></label></div>
+<div class="hang"><span>Nền:</span><button data-n="#ffffff">Trắng</button><button data-n="#a9c7d3">Xanh</button><button data-n="#e9c46a">Vàng</button><button data-n="#2a2d34">Tối</button></div>
+<h2>Cỡ thật trên màn hình</h2><div class="that"><canvas id="that"></canvas></div></main>
+<script src="meo2d.js"></script><script>
+const M=MEO2D,$=i=>document.getElementById(i),now=()=>performance.now()/1000,mouse={x:null,y:0};addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+const cu=q=>q*q*(3-2*q),con=ch=>{const o={ch,a:ch=='beo'?'vuon':'ngoi',t0:now(),tu:null,luc:-9};o.doi=a=>{o.tu=o.dang(now());o.a=a;o.t0=now();o.luc=now()};o.dang=n=>{const p=M.dang(o.ch,o.a,n-o.t0),k=Math.min(1,(n-o.luc)/.38);return o.tu&&k<1?M.blend(o.tu,p,cu(k)):p};return o};
+const fit=c=>{const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!=Math.round(w*d)||c.height!=Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return[x,w,h]};
+let mau='den';for(const k in M.MAU){const b=document.createElement('button');b.textContent=M.MAU[k].ten;b.setAttribute('aria-pressed',k==mau);b.onclick=()=>{mau=k;for(const q of $('mau').querySelectorAll('button'))q.setAttribute('aria-pressed',q==b)};$('mau').append(b)}
+const K={};for(const ch of ['beo','gay']){const o=K[ch]=con(ch);for(const a in M.C[ch].dt){const b=document.createElement('button');b.textContent=M.TEN[a];b.onclick=()=>{o.doi(a);ve()};b.dataset.a=a;$('n_'+ch).append(b)}const ve=()=>{for(const b of $('n_'+ch).children)b.setAttribute('aria-pressed',b.dataset.a==o.a)};ve()}
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>document.body.style.setProperty('--nen',b.dataset.n));
+// hàng cỡ thật: mỗi con tự đi lại, dừng, làm vài động tác
+const di=[{ch:'beo',z:.20,x:240,v:15,d:1,ds:['ngoi','vuon','bep','ngu','ngap','ngua']},{ch:'gay',z:.19,x:620,v:21,d:-1,ds:['ngoi','nam','vuon','nhay','ngu','xu']}].map(o=>({...o,c:Object.assign(con(o.ch),{a:'di'}),het:now()+5}));let last=now();
+function khung(){const n=now(),dt=Math.min(.05,n-last);last=n;
+  for(const ch in K){const[x,w,h]=fit($(ch)),o=K[ch],p=o.dang(n),z=h/650*({xach:.98,roi:.8,nhay:.95,vuon:ch=='beo'?1.12:1.15}[o.a]??1.15);const r=$(ch).getBoundingClientRect();if(mouse.x!=null&&['ngoi','nam','vuon'].includes(o.a)){p.mat={...p.mat,nx:p.mat.nx*.35+Math.max(-1,Math.min(1,(mouse.x-r.left-w/2)/w))*.75,ny:Math.max(-1,Math.min(1,(mouse.y-r.top-h/2)/h))*.7}}
+    x.save();x.translate(w*(ch=='beo'?.50:.52),h*(o.a=='xach'?.86:.93));x.scale(z,z);const g=+$('goc').value,lat=ch=='beo'&&g<0?-1:1;x.scale(lat,1);M.paint(x,ch,ch=='beo'?M.xoayNguoi(p,Math.abs(g)):p,{mau,lat,vien:1.5/z,net:Math.max(2.6,1.1/z)});x.restore()}
+  const[x,w]=fit($('that'));for(const o of di){if(n>o.het){if(o.c.a=='di'){const a=o.ds[Math.random()*o.ds.length|0];o.c.doi(a);o.het=n+M.CHU_KY[o.ch][a]*Math.max(1,Math.round(4/M.CHU_KY[o.ch][a]))}else{o.c.doi('di');if(Math.random()<.5)o.d*=-1;o.het=n+3+Math.random()*5}}if(o.c.a=='di'){o.x+=o.d*o.v*dt;if(o.x<70)o.d=1;if(o.x>w-70)o.d=-1}x.save();x.translate(o.x,138);x.scale(o.z*o.d,o.z);M.paint(x,o.ch,o.c.dang(n),{mau,lat:o.d,vien:1.2/o.z,net:.9/o.z});x.restore()}
+  requestAnimationFrame(khung)}khung();
+</script></html>

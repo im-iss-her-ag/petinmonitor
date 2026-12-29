@@ -1,0 +1,221 @@
+{
+ "o_khung": 320,
+ "cot": 6,
+ "hang": 4,
+ "so_khung": 24,
+ "goc_chan": [
+  0.555556,
+  0.847222
+ ],
+ "ti_le": 0.4444444444444444,
+ "dong_tac": {
+  "beo-vuon": {
+   "ten": "Mèo béo: Vươn vai",
+   "giay": 3
+  },
+  "beo-ngoi": {
+   "ten": "Mèo béo: Ngồi",
+   "giay": 6
+  },
+  "beo-di": {
+   "ten": "Mèo béo: Đi",
+   "giay": 1.2
+  },
+  "beo-dung": {
+   "ten": "Mèo béo: Đứng",
+   "giay": 6
+  },
+  "beo-bep": {
+   "ten": "Mèo béo: Nằm bẹp",
+   "giay": 3.6
+  },
+  "beo-ngu": {
+   "ten": "Mèo béo: Ngủ",
+   "giay": 3.6
+  },
+  "beo-ngua": {
+   "ten": "Mèo béo: Ngửa bụng",
+   "giay": 1.8
+  },
+  "beo-ngap": {
+   "ten": "Mèo béo: Ngáp",
+   "giay": 3
+  },
+  "beo-xoa": {
+   "ten": "Mèo béo: Được xoa",
+   "giay": 2
+  },
+  "beo-xach": {
+   "ten": "Mèo béo: Bị xách",
+   "giay": 2.2
+  },
+  "beo-roi": {
+   "ten": "Mèo béo: Rơi, chạm đất",
+   "giay": 2.4,
+   "cao": [
+    -330,
+    -319.1,
+    -286.4,
+    -231.8,
+    -155.5,
+    -57.3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "beo-rinh": {
+   "ten": "Mèo béo: Rình, lắc mông",
+   "giay": 1.26
+  },
+  "beo-vot": {
+   "ten": "Mèo béo: Bật nhảy",
+   "giay": 1.6
+  },
+  "beo-nem": {
+   "ten": "Mèo béo: Bị ném",
+   "giay": 1.32
+  },
+  "beo-xoai": {
+   "ten": "Mèo béo: Ngã xõng xoài",
+   "giay": 3
+  },
+  "gay-ngoi": {
+   "ten": "Mèo gầy: Ngồi",
+   "giay": 6
+  },
+  "gay-di": {
+   "ten": "Mèo gầy: Đi",
+   "giay": 0.96
+  },
+  "gay-dung": {
+   "ten": "Mèo gầy: Đứng",
+   "giay": 6
+  },
+  "gay-chay": {
+   "ten": "Mèo gầy: Chạy",
+   "giay": 0.44,
+   "cao": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -5.3,
+    -10.6,
+    -15.2,
+    -18.8,
+    -21.1,
+    -22,
+    -21.4,
+    -19.3,
+    -15.9,
+    -11.4,
+    -6.1,
+    -0.4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "gay-nhay": {
+   "ten": "Mèo gầy: Nhảy",
+   "giay": 1.8,
+   "cao": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -51,
+    -148.1,
+    -201,
+    -227.1,
+    -226.2,
+    -198.3,
+    -143.6,
+    -50.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "gay-vuon": {
+   "ten": "Mèo gầy: Vươn vai",
+   "giay": 2.6
+  },
+  "gay-nam": {
+   "ten": "Mèo gầy: Nằm",
+   "giay": 6.8
+  },
+  "gay-ngu": {
+   "ten": "Mèo gầy: Ngủ",
+   "giay": 3.4
+  },
+  "gay-xu": {
+   "ten": "Mèo gầy: Xù lông",
+   "giay": 1.6
+  },
+  "gay-xach": {
+   "ten": "Mèo gầy: Bị xách",
+   "giay": 1.8
+  },
+  "gay-roi": {
+   "ten": "Mèo gầy: Rơi, chạm đất",
+   "giay": 1.9,
+   "cao": [
+    -360,
+    -353.7,
+    -334.9,
+    -303.6,
+    -259.7,
+    -203.3,
+    -134.4,
+    -52.9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "uuid": "meo-nha@pet.local",
+  "name": "Mèo nhà",
+  "description": "Một con mèo sống trên màn hình: nhảy lên cửa sổ, ở trong cửa sổ, ngủ trong thư mục.",
+  "shell-version": ["46"],
+  "version-name": "thử 1"
+}
