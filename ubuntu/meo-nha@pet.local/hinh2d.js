@@ -62,9 +62,9 @@ export function tao(M,ch){
         if(lung>.01){const e=ease(lung),U=[[0,-44,26],[44,-24,22],[100,-20,22],[150,-32,25],[176,-66,29],[172,-78,29]],hien=l=>({n:l.n,s:l.s*max(0,1-lung*2)});p={...p,tt:hien(p.tt),tp:hien(p.tp),duoi:p.duoi.map((q,i)=>q.map((v,j)=>mix(v,U[i][j],e))),duoiTruoc:lung>.5?1:p.duoiTruoc,dau:{...p.dau,q:PI*e}}}
         p=M.xoayNguoi(p,abs(mat))}
       const xoay=c.s=='roll'||c.s=='flip'?(c.p.ry||0)*(c.dir>0?1:-1):c.s=='held'?th*.45*ease(c.hold?.l??1):c.s=='air'?-(c.ang||0)*(c.leap?(beo?.35:.45):1):c.s=='dien'?c.dien.xoay||0:0,tam=c.s=='held'?-K.gay+p.dy:-120+p.dy;
-      const f=beo?lat:abs(mat)<.14?.14*(mat<0?-1:1):mat;c.top=max(26,(-(p.dau.y+p.dy)+(beo?96:112))*z);c.mid=[p.dau.x*f*z,-(p.dau.y+p.dy)*z];const N=[...p.than.map(n=>[n[0]-n[2]*.8,n[0]+n[2]*.8]),[p.dau.x-90,p.dau.x+90]],a=min(...N.map(n=>n[0])),b=max(...N.map(n=>n[1]));   // bề ngang để bấm chuột
+      const f=beo?lat:abs(mat)<.14?.14*(mat<0?-1:1):mat;c.top=max(26,(-(p.dau.y+p.dy)+(beo?c.do?150:96:112))*z);c.mid=[p.dau.x*f*z,-(p.dau.y+p.dy)*z];const N=[...p.than.map(n=>[n[0]-n[2]*.8,n[0]+n[2]*.8]),[p.dau.x-90,p.dau.x+90]],a=min(...N.map(n=>n[0])),b=max(...N.map(n=>n[1]));   // bề ngang để bấm chuột
       // khung vẽ ôm hết người kể cả khi văng ngang, tính theo mọi khúc thân, chân, đuôi và cái đầu
       const cr=cos(xoay),sr=sin(xoay),bx=[1e9,1e9,-1e9,-1e9],om=(x,y,r)=>{x*=f;y+=p.dy-tam;const X=x*cr-y*sr,Y=tam+x*sr+y*cr;if(X-r<bx[0])bx[0]=X-r;if(Y-r<bx[1])bx[1]=Y-r;if(X+r>bx[2])bx[2]=X+r;if(Y+r>bx[3])bx[3]=Y+r},du=p.xu>.5?26:14;
-      for(const n of p.than)om(n[0],n[1],n[2]+du);for(const n of p.bung||[])om(n[0],n[1],n[2]+du);for(const n of p.duoi)om(n[0],n[1],n[2]+du);for(const k of ['tt','tp','st','sp'])for(const n of p[k].n)om(n[0],n[1],n[2]+du);om(p.dau.x,p.dau.y,178);for(const q of[...c.phu||[],...c.mon||[]])q.om(p,om);   // mũ áo, đồ cầm tay
+      for(const n of p.than)om(n[0],n[1],n[2]+(c.do?64:du));for(const n of p.bung||[])om(n[0],n[1],n[2]+du);for(const n of p.duoi)om(n[0],n[1],n[2]+du);for(const k of ['tt','tp','st','sp'])for(const n of p[k].n)om(n[0],n[1],n[2]+du);om(p.dau.x,p.dau.y,c.do?224:178);for(const q of[...c.phu||[],...c.mon||[]])q.om(p,om);   // mũ áo, đồ cầm tay
       moi={p,z,b:bx.map(q=>q*z),rot:xoay,tam,lat:f,x0:(f>0?a:-b)*z,x1:(f>0?b:-a)*z};return moi},
     get cuoi(){return moi}}}

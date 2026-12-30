@@ -36,6 +36,7 @@ export function makeCat(env,opt){
 let S=opt.size;const mouse=env.mouse,caps=[],tinhNet=()=>env.tinh?.()||THUONG;let fx=[],typing=0;
 const cat={id:env.id||0,p:{...STAND},v:Object.fromEntries(KEY.map(k=>[k,0])),X:0,h:FRONT-.45,face:FRONT-.45,s:'idle',t:0,dur:3,goal:null,ph:0,spin:0,l:9,r:9,happy:0,sorry:0,blink:2,twitch:3,bored:0,zz:0,dir:-1,Y:0,on:null,top:60,vx:0,vy:0,ang:0,av:0,pv:13,shade:1,play:0,combo:0,q:null,
  set(s,o={}){const v=this.v;if(s!=this.s){v.sq+={run:-1.4,sit:-1.3,lie:-1.2,meow:1.7,purr:1.6,both:2.2,wake:1.2,hop:-2}[s]??-.5}if(this.s=='roll'||this.s=='fall'||this.s=='purr'){this.p.ry=this.p.rx=0;v.ry=v.rx=0;this.h=wrap(this.h+this.spin);this.spin=0}
+  if(s=='land'&&o.pw>240)env.tieng?.('bich',min(1,o.pw/1100));
   this.s=s;this.t=0;this.goal=this.next=this.then=this.track=this.x0=this.to=null;this.land=0;this.noWin=this.leap=this.sau=0;this.apex=this.below=this.amp=null;this.dur=DUR[s]??{idle:rnd(2,4.5),sit:rnd(4,9),lie:rnd(2.5,5),box:rnd(9,17),held:1e9,air:1e9,sleep:rnd(25,60),stalk:rnd(.8,1.5),walk:12,run:9}[s];if(['idle','sit','lie','sleep'].includes(s))this.dur*=tinhNet().ly;Object.assign(this,o)},
  joy:0,get tinh(){return tinhNet()},get cho(){return tinhNet().cho},get calm(){return ['idle','sit','lie','walk','stalk'].includes(this.s)}};
 
@@ -49,7 +50,7 @@ const ledge=()=>cat.on&&['win','mat','icon'].includes(cat.on.kind)&&['sit','lie'
 const heart=()=>fx.push({t:'h',x:cat.X+rnd(-26,26)*S,y:gY()-88*S,vx:rnd(-10,10),vy:-rnd(28,46),life:0,max:1.2,s:rnd(5,8)*max(S,.7),a:rnd(-.3,.3)});
 const star=()=>fx.push({t:'s',x:cat.X+rnd(-40,40)*S,y:gY()-rnd(20,90)*S,vx:rnd(-60,60),vy:-rnd(10,60),life:0,max:.8,s:rnd(4,8)*max(S,.7),a:rnd(0,1)});
 const dash=x=>{for(const a of [-.9,-.3,.3,.9])fx.push({t:'d',x:x+sin(a)*13*S,y:gY()+4-cos(a)*2*S,a,life:0,max:.24})};
-const say=(s,max=1.1)=>{fx=fx.filter(f=>f.t!='b');fx.push({t:'b',s,x:0,y:0,life:0,max})};
+const say=(s,max=1.1)=>{env.keu?.(s);fx=fx.filter(f=>f.t!='b');fx.push({t:'b',s,x:0,y:0,life:0,max})};
 const zzz=()=>fx.push({t:'z',x:cat.X+16*S,y:gY()-(cat.top||60)*.8,vx:9,vy:-22,life:0,max:2.1,s:rnd(11,16)*max(.8,S)});
 /* ---- có thể đáp xuống đâu; chỗ gần nhất bên dưới ---- */
 function cands(){return cat.inside?[...env.mats(cat.inside.win),cat.inside]:cat.tgt?[cat.tgt,cat.home?{kind:'in',win:cat.home}:env.floorAt(cat.X)]:[...env.plats(),env.floorAt(cat.X)]}
@@ -128,7 +129,7 @@ function step(dt,now){
   else if(s=='scare'){g={...SCARE};const u=clamp(t/.3,0,1);g.up=4*u*(1-u)*26;p.up=g.up;v.up=0;g.hy=sin(T*50)*.8;g.ts=sin(T*30)*.06;g.mo=t>.25&&t<.95?1:0;face=cat.dir>0?-.22:-PI+.22;if(t-dt<.25&&t>=.25)say('MÉOOO!');if(t>cat.dur){cat.zoom=2;const F=tinhNet().nhat&&!cat.home&&chance(.5)?around().filter(o=>o.dir):[];if(F.length)return intoFolder(pick(F));cat.set('run',{goal:cat.dir>0?lo():hi()})}}
   else if(s=='pet'){const J=cat.joy,low=cat.base!='sit',e=ease((J-.2)/.5),dx=clamp((mouse.x-cat.X)/(30*S),-1,1),hand=over()&&now-(cat.rubAt??-9)<.7,head=mouse.y<cat.Y-(cat.top||60)*.45;cat.lean=mix(cat.lean||0,hand?dx:0,1-exp(-7*dt));g=low?{...LIE}:{...SIT};
     g.ey+=cat.lean*(low?3:5)*e;g.rol=-cat.lean*.24*e+sin(T*1.9)*.05*e;g.pit+=(hand&&head?.26:.06)*e;g.ez+=(hand&&head?2.5:0)*e;if(hand&&!head){g.hz+=3*e;g.ar=3*e;g.tu=low?g.tu:mix(g.tu,.5,e)}g.ear=mix(0,.38,e);g.tc=.2;g.ts+=sin(T*1.7)*.25;
-    g.eye=cat.base=='sleep'?0:mix(1,.35,e);if(J>.6){mode=1;const a=min(1,(J-.6)*4);g.ey+=sin(T*44)*.35*a;g.hy=sin(T*44+1)*.3*a;g.sq=sin(T*2.6)*.02}
+    g.eye=cat.base=='sleep'?0:mix(1,.35,e);if(J>.6){if(!(cat.ruAt>now)){cat.ruAt=now+2.1;env.tieng?.('ru',1)}mode=1;const a=min(1,(J-.6)*4);g.ey+=sin(T*44)*.35*a;g.hy=sin(T*44+1)*.3*a;g.sq=sin(T*2.6)*.02}
     if(J>=1){cat.loved=1;cat.quen=now+300;if(tinhNet().chanh&&(cat.chan=(cat.chan||0)+dt)>4){cat.chan=cat.joy=0;cat.doi=now+5;say('MÉO!');return cat.set('sit',{dur:6,sau:1})}cat.hz-=dt;if(cat.hz<=0&&hand){cat.hz=rnd(1.1,1.9);heart()}}if(J<.12){const b=cat.base;cat.set(cat.loved&&b=='sit'&&chance(.5)?pick(['knead','lie']):b)}}
   else if(s=='held'){const H=cat.hold,q=1+p.sq,X0=cat.X,Y0=cat.Y,k=1-exp(-24*dt);
     if(!H.up){H.l=clamp(max((H.y-cat.Y)/(62*S),(abs(cat.X-H.x)-40*S)/(60*S),H.on&&H.on.kind!='floor'?(mouse.y+H.oy-H.y-24*S)/(60*S):0),0,1);if(H.l>=1)H.up=true}   // kéo lên, kéo ngang, hoặc đang ở trên cao mà kéo tuột xuống

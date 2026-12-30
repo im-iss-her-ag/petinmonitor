@@ -17,13 +17,49 @@ Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nh
 | Mướp | phá | chạy nhanh, nhảy nhiều, hay bày trò |
 | Xám tro | ham ngủ | ngủ nhiều, đi chậm, lúc chồng đống thì nằm dưới cùng |
 
+### Trang phục (bản Ubuntu)
+
+34 bộ, chia bốn nhóm: **Tết** (thầy bói, áo dài, thần tài, múa lân, bánh chưng, thầy cúng, ông đồ, táo quân, dưa hấu), **Quê mình** (miền Tây, cờ đỏ sao vàng, quan họ, cung đình Huế, bộ đội, học sinh, xe ôm, bán phở), **Con giáp** (đủ 12 con) và **Đồ đẹp** (tổng tài, cô dâu chú rể trắng, cô dâu chú rể đỏ). Trong menu bấm vào con mèo, chọn nhóm rồi chọn bộ; bấm lại bộ đang mặc hoặc bấm ô mèo trần ở đầu hàng là cởi. Mỗi con mặc một bộ riêng.
+
+![Các bộ trang phục](hai-meo/trang-phuc.png)
+
+### Tiệm may: tự may đồ cho mèo (bản Ubuntu)
+
+Trong menu chọn nhóm **Của tôi** rồi bấm dấu **+**, cửa sổ **Tiệm may cho mèo** mở ra. Chọn màu áo, hoa văn, mượn mũ, kính, đồ đeo cổ của các bộ có sẵn, hoặc thêm tối đa 4 hình của bạn (mũ, kính, logo). Chỉnh tới đâu, con mèo ngoài màn hình mặc theo tới đó. Bấm **Lưu vào tủ** là mặc luôn; đóng cửa sổ mà không lưu thì mèo mặc lại đồ cũ.
+
+![Cửa sổ Tiệm may](hai-meo/tiem-may.png)
+
+- Hàng **Tủ đồ** ở cuối cửa sổ giữ mọi bộ đã may, bấm vào để sửa. **Bỏ bộ này** chuyển file vào thùng rác, lấy lại được.
+- **Gửi cho bạn** lưu bộ đồ ra một file `.meodo`. Người nhận mở Tiệm may, bấm **Nhận bộ đồ** hoặc kéo file thả vào cửa sổ.
+- Hình nền một màu được tẩy nền giúp. Mọi thứ nằm trên máy, không cần mạng.
+
+### Góc Tết (bản Ubuntu)
+
+Hàng **Cây Tết** có Đào, Mai, Quất. Hàng **Bày thêm** có Nồi bánh chưng, Cây nêu, Câu đối đỏ, bấm món nào bày món đó. Đồ đứng trên taskbar và tự tránh biểu tượng desktop. Trên nền desktop thì bấm để nghịch, kéo ngang để dời chỗ. Có cửa sổ phía sau thì đồ không chắn chuột: rê tới là mờ đi và bấm xuyên qua được.
+
+- Cây có gió thổi, rụng cánh, đèn nháy, thỉnh thoảng có bướm ghé. Mèo vỗ cành, trèo ngọn, ăn vụng quất, rút trộm lì xì, rình bướm.
+- Nồi bánh chưng: cả nhà xúm lại sưởi, có con cháy xém lông bỏ chạy rồi lại quay về ngồi. Có con vớt trộm bánh.
+- Cây nêu: mèo trèo lên, ngọn tre oằn xuống rồi bật mèo bay. Câu đối: mèo đu.
+
+### Mặc đồ nào làm nghề đó (bản Ubuntu)
+
+Có con mặc đúng đồ thì cả nhà bày thêm trò, tự diễn lâu lâu một lần hoặc khi bấm **Bảo mèo làm trò**: múa lân, gieo quẻ, bày mâm cúng, đám cưới, đóng dấu giấy tờ, rắc vàng, lai rai miền Tây, ông đồ cho chữ, táo quân cưỡi cá chép, đi bão, chạy xe ôm, bán phở, hát đối đáp, đi đều bước, học bài, chẻ dưa hấu, vua đi dạo, gà gáy.
+
+Còn nhiều chuyện không nằm trong menu: hai con mặc đồ hợp nhau mà đứng gần nhau thì tự có chuyện, và vài chuyện chỉ xảy ra theo giờ hay theo ngày.
+
+![Góc Tết và các trò theo trang phục](hai-meo/cay-va-nghe.png)
+
+### Tiếng mèo (bản Ubuntu)
+
+Hàng **Tiếng mèo** có Tắt, Nhỏ, Vừa. Mỗi màu một giọng, mỗi trò có tiếng riêng (múa lân có trống, thầy cúng có mõ). Không ai đụng tới thì mèo kêu nhỏ hơn và lâu lâu mới kêu. Mèo tự im khi có ứng dụng đang dùng micro (họp, gọi điện), khi xem toàn màn hình, khi bật Không làm phiền và khi khoá máy.
+
 ### Mèo tự bày trò
 
 - **Chơi với nhau** (từ hai con): liếm lông, ngủ chồng đống, giành chỗ, vật nhau, rượt nhau.
 - **Phá:** cắp con trỏ chuột chạy, nằm chắn giữa cửa sổ, gạt cốc rơi khỏi mép. Giật mạnh chuột hoặc bấm nút là mèo nhả, lâu nhất năm giây. Cốc chỉ là hình vẽ, cửa sổ và file không bị đụng tới.
 - **Gõ phím cùng bạn:** bạn gõ liên tục khoảng hai giây thì mèo lôi bàn phím nhỏ ra gõ theo. Mèo chỉ biết máy vừa có phím bấm, không biết phím nào và không ghi lại gì.
 
-Muốn xem ngay một trò thì chọn trong menu: **Bảo mèo làm** trên Ubuntu, **Chơi với nhau** và **Bảo mèo phá** trên Windows. Không thích mèo phá thì tắt **Cho mèo phá** (Ubuntu) hoặc **Cho mèo tự đi phá** (Windows).
+Muốn xem ngay: trên Ubuntu bấm **Bảo mèo làm trò**, mèo tự chọn một trò ngẫu nhiên, bấm nữa thì ra trò khác. Trên Windows chọn trò trong menu **Chơi với nhau** và **Bảo mèo phá**. Không thích mèo phá thì tắt **Cho mèo phá** (Ubuntu) hoặc **Cho mèo tự đi phá** (Windows).
 
 ## Cài trên Ubuntu
 
@@ -31,7 +67,7 @@ Muốn xem ngay một trò thì chọn trong menu: **Bảo mèo làm** trên Ubu
 ./ubuntu/cai-dat.sh
 ```
 
-Lệnh này dùng cho cả cài mới và cập nhật, không cần sudo. Chạy xong nó báo bản mới đã chạy hay phải đăng xuất một lần. Bấm biểu tượng mèo trên thanh trên cùng để chọn số con, màu và cỡ. Gỡ bằng `./ubuntu/go-bo.sh`.
+Lệnh này dùng cho cả cài mới và cập nhật, không cần sudo. Chạy xong nó báo bản mới đã chạy hay phải đăng xuất một lần. Bấm biểu tượng mèo trên thanh trên cùng để chọn số con, màu, trang phục, đồ Tết, cỡ và tiếng. Chọn **Tắt mèo** ở cuối menu thì mèo dừng hẳn, biểu tượng mờ đi; bấm vào đó chọn **Bật mèo** để gọi về. Gỡ bằng `./ubuntu/go-bo.sh`.
 
 ## Chạy trên Windows
 
@@ -70,6 +106,12 @@ Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME
 - `hinh2d.js`: đổi trạng thái của bộ não thành dáng vẽ, gồm góc quay người, bụng rung theo lò xo và khung vẽ vừa khít.
 - `meo2d.js`: tự sinh từ `hai-meo/meo2d.js`, đừng sửa ở đây.
 - `chinh.js`: lớp `Nha` giữ phần dùng chung (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu), lớp `Con` là từng con mèo.
+- `cay.js`, `tet.js`: ba cây Tết, nồi bánh, cây nêu, câu đối (hình vẽ và cách động đậy), không dính tới GNOME. Mỗi món là một lớp con của `Do`: hình vẽ một lần, sau đó chỉ xoay và dời.
+- `vui.js`: trò theo trang phục mới, trò với đồ Tết (`TRO`), chuyện hai con gặp nhau (`GAP_`), chuyện theo giờ và theo ngày (`xet`). Chỉ bản Ubuntu dùng.
+- `tiem-may.js`: cửa sổ Tiệm may (GTK 4, libadwaita, có sẵn cùng GNOME), chạy ở tiến trình riêng. Nói chuyện với `chinh.js` qua file: tủ đồ ở `~/.local/share/meo-nha/do/`, bộ đang may dở ở `$XDG_RUNTIME_DIR/meo-nha/thu.json`.
+- `tumay.js`: `kiem` lọc file `.meodo` (màu, số, tên, hình PNG), `lamDo` biến nó thành một bộ trang phục. Cả hai bên cùng dùng.
+- `loa.js`, `tieng/`: tiếng động. File WAV do `ubuntu/tao-tieng.py` tạo ra bằng công thức (cần numpy), không lấy của ai. Bản nhỏ tiếng ghi vào `~/.cache/meo-nha/`.
+- `kieu.css`: màu sắc, khoảng cách của bảng chọn.
 - `mat-phang.js`: tìm cạnh ngang trong ảnh màn hình để mèo đứng. Chạy ở tiến trình riêng, ảnh chỉ nằm trong bộ nhớ, không ghi ra đĩa, không gửi đi đâu.
 - `extension.js`: vỏ mỏng, nạp mã từ `ma/<số bản>/`. GNOME giữ mã theo đường dẫn file nên mỗi lần cài là một thư mục mới. Sửa chính file này thì phải đăng xuất.
 - `hinh.js`: file trống, `extension.js` còn nạp tên này.
@@ -109,6 +151,8 @@ File ra ở `windows/target/x86_64-pc-windows-gnu/release/meo-nha.exe`. Mỗi l�
 Mọi hình đều vẽ bằng mã trong `meo2d.js`.
 
 - `MEO2D.dang(con, dong_tac, giay)` ra một dáng, `blend` trộn hai dáng, `xoayNguoi(dang, goc)` quay người (1 nhìn ngang, 0 chính diện), `paint` vẽ lên canvas, `svg` ra SVG.
+- Trang phục nằm trong `DO`, vẽ kèm khi gọi `paint`, `cairo`, `svg` với `{do: 'thayboi'}`. Thêm bộ mới thì thêm một mục ở đó, menu tự có thêm ô. `bo` là nhóm: `tet`, `que`, `giap`, `dep` (đồ tự may là `toi`).
+- Trò với cây nằm trong `VOICAY`, trò theo trang phục nằm trong `NGHE` của `choi.js` và `TRO` của `vui.js`.
 - Bộ màu nằm trong `MAU`. Thêm màu mới thì thêm một mục ở đó.
 - `python3 hai-meo/xuat.py` xuất lại ảnh và cập nhật tiện ích (cần Node, Chrome, Pillow). Thêm `--nhanh` để bỏ qua `png/`.
 - `png/`: mỗi động tác 24 khung, lưới 6 x 4, mỗi ô 320 điểm ảnh, nền trong suốt. `khung.json`: thời lượng, điểm chân đứng, độ cao từng khung (nhân `ti_le` để ra điểm ảnh).
