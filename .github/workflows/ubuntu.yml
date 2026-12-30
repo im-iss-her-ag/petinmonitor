@@ -1,0 +1,23 @@
+# Dựng file deb, rồi cài và nuôi thử mèo trên một máy Ubuntu sạch.
+name: Ubuntu
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ubuntu/**', '.github/workflows/ubuntu.yml']
+permissions:
+  contents: read
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0} # số bản đếm theo số lần commit
+      - run: ./ubuntu/dung-deb.sh dist
+      - uses: actions/upload-artifact@v7
+        with: {name: meo-nha-deb, path: dist/*.deb, if-no-files-found: error}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ./dist/*.deb
+      - run: ./ubuntu/thu-deb.sh nhat-ky/shell.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: nhat-ky-ubuntu, path: nhat-ky}

@@ -2,6 +2,7 @@
 # Cài hoặc cập nhật con mèo (không cần sudo). Tự tắt bật lại và báo có cần đăng xuất hay không.
 set -e
 ID=meo-nha@pet.local; HERE=$(cd "$(dirname "$0")" && pwd); DEST="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$ID"
+[ -L "$DEST" ] && rm "$DEST"   # đường nối sang bản deb (do lệnh meo-nha tạo); bỏ nối để cài bản riêng
 V=$(date +%Y%m%d-%H%M%S); MA="$DEST/ma/$V"; mkdir -p "$MA"
 cp "$HERE/$ID"/{chinh,loa,meo,choi,cay,tet,vui,tumay,tiem-may,hinh,hinh2d,meo2d,mat-phang}.js "$HERE/$ID"/*.png "$HERE/$ID/kieu.css" "$MA/"; cp -r "$HERE/$ID/tieng" "$MA/"
 cp "$HERE/$ID/extension.js" "$HERE/$ID/metadata.json" "$DEST/"; echo "$V" > "$DEST/ban"

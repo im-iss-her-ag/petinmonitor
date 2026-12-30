@@ -63,11 +63,17 @@ Muốn xem ngay: trên Ubuntu bấm **Bảo mèo làm trò**, mèo tự chọn m
 
 ## Cài trên Ubuntu
 
+Dành cho Ubuntu 24.04 (GNOME 46). Tải file `.deb` về rồi:
+
 ```
-./ubuntu/cai-dat.sh
+sudo apt install ./meo-nha_*.deb
 ```
 
-Lệnh này dùng cho cả cài mới và cập nhật, không cần sudo. Chạy xong nó báo bản mới đã chạy hay phải đăng xuất một lần. Bấm biểu tượng mèo trên thanh trên cùng để chọn số con, màu, trang phục, đồ Tết, cỡ và tiếng. Chọn **Tắt mèo** ở cuối menu thì mèo dừng hẳn, biểu tượng mờ đi; bấm vào đó chọn **Bật mèo** để gọi về. Gỡ bằng `./ubuntu/go-bo.sh`.
+Sau đó mở ứng dụng **Mèo nhà** trong danh sách ứng dụng (hoặc gõ `meo-nha`). Lần cài đầu tiên GNOME cần đăng xuất rồi đăng nhập lại một lần, mèo sẽ tự ra. Cập nhật thì cài file mới đè lên, mở lại **Mèo nhà** là xong. Đang dùng bản cài bằng script thì **Mèo nhà** tự chuyển sang bản deb và giữ nguyên lựa chọn. Gỡ: chọn **Tắt mèo** trong menu rồi `sudo apt remove meo-nha`.
+
+Muốn chạy thẳng từ mã nguồn thì dùng `./ubuntu/cai-dat.sh`: vừa cài mới vừa cập nhật, không cần sudo, chạy xong nó báo có phải đăng xuất hay không. Gỡ bằng `./ubuntu/go-bo.sh`.
+
+Bấm biểu tượng mèo trên thanh trên cùng để chọn số con, màu, trang phục, đồ Tết, cỡ và tiếng. Chọn **Tắt mèo** ở cuối menu thì mèo dừng hẳn, biểu tượng mờ đi; bấm vào đó chọn **Bật mèo** để gọi về.
 
 ## Chạy trên Windows
 
@@ -115,6 +121,8 @@ Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME
 - `mat-phang.js`: tìm cạnh ngang trong ảnh màn hình để mèo đứng. Chạy ở tiến trình riêng, ảnh chỉ nằm trong bộ nhớ, không ghi ra đĩa, không gửi đi đâu.
 - `extension.js`: vỏ mỏng, nạp mã từ `ma/<số bản>/`. GNOME giữ mã theo đường dẫn file nên mỗi lần cài là một thư mục mới. Sửa chính file này thì phải đăng xuất.
 - `hinh.js`: file trống, `extension.js` còn nạp tên này.
+
+Đóng gói: `./ubuntu/dung-deb.sh` tạo file deb trong `dist/`. `ubuntu/meo-nha.sh` là lệnh `meo-nha` trong gói đó. Mỗi lần đẩy mã lên, GitHub Actions dựng deb, cài lên một máy Ubuntu sạch rồi chạy `ubuntu/thu-deb.sh`; tải file ở mục `meo-nha-deb` trong trang của lần chạy đó.
 
 Vài con số để chỉnh:
 
