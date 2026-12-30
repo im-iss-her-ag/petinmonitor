@@ -2,6 +2,7 @@
 // Không biết gì về GNOME. Xuất ra VUI = {TRO, xet}: TRO nhập vào danh sách trò chung, xet() ngó xem có chuyện tình cờ nào không.
 import {same,clamp,mix,em,rnd,pick,chance,TOI,TRANG,son,bau,gap,hop,to,net,dan,dauMeo,nghieng,LIEM,SUA,VO,toiCay,mac,MAUTAY,banTay,omTay,banThap,OMBAN,GIAY,veGiay,coDo} from './choi.js';
 import {banhChung} from './tet.js';
+import {gapDoiThu} from './anime.js';
 const {sin,cos,abs,min,max,PI,exp,sign,random}=Math,TAU=2*PI;
 
 /* ======================== đồ nghề chung ======================== */
@@ -277,7 +278,7 @@ function*haithay(d,a,b){const A=d.c(a),B=d.c(b),S=d.S;d.muon(a,'ngoi');d.muon(b,
 const DAU=['dautrang','daudo'],RE=['retrang','redo'],THAY=['thayboi','thaycung'],LINH=['bodoi','cosao'],QUAN=['cungdinh','ongdo','thantai'],BEP=['banpho','bamien','banhchung','duahau'];
 /* [con a mặc gì, con b mặc gì, chuyện gì]; hàm nhận tên bộ đồ */
 const GAP_=[[x=>DAU.includes(x),x=>RE.includes(x),duyen],[x=>x=='ho',x=>x!='ho',hodoa],[x=>!x||x=='ho',x=>x=='chuot',bachuot],[x=>THAY.includes(x),x=>THAY.includes(x),haithay],[x=>LINH.includes(x),x=>LINH.includes(x),chao],[x=>!!x,x=>QUAN.includes(x),chao],[x=>BEP.includes(x),()=>true,moian]];
-export const chuyenCuaHai=(x,y)=>{if(x&&x==y&&!LINH.includes(x))return dunghang;return GAP_.find(([p,q])=>p(x)&&q(y))?.[2]||null};
+export const chuyenCuaHai=(x,y)=>{const dau=gapDoiThu(x,y);if(dau)return dau;if(x&&x==y&&!LINH.includes(x))return dunghang;return GAP_.find(([p,q])=>p(x)&&q(y))?.[2]||null};
 
 /* ======================== chuyện theo giờ, chuyện bí mật ======================== */
 // mùng một Tết theo lịch Việt Nam

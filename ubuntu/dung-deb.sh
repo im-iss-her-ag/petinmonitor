@@ -8,7 +8,7 @@ V=1.0.$(git -C "$HERE" rev-list --count HEAD); [ -z "$(git -C "$HERE" status --p
 BAN=$V-$(cd "$N" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-8)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; chmod 755 "$T"; E=$T/usr/share/gnome-shell/extensions/$ID; MA=$E/ma/$BAN; A=$T/usr/share/applications; I=$T/usr/share/icons/hicolor/128x128/apps
 mkdir -p "$MA/tieng" "$A" "$I" "$T/usr/bin" "$T/DEBIAN"
-install -m644 "$N"/{chinh,loa,long,meo,choi,cay,tet,vui,nhacua,tumay,cuaso,tiem-may,meo-minh,hinh,hinh2d,meo2d,mat-phang}.js "$N"/*.png "$N/kieu.css" "$MA/"; install -m644 "$N"/tieng/* "$MA/tieng/"
+install -m644 "$N"/{chinh,loa,long,meo,choi,cay,tet,vui,anime,nhacua,tumay,cuaso,tiem-may,meo-minh,hinh,hinh2d,meo2d,mat-phang}.js "$N"/*.png "$N/kieu.css" "$MA/"; install -m644 "$N"/tieng/* "$MA/tieng/"
 install -m644 "$N/extension.js" "$N/metadata.json" "$E/"; echo "$BAN" > "$E/ban"
 install -m755 "$HERE/meo-nha.sh" "$T/usr/bin/meo-nha"
 for x in MeoNha TiemMay MeoMinh; do install -m644 "$N/mau-den.png" "$I/io.github.petinmonitor.$x.png"; done
