@@ -21,7 +21,7 @@ Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nh
 
 - **Chơi với nhau** (từ hai con): liếm lông, ngủ chồng đống, giành chỗ, vật nhau, rượt nhau.
 - **Phá:** cắp con trỏ chuột chạy, nằm chắn giữa cửa sổ, gạt cốc rơi khỏi mép. Giật mạnh chuột hoặc bấm nút là mèo nhả, lâu nhất năm giây. Cốc chỉ là hình vẽ, cửa sổ và file không bị đụng tới.
-- **Gõ phím cùng bạn:** bạn gõ liên tục khoảng hai giây thì mèo lôi bàn phím nhỏ ra gõ theo. Mèo chỉ biết máy vừa có phím bấm, không biết phím nào và không ghi lại gì.
+- **Gõ phím cùng bạn:** bạn gõ liên tục khoảng hai giây thì mèo lôi bàn phím nhỏ ra gõ theo. Mèo chỉ biết máy vừa có phím bấm, không biết phím nào và không ghi lại gì. Bản Windows còn hỏi thêm bánh xe chuột để khỏi nhầm lăn trang với gõ phím.
 
 Muốn xem ngay một trò thì chọn trong menu: **Bảo mèo làm** trên Ubuntu, **Chơi với nhau** và **Bảo mèo phá** trên Windows. Không thích mèo phá thì tắt **Cho mèo phá** (Ubuntu) hoặc **Cho mèo tự đi phá** (Windows).
 
@@ -47,6 +47,7 @@ Vài phút một lần mèo tự bày ra một trò. Muốn xem ngay thì chọn
 - Chuyện lạ: đĩa bay bắt mèo, cổng thần kỳ, siêu mèo, cá mập, quả dưa chuột.
 - Nhẹ nhàng: đám mây khó tính, bướm (tối thì đom đóm), nhảy theo nhạc đang mở trên máy, nằm mơ, nhảy dù lúc mới mở, pháo hoa.
 - Từ hai con: đua mèo, tháp mèo.
+- Quà: bạn rời máy từ mười phút rồi quay lại thì mèo tha một món nhặt được ra đón (món đầu tiên chỉ cần hai phút). Bấm vào để nhận, không bấm thì nó cũng tự lên kệ. Có 20 món, mỗi màu mèo khoái nhặt vài món riêng; xem ở **Kệ quà của mèo**.
 - Mũ theo mùa lễ, pháo hoa giao thừa, nhắc nghỉ mắt sau 50 phút, nhắc ngủ khi khuya, báo pin yếu. Mèo nhắc bằng cách giơ bảng có hình, không có chữ. Tắt được trong menu.
 
 Nhấc mèo lên hay mở phim toàn màn hình thì trò dừng ngay. Để nhảy theo nhạc, mèo chỉ đọc mức to nhỏ của loa, không thu tiếng.

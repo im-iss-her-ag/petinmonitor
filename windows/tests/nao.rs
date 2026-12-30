@@ -21,7 +21,7 @@ fn net_khop_ban_javascript() {
 const MAY_GIA: &str = r#"
 Object.assign(may,{dem:{},k:1.5,_vat:new Map,_lop:new Map,_gio:[2026,7,15,14,5,3],_tieng:0,_pin:-1,
   vatVe(id,xuyen,[x,y,w,h],f){if(![x,y,w,h].every(Number.isInteger)||w<1||h<1||w>5000||h>3000)throw Error(`đồ vật ${id} khung lạ ${[x,y,w,h]}`);may._vat.set(id,{x,y,w,h,f,ke:may._vat.get(id)?.ke});may.dem.vat=(may.dem.vat||0)+1;if(may.dem.vat%25==0)may.but(w,h,f)},vatDoi(id,x,y){const v=may._vat.get(id);if(!v)throw Error("dời đồ vật chưa có");if(!Number.isInteger(x+y))throw Error("đồ vật lạc");v.x=x;v.y=y},vatBo:id=>may._vat.delete(id),vatKe(id,i,truoc){if(!may._vat.has(id))throw Error("kê đồ vật chưa có");may._vat.get(id).ke=[i,truoc]},noi(i){const v=may._lop.get(i);if(v){may._lop.delete(i);may._lop.set(i,v)}},tieng:()=>may._tieng,gio:()=>may._gio,pin:()=>may._pin,
-  _t:0,_c:[600,300,0],_an:new Set,datChuot(x,y){if(!Number.isFinite(x+y))throw Error('dời chuột hỏng');may.dem.datChuot=(may.dem.datChuot||0)+1;may._c=[Math.max(0,Math.min(1599,Math.round(x))),Math.max(0,Math.min(899,Math.round(y))),may._c[2]];return may._c.slice(0,2)},nghi:()=>1,chuot:()=>may._c,doc:()=>'{"so":3,"mau":["muop","sai","xam"]}',luu:s=>{may.luuLai=s},tuChay:()=>false,datTuChay(){},thoat(){may.daThoat=true},
+  _t:0,_c:[600,300,0],_an:new Set,datChuot(x,y){if(!Number.isFinite(x+y))throw Error('dời chuột hỏng');may.dem.datChuot=(may.dem.datChuot||0)+1;may._c=[Math.max(0,Math.min(1599,Math.round(x))),Math.max(0,Math.min(899,Math.round(y))),may._c[2]];return may._c.slice(0,2)},nghi:()=>1,lan(b){may._nghe=b;return b?may._lan??9:9},chuot:()=>[...may._c,may._c[2]],doc:()=>'{"so":3,"mau":["muop","sai","xam"]}',luu:s=>{may.luuLai=s},tuChay:()=>false,datTuChay(){},thoat(){may.daThoat=true},
   _w:new Map([[11,{x:300,y:400,width:700,height:420}],[12,{x:900,y:250,width:500,height:500}]]),
   cua:w=>may._w.get(w)??null,quet:()=>({prim:0,mons:[{x:0,y:0,width:1600,height:900,wx:0,wy:0,ww:1600,wh:860}],wins:[...may._w].map(([win,r])=>({win,r:{...r},phu:!!may._phu}))}),
   docBieu:()=>may._viec.push(()=>nha.bieuXong([{id:'a',dir:true,x:20,w:76,top:20,size:48},{id:'b',dir:false,x:20,w:76,top:120,size:48},{id:'c',dir:true,x:20,w:76,top:220,size:48}])),
@@ -104,7 +104,7 @@ fn choi_va_pha() {
 #[test]
 fn go_phim_cung_chu() {
     thu("may._ng=5;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\"}'", r#"(()=>{const chay=(giay,phim,re)=>{let co=0;for(let i=0;i<giay*60;i++){if(phim(i))may._ng=0;else may._ng+=1/60;if(re)may._c=[600+i%200,300,0];nha.khung(1/60);for(const f of may._viec.splice(0))f();if(nha.meo.some(q=>q.pet.cat.mon))co=1}return co};
-        chay(6,()=>false);if(chay(12,()=>true))throw Error('cuộn trang mà mèo gõ phím');chay(3,()=>false);if(chay(12,i=>i%5==0,true))throw Error('rê chuột mà mèo gõ phím');chay(3,()=>false);if(!chay(12,i=>i%7==0||i%11==0))throw Error('gõ phím mà mèo không gõ cùng');chay(6,()=>false);if(nha.meo.some(q=>q.pet.cat.mon||q.pet.cat.s=='dien'))throw Error('ngừng gõ mà chưa cất bàn phím');return 'ổn'})()"#);
+        chay(6,()=>false);if(chay(12,()=>true))throw Error('cuộn trang mà mèo gõ phím');chay(3,()=>false);if(chay(12,i=>i%5==0,true))throw Error('rê chuột mà mèo gõ phím');chay(3,()=>false);{const lan=i=>i%7==0||i%11==0;may._lan=9;if(chay(12,i=>{may._lan=lan(i)?0:(may._lan||0)+1/60;return lan(i)}))throw Error('lăn chuột ngắt quãng mà mèo gõ phím');may._lan=9;chay(8,()=>false);if(may._nghe)throw Error('hết gõ mà vẫn nghe chuột')}if(!chay(12,i=>i%7==0||i%11==0))throw Error('gõ phím mà mèo không gõ cùng');chay(6,()=>false);if(nha.meo.some(q=>q.pet.cat.mon||q.pet.cat.s=='dien'))throw Error('ngừng gõ mà chưa cất bàn phím');return 'ổn'})()"#);
 }
 
 /// kéo mèo từ nóc cửa sổ thẳng xuống lòng cửa sổ: vào trong, không bám lại nóc
@@ -151,10 +151,10 @@ fn su_kien_giao_thua() {
 fn chup_su_kien() {
     let bien = |k: &str, m: &str| std::env::var(k).unwrap_or(m.into());
     let cho = std::env::var("ANH").unwrap().replace('\\', "/"); let ma = std::env::var("SU").unwrap_or_default();
-    thu("may.k=1;may.but=()=>{};may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\",\"mau\":[\"den\",\"trang\",\"tamthe\"]}'", &r#"(()=>{const W=@W,H=@H,TI=@TI;may._w.clear();const chay=()=>{nha.khung(1/60);for(const f of may._viec.splice(0))f()},ma=[...JSON.stringify(nha.menu()).matchAll(/"su (\w+)"/g)].map(m=>m[1]).filter(m=>!'@SU'||'@SU'.split(',').includes(m));for(let i=0;i<300;i++)chay();
+    thu("may.k=1;may.but=()=>{};may.doc=()=>'{\"so\":3,\"chuyen\":\"it\",\"pha\":false,\"mau\":[\"den\",\"trang\",\"tamthe\"]}'", &r#"(()=>{const W=@W,H=@H,TI=@TI;may._w.clear();const chay=()=>{nha.khung(1/60);for(const f of may._viec.splice(0))f()},ma=[...JSON.stringify(nha.menu()).matchAll(/"su (\w+)"/g)].map(m=>m[1]).concat('qua','kho').filter(m=>!'@SU'||'@SU'.split(',').includes(m));for(let i=0;i<300;i++)chay();
         const anh=(ten,cx,cy)=>{const x0=Math.max(0,Math.min(1600-W,cx-W/2)),y0=Math.max(0,Math.min(900-H,cy-H*.62)),L=[],ve=v=>L.push(v),V=[...may._vat.values()];for(const v of V)if(v.ke&&!v.ke[1])ve(v);for(const[i,v]of may._lop)if(!may._an.has(i))ve(v);for(const v of V)if(!v.ke||v.ke[1])ve(v);for(const v of may._fx?.values()||[])ve(v);
           may.chup(ten,W*TI,H*TI,cr=>{cr.scale(TI,TI);cr.setSourceRGB(.36,.55,.68);cr.rectangle(0,0,W,H);cr.fill();cr.setSourceRGB(.13,.15,.19);cr.rectangle(0,860-y0,W,40);cr.fill();for(const v of L){cr.save();cr.translate(v.x-x0,v.y-y0);cr.rectangle(0,0,v.w,v.h);cr.clip();cr.newPath();v.f(cr);cr.restore();cr.newPath()}})};
-        for(const m of ma){nha.meo.forEach((q,i)=>{const c=q.pet.cat;c.on={kind:'floor',m:0};c.X=500+i*230;c.set('sit',{dur:99})});for(let i=0;i<20;i++)chay();may._gio=[2026,12,m=='buom'?30:31,m=='buom'?20:9,5,3];nha.chon('su '+m);for(let i=0,n=0;nha.sk.dien&&n<30;i++){may._c=[800+400*Math.sin(i/70),760,0];chay();if(i%(@BUOC)==20&&nha.sk.dien){const d=nha.sk.dien;anh(`@CHO/${m}-${String(n++).padStart(2,'0')}.rgb`,d.con.pet.cat.X,d.con.pet.cat.Y)}}}return 'xong'})()"#.replace("@CHO", &cho).replace("@W", &bien("W", "760")).replace("@H", &bien("H", "460")).replace("@TI", &bien("TI", ".5")).replace("@SU", &ma).replace("@BUOC", &bien("BUOC", "70")));
+        for(const m of ma){nha.meo.forEach((q,i)=>{const c=q.pet.cat;c.on={kind:'floor',m:0};c.X=500+i*230;c.set('sit',{dur:99})});for(let i=0;i<20;i++)chay();may._gio=[2026,12,m=='buom'?30:31,m=='buom'?20:9,5,3];nha._opt.kho=m=='kho'?JSON.parse('{"la":3,"soi":1,"tat":12,"nut":1,"xuong":2,"oc":1,"chia":1,"sao":1,"thuyen":2,"hoa":1,"bi":1}'):{};if(m=='qua'){nha.sk.vang=700;may._c=[1000,500,0];for(let i=0;i<200&&!nha.sk.dien;i++)chay()}else nha.chon(m=='kho'?'kho':'su '+m);for(let i=0,n=0;nha.sk.dien&&n<30;i++){if(m!='qua')may._c=[800+400*Math.sin(i/70),760,0];chay();if(i%(@BUOC)==20&&nha.sk.dien){const d=nha.sk.dien;anh(`@CHO/${m}-${String(n++).padStart(2,'0')}.rgb`,d.con.pet.cat.X,d.con.pet.cat.Y)}}}return 'xong'})()"#.replace("@CHO", &cho).replace("@W", &bien("W", "760")).replace("@H", &bien("H", "460")).replace("@TI", &bien("TI", ".5")).replace("@SU", &ma).replace("@BUOC", &bien("BUOC", "70")));
 }
 
 /// đo tốc độ: cargo test --release -- --ignored --nocapture
@@ -165,3 +165,30 @@ fn toc_do() {
         c.globals().set("but", Function::new(c.clone(), but)).unwrap(); let t0 = std::time::Instant::now(); c.globals().set("gio", Function::new(c.clone(), move || t0.elapsed().as_secs_f64() * 1e3)).unwrap();
         let s: String = c.eval(r#"let o='';for(const mau of ['den','muop'])for(const k of [1,1.5,2]){const z=.29*.78*k,W=Math.ceil(560*z);let dung=0,t=gio();for(let i=0;i<60;i++){const p=MEO2D.xoayNguoi(MEO2D.dang('beo','di',i*.016),.9),q={mau,vien:k/z,net:Math.max(2.6,.85/z),h:Math.max(8.5,Math.min(11,2/z))};const a=gio();MEO2D.build('beo',p,q);dung+=gio()-a;but(W,W,cr=>{cr.translate(W/2,W*.95);cr.scale(z,z);MEO2D.cairo(cr,'beo',p,q)})}o+=`${mau} ${k*100}%: dựng hình ${(dung/60).toFixed(1)} ms, cả khung ${((gio()-t-dung)/60).toFixed(1)} ms\n`}o"#).unwrap(); println!("{s}") });
 }
+
+/// chủ gõ phím miết không nghỉ thì mèo bận gõ theo, nhưng lời nhắc nghỉ vẫn phải tới, pin yếu cũng vậy
+#[test]
+fn go_phim_van_duoc_nhac() {
+    thu("may._ng=5;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":2,\"chuyen\":\"tat\"}'", r#"(()=>{const thay={};let go=0;const chay=giay=>{for(let i=0;i<giay*30;i++){if(i%4==0||i%7==0)may._ng=0;else may._ng+=1/30;nha.khung(1/30);for(const f of may._viec.splice(0))f();if(nha.sk.dien)thay[nha.sk.dien.su.tranh]=1;if(nha.bay.L.some(d=>d.ma=='go'))go++}};
+        chay(40);if(!go)throw Error('không gõ cùng');nha.sk.lam=2990;chay(100);if(!thay.nuoc)throw Error('gõ 50 phút mà không nhắc nghỉ');may._pin=12;chay(90);if(!thay.pin)throw Error('không báo pin yếu');return 'ổn'})()"#);
+}
+
+/// chủ đi vắng về thì được quà, quà lên kệ và nhớ qua lần mở sau; vắng ít thì thôi, tắt chuyện vui thì thôi
+#[test]
+fn qua_don_chu_ve() {
+    thu("may._ng=1;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":3,\"chuyen\":\"it\",\"mau\":[\"muop\",\"trang\",\"tamthe\"]}'", r#"(()=>{const chay=(giay,f)=>{for(let i=0;i<giay*30;i++){nha.khung(1/30);for(const g of may._viec.splice(0))g();f?.()}},kho=()=>Object.values(nha._opt.kho).reduce((a,b)=>a+b,0),vang=s=>{may._ng=s;chay(.2);may._ng=0;let co=0;chay(45,()=>{if(nha.sk.dien?.su.ma=='qua')co=1});return co};
+        chay(6);if(vang(100)||kho())throw Error('mới đi 100 giây đã có quà');if(!vang(130)||kho()!=1)throw Error('món đầu tiên không tới '+kho());if(vang(300)||kho()!=1)throw Error('vắng 5 phút không được tính');
+        for(let i=2;i<30;i++){if(i%5==0)nha.chon('ngu');if(!vang(700))throw Error('vắng 12 phút không có quà lần '+i);if(kho()!=i)throw Error(`kệ có ${kho()} thay vì ${i}`);if(nha.sk.dien?.su.ma=='qua')throw Error('tặng mãi chưa xong');if(may._vat.size&&!nha.sk.dien&&!nha.bay.L.length)throw Error('sót đồ')}
+        const luu=JSON.parse(may.luuLai);if(JSON.stringify(luu.kho)!=JSON.stringify(nha._opt.kho))throw Error('không lưu kệ');const n=Object.keys(luu.kho).length;if(n<8)throw Error('quà ít loại quá '+n);if(!JSON.stringify(nha.menu()).includes(`(${n}/20)`))throw Error('menu đếm sai');
+        // đang mở phim thì đợi, hết phim mới tặng
+        let k=kho();may._phu=1;nha._winAt=0;may._ng=700;chay(.2);may._ng=0;chay(20);if(kho()!=k)throw Error('đang xem phim mà tặng quà');may._phu=0;nha._winAt=0;chay(45);if(kho()!=k+1)throw Error('hết phim không tặng');
+        // bấm vào quà là nhận liền; nhấc mèo giữa chừng thì dọn sạch
+        may._ng=700;chay(.2);may._ng=0;let bam=0;chay(30,()=>{if(!bam&&nha.sk.dien?.su.ma=='qua'&&nha.sk.dien.t>9){bam=nha.sk.dien.t;nha.bam([...nha.sk.dien.vatDs][0].id)}});if(!bam||nha.sk.dien?.su.ma=='qua')throw Error('bấm vào quà không xong');
+        nha.chon('kho');chay(4);if(nha.sk.dien?.su.ma!='kho')throw Error('không mở kệ');nha.bam([...nha.sk.dien.vatDs][0].id);chay(3);if(nha.sk.dien||may._vat.size)throw Error('bấm vào kệ không cất');
+        for(const v of ['x',null,{la:-3,soi:'7',lạ:5,nut:2.7}]){may.doc=()=>JSON.stringify({kho:v});const o=nha._read().kho;if(JSON.stringify(o)!=(v?.soi?'{"soi":7,"nut":2}':'{}'))throw Error('đọc kệ hỏng '+JSON.stringify(o))}
+        nha.chon('chuyen tat');k=kho();if(vang(900)||kho()!=k)throw Error('đã tắt mà vẫn tặng');return n+' loại'})()"#);
+}
+
+/// mọi món quà trên một tấm ảnh to, để soi nét vẽ
+#[test] #[ignore]
+fn chup_qua() { let cho = std::env::var("ANH").unwrap().replace('\\', "/"); thu("", &r#"(()=>{nha.chon('kho');const V=[];for(let i=0;i<400&&!V.length;i++){nha.khung(1/30);for(const f of may._viec.splice(0))f();V.push(...nha.sk.dien?.vatDs||[])}const ve=V[0].ve;const o=nha._opt.kho;for(const k of 'la,soi,long,nut,nap,que,xuong,tat,hat,giay,oc,bi,chia,chuong,hoa,thuyen,xu,sao,lixi,chau'.split(','))o[k]=1+(k.length>3?4:0);may.chup('@CHO/qua.rgb',1040,860,cr=>{cr.setSourceRGB(.36,.55,.68);cr.rectangle(0,0,1040,860);cr.fill();cr.translate(520,830);cr.scale(4,4);ve(cr,1)});return 'xong'})()"#.replace("@CHO", &cho)); }

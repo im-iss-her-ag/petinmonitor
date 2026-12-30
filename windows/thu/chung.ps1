@@ -98,6 +98,7 @@ public static class U {
   public static int Gdi(long p) { return W.GetGuiResources(P(p), 0); }
   public static int User(long p) { return W.GetGuiResources(P(p), 1); }
   public static void Toi(int x, int y) { W.SetCursorPos(x, y); W.mouse_event(1, 0, 0, 0, IntPtr.Zero); }
+  public static void Lan(int d) { W.mouse_event(0x800, 0, 0, unchecked((uint)d), IntPtr.Zero); }
   public static void Nut(int f) { W.mouse_event((uint)f, 0, 0, 0, IntPtr.Zero); }
 }
 "@

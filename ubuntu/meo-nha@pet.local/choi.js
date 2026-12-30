@@ -204,7 +204,7 @@ export const PHA=[{ma:'trom',t:'Cắp chuột',f:trom,it:1,nang:1.2},{ma:'chan',
 
 /* ======================== cả bầy ======================== */
 /* o: meo() danh sách mèo; co() cỡ; surf(on, con); san(x, y) mặt sàn chỗ đó; bien(x, y) mép màn hình {x0, x1}; chuot {x, y}; nut() có đang bấm chuột; dat(x, y) đặt con trỏ, trả về chỗ thật;
-   nghi() bao giây chưa ai đụng máy; khuat(con) đang có phim toàn màn hình; cuaSo(x, y) cửa sổ ở chỗ đó, bỏ trống là cửa sổ trên cùng; cua(w) khung cửa sổ; ban() máy đang bận diễn chuyện khác; mau(con); M() hình vẽ; vat(o) bày một món đồ; truoc(con) đưa con này lên trước mấy con kia; choi(), pha() có được phép không; thua() nhân thêm vào quãng nghỉ giữa hai trò, có thể không khai */
+   nghi() bao giây chưa ai đụng máy; lan(bat) bánh xe chuột lăn cách đây mấy giây, chỉ phải nghe lúc `bat`, có thể không khai; khuat(con) đang có phim toàn màn hình; cuaSo(x, y) cửa sổ ở chỗ đó, bỏ trống là cửa sổ trên cùng; cua(w) khung cửa sổ; ban() máy đang bận diễn chuyện khác; mau(con); M() hình vẽ; vat(o) bày một món đồ; truoc(con) đưa con này lên trước mấy con kia; choi(), pha() có được phép không; thua() nhân thêm vào quãng nghỉ giữa hai trò, có thể không khai */
 export class Bay {
   constructor(o){this.o=o;this.L=[];this.gio=0;this.hen=rnd(20,45);this.henPha=rnd(150,300);this.gan=[];this.mvx=0;this.go={dem:0,im:9,L:[],cu:null}}
   get S(){return this.o.co()}
@@ -235,7 +235,9 @@ export class Bay {
   /* nghe nhịp gõ: máy vừa có động mà chuột không nhúc nhích, không bấm nút thì là phím. Gõ phím thì lúc nhanh lúc chậm, còn cuộn trang hay giữ một phím thì đều đặn không hở, bỏ qua.
      Chỉ biết có phím vừa gõ, không biết phím nào */
   _go(dt){const g=this.go,o=this.o,m=o.chuot,im=o.nghi(),luc=this.gio-im,nut=!!o.nut(),di=hypot(m.x-(g.mx??m.x),m.y-(g.my??m.y)),dong=g.cu!=null&&luc>g.cu+.02,L=g.L;g.im+=dt;this.mvx=mix(this.mvx,di/max(dt,.004),1-exp(-10*dt));
-    if(di>.5||nut!=!!g.nut)g.chuot=.2;g.mx=m.x;g.my=m.y;g.nut=nut;g.chuot=(g.chuot||0)-dt;if(dong||g.cu==null)g.cu=luc;g.lien=im>.055?0:(g.lien||0)+dt;
+    // lăn chuột ngắt quãng trông y như gõ phím: máy nào nghe được bánh xe thì hỏi, nhưng chỉ lúc đang nghi là gõ
+    if(o.lan){const nghe=L.length>1||g.nghe>this.gio||this.L.some(d=>d.ma=='go');if(o.lan(nghe)<.3){g.chuot=.3;g.nghe=this.gio+5}}
+    if(di>.5||nut!=!!g.nut)g.chuot=max(g.chuot||0,.2);g.mx=m.x;g.my=m.y;g.nut=nut;g.chuot=(g.chuot||0)-dt;if(dong||g.cu==null)g.cu=luc;g.lien=im>.055?0:(g.lien||0)+dt;
     if(im>.8||g.lien>.7||g.chuot>0)L.length=0;while(L.length&&L[0]<this.gio-3)L.shift();if(!dong||g.chuot>0||g.lien>.7||dt>.06)return;L.push(this.gio);g.dem++;g.im=0;
     if(L.length>=9&&this.gio-L[0]>1.6&&!o.ban()&&!this.L.length){const D=o.meo().filter(q=>this.ranh(q));if(D.length){const d=new Buoi(this,'go');d.gen=go(d,...D);this._buoc(d,0,true)}}}
 }

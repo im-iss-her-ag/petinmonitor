@@ -5,7 +5,7 @@ use meo_nha::ve::{Chu, ve_js};
 use rquickjs::{Array, Ctx, Function, Object, Result as Kq, Value};
 use std::{cell::{Cell, RefCell}, collections::{HashMap, VecDeque}, time::{Duration, Instant}, ffi::c_void, path::PathBuf, rc::Rc};
 use tiny_skia::Pixmap;
-use windows::{Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, Media::Audio::{Endpoints::*, *}, System::{Com::*, LibraryLoader::*, Power::*, Registry::*, SystemInformation::*}, UI::{HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*}}, core::*};
+use windows::{Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, Media::Audio::{Endpoints::*, *}, System::{Com::*, LibraryLoader::*, Power::*, Registry::*, SystemInformation::*}, UI::{HiDpi::*, Input::{*, KeyboardAndMouse::*}, Shell::*, WindowsAndMessaging::*}}, core::*};
 
 pub const LOP_CHINH: PCWSTR = w!("MeoNhaChinh");
 const LOP_CON: PCWSTR = w!("MeoNhaCon");
@@ -22,6 +22,7 @@ struct Lop { con: HWND, fx: HWND, cho: Cell<(i32, i32)>, hien: Cell<bool>, hien_
 pub struct May {
     pub chinh: HWND, k: Cell<f64>, lop: RefCell<Vec<Option<Lop>>>, pub su: RefCell<VecDeque<Su>>, pub thoat: Cell<bool>, chu: Option<Rc<Chu>>, pub tho: Tho,
     ao: Option<IVirtualDesktopManager>, khay_lai: u32, bieu: HICON, vat: RefCell<HashMap<i32, (HWND, (i32, i32))>>, tai: RefCell<(Option<IAudioMeterInformation>, Option<Instant>)>,
+    lan: Cell<Option<Instant>>, nghe_lan: Cell<bool>,
 }
 thread_local! { static MAY: RefCell<Option<Rc<May>>> = const { RefCell::new(None) }; }
 pub fn may() -> Rc<May> { MAY.with(|m| m.borrow().clone().expect("chưa dựng máy")) }
@@ -36,7 +37,7 @@ pub fn dung() -> Result<Rc<May>> { unsafe {
     let phong = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("Fonts");
     let chu = Chu::doc(&["segoeuib.ttf", "arialbd.ttf", "tahomabd.ttf"].map(|f| phong.join(f)));
     let bieu = LoadImageW(Some(h), PCWSTR(1 as _), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR).map(|i| HICON(i.0)).unwrap_or_default();
-    let m = Rc::new(May { chinh, k: Cell::new(1.), lop: RefCell::new(vec![]), su: Default::default(), thoat: Cell::new(false), chu, tho: Tho::moi(chinh), ao: CoCreateInstance(&VirtualDesktopManager, None, CLSCTX_INPROC_SERVER).ok(), khay_lai: RegisterWindowMessageW(w!("TaskbarCreated")), bieu, vat: Default::default(), tai: Default::default() });
+    let m = Rc::new(May { chinh, k: Cell::new(1.), lop: RefCell::new(vec![]), su: Default::default(), thoat: Cell::new(false), chu, tho: Tho::moi(chinh), ao: CoCreateInstance(&VirtualDesktopManager, None, CLSCTX_INPROC_SERVER).ok(), khay_lai: RegisterWindowMessageW(w!("TaskbarCreated")), bieu, vat: Default::default(), tai: Default::default(), lan: Cell::new(None), nghe_lan: Cell::new(false) });
     MAY.with(|q| *q.borrow_mut() = Some(m.clone())); m.khay(true); sua_tu_chay(); Ok(m)
 } }
 
@@ -47,6 +48,7 @@ unsafe extern "system" fn tt_chinh(h: HWND, tin: u32, w: WPARAM, l: LPARAM) -> L
         TIN_KHAY => { if matches!(l.0 as u32, WM_LBUTTONUP | WM_RBUTTONUP) { them(Su::Menu) } }
         TIN_GOI => them(Su::Goi),
         TIN_XONG => {} // chỉ để đánh thức vòng lặp
+        WM_INPUT => { if la_lan_chuot(l) { m.lan.set(Some(Instant::now())) } return unsafe { DefWindowProcW(h, tin, w, l) } }
         WM_TIMER => { them(Su::Khung); crate::lam_viec() } // chỉ có khi menu đang mở, xem `menu`
         WM_CLOSE | WM_ENDSESSION => m.thoat.set(true),
         t if t == m.khay_lai => m.khay(true), // Explorer vừa chạy lại
@@ -267,7 +269,18 @@ fn gio() -> Vec<i32> { let t = unsafe { GetLocalTime() }; vec![t.wYear as i32, t
 /// phần trăm pin còn lại khi đang dùng pin; -1 là đang cắm điện hoặc máy không có pin
 fn pin() -> i32 { let mut s = SYSTEM_POWER_STATUS::default(); if unsafe { GetSystemPowerStatus(&mut s) }.is_ok() && s.ACLineStatus == 0 && s.BatteryLifePercent <= 100 { s.BatteryLifePercent as i32 } else { -1 } }
 fn nghi() -> f64 { unsafe { let mut l = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 }; if GetLastInputInfo(&mut l).as_bool() { GetTickCount().wrapping_sub(l.dwTime) as f64 / 1e3 } else { 0. } } }
-fn chuot() -> Vec<f64> { let (x, y) = may().chuot(); let an = unsafe { let nut = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON }; GetAsyncKeyState(nut.0 as i32) < 0 }; vec![x, y, an as u8 as f64] }
+fn chuot() -> Vec<f64> { let (x, y) = may().chuot(); let an = unsafe { let nut = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON }; GetAsyncKeyState(nut.0 as i32) < 0 }; let kia = unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) < 0 || GetAsyncKeyState(VK_RBUTTON.0 as i32) < 0 }; vec![x, y, an as u8 as f64, kia as u8 as f64] }
+/// tin này có phải bánh xe chuột vừa lăn không
+fn la_lan_chuot(l: LPARAM) -> bool { unsafe {
+    let mut r = RAWINPUT::default(); let mut n = size_of::<RAWINPUT>() as u32;
+    let k = GetRawInputData(HRAWINPUT(l.0 as _), RID_INPUT, Some(&mut r as *mut _ as _), &mut n, size_of::<RAWINPUTHEADER>() as u32);
+    k != u32::MAX && k > 0 && r.header.dwType == RIM_TYPEMOUSE.0 && r.data.mouse.Anonymous.Anonymous.usButtonFlags as u32 & (RI_MOUSE_WHEEL | RI_MOUSE_HWHEEL) != 0
+} }
+/// Bánh xe chuột lăn cách đây mấy giây. Chỉ đăng ký nghe chuột (không bao giờ nghe bàn phím), và chỉ lúc `bat`: bình thường khỏi tốn sức nghe từng cái nhích chuột
+fn lan(bat: bool) -> f64 { let m = may();
+    if m.nghe_lan.get() != bat { let q = RAWINPUTDEVICE { usUsagePage: 1, usUsage: 2, dwFlags: if bat { RIDEV_INPUTSINK } else { RIDEV_REMOVE }, hwndTarget: if bat { m.chinh } else { HWND::default() } };
+        if unsafe { RegisterRawInputDevices(&[q], size_of::<RAWINPUTDEVICE>() as u32) }.is_ok() { m.nghe_lan.set(bat) } }
+    m.lan.get().map_or(9., |t| t.elapsed().as_secs_f64().min(9.)) }
 /// mèo tha con trỏ chuột đi; trả về chỗ con trỏ thật sự đang ở (màn hình có mép, không đi quá được)
 fn dat_chuot(x: f64, y: f64) -> Vec<f64> { let m = may(); let k = m.k(); unsafe { let _ = SetCursorPos((x * k).round() as i32, (y * k).round() as i32); } let (x, y) = m.chuot(); vec![x, y] }
 fn thu_muc() -> PathBuf { std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
@@ -284,10 +297,10 @@ fn sua_tu_chay() { if let Some(c) = doc_tu_chay() && Some(c) != dong_tu_chay() {
 pub fn gan<'js>(c: &Ctx<'js>, o: &Object<'js>) -> Kq<()> {
     macro_rules! ham { ($($ten:literal => $f:expr),* $(,)?) => { $(o.set($ten, Function::new(c.clone(), $f)?)?;)* } }
     o.set("k", may().k())?;
-    ham!("quet" => quet, "cua" => cua, "ve" => ve, "veFx" => ve_fx, "tatFx" => tat_fx, "doi" => doi, "bo" => bo, "xep" => xep, "nghi" => nghi, "chuot" => chuot, "datChuot" => dat_chuot,
+    ham!("quet" => quet, "cua" => cua, "ve" => ve, "veFx" => ve_fx, "tatFx" => tat_fx, "doi" => doi, "bo" => bo, "xep" => xep, "nghi" => nghi, "chuot" => chuot, "datChuot" => dat_chuot, "lan" => lan,
         "vatVe" => vat_ve, "vatDoi" => vat_doi, "vatBo" => vat_bo, "vatKe" => vat_ke, "noi" => noi, "tieng" => tieng, "gio" => gio, "pin" => pin,
         "hien" => |i: usize| { may().lop(i, |l| hien(l, true)); }, "an" => |i: usize| { may().lop(i, |l| hien(l, false)); },
-        "doc" => || std::fs::read_to_string(thu_muc().join("meo-nha.json")).unwrap_or_default(), "luu" => |s: String| { if let Err(e) = std::fs::write(thu_muc().join("meo-nha.json"), s) { ghi_loi(&format!("không lưu được lựa chọn: {e}")) } },
+        "doc" => || std::fs::read_to_string(thu_muc().join("meo-nha.json")).unwrap_or_default(), "luu" => |s: String| { let (dich, tam) = (thu_muc().join("meo-nha.json"), thu_muc().join("meo-nha.json.tam")); /* ghi ra file tạm rồi mới thay, mất điện giữa chừng thì còn bản cũ */ if let Err(e) = std::fs::write(&tam, s).and_then(|_| std::fs::rename(&tam, &dich)) { ghi_loi(&format!("không lưu được lựa chọn: {e}")) } },
         "tuChay" => || doc_tu_chay().is_some(), "datTuChay" => dat_tu_chay, "thoat" => || may().thoat.set(true),
         "docBieu" => || may().tho.bieu(), "nhin" => |x: i32, y: i32, w: i32, h: i32, che: Vec<f64>| { let m = may(); m.tho.giao(viec::Viec::Nhin { x, y, w, h, k: m.k(), che }) },
         "dai" => |i: i32, x: i32, y: i32, w: i32, h: i32, tam: f64, ne: f64| { let m = may(); m.tho.giao(viec::Viec::Dai { i, x, y, w, h, k: m.k(), tam, ne }) });
