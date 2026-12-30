@@ -5,6 +5,7 @@ use rquickjs::{CatchResultExt, Context, Ctx, Function, Module, Object, Runtime};
 const MEO: &str = include_str!("../../ubuntu/meo-nha@pet.local/meo.js");
 const HINH2D: &str = include_str!("../../ubuntu/meo-nha@pet.local/hinh2d.js");
 const MEO2D: &str = include_str!("../../hai-meo/meo2d.js");
+const CHOI: &str = include_str!("../../ubuntu/meo-nha@pet.local/choi.js");
 const DO_VAT: &str = include_str!("do-vat.js");
 const SU_KIEN: &str = include_str!("su-kien.js");
 const NHA: &str = include_str!("nha.js");
@@ -38,7 +39,7 @@ impl Nao {
             let chay = || -> rquickjs::Result<()> {
                 let may = Object::new(c.clone())?; dat(&c, &may)?; c.globals().set("may", may)?;
                 c.eval::<(), _>("globalThis.setTimeout??=()=>0")?;
-                for (ten, ma) in [("meo", MEO), ("hinh2d", HINH2D), ("dovat", DO_VAT), ("sukien", SU_KIEN), ("nha", NHA)] { let (_, hua) = Module::declare(c.clone(), ten, ma)?.eval()?; hua.finish::<()>()? }
+                for (ten, ma) in [("meo", MEO), ("hinh2d", HINH2D), ("dovat", DO_VAT), ("sukien", SU_KIEN), ("choi", CHOI), ("nha", NHA)] { let (_, hua) = Module::declare(c.clone(), ten, ma)?.eval()?; hua.finish::<()>()? }
                 Ok(())
             };
             chay().catch(&c).map_err(|e| e.to_string())

@@ -268,6 +268,8 @@ fn gio() -> Vec<i32> { let t = unsafe { GetLocalTime() }; vec![t.wYear as i32, t
 fn pin() -> i32 { let mut s = SYSTEM_POWER_STATUS::default(); if unsafe { GetSystemPowerStatus(&mut s) }.is_ok() && s.ACLineStatus == 0 && s.BatteryLifePercent <= 100 { s.BatteryLifePercent as i32 } else { -1 } }
 fn nghi() -> f64 { unsafe { let mut l = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 }; if GetLastInputInfo(&mut l).as_bool() { GetTickCount().wrapping_sub(l.dwTime) as f64 / 1e3 } else { 0. } } }
 fn chuot() -> Vec<f64> { let (x, y) = may().chuot(); let an = unsafe { let nut = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON }; GetAsyncKeyState(nut.0 as i32) < 0 }; vec![x, y, an as u8 as f64] }
+/// mèo tha con trỏ chuột đi; trả về chỗ con trỏ thật sự đang ở (màn hình có mép, không đi quá được)
+fn dat_chuot(x: f64, y: f64) -> Vec<f64> { let m = may(); let k = m.k(); unsafe { let _ = SetCursorPos((x * k).round() as i32, (y * k).round() as i32); } let (x, y) = m.chuot(); vec![x, y] }
 fn thu_muc() -> PathBuf { std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
 /// lỗi thì ghi vào %APPDATA%\meo-nha-loi.txt, tối đa 20 lần mỗi lần chạy
 pub fn ghi_loi(s: &str) { static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0); let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if n < 20 { use std::io::Write; if let Ok(mut f) = std::fs::OpenOptions::new().create(true).write(true).append(n > 0).truncate(n == 0).open(thu_muc().join("meo-nha-loi.txt")) { let _ = writeln!(f, "{s}"); } } }
@@ -282,7 +284,7 @@ fn sua_tu_chay() { if let Some(c) = doc_tu_chay() && Some(c) != dong_tu_chay() {
 pub fn gan<'js>(c: &Ctx<'js>, o: &Object<'js>) -> Kq<()> {
     macro_rules! ham { ($($ten:literal => $f:expr),* $(,)?) => { $(o.set($ten, Function::new(c.clone(), $f)?)?;)* } }
     o.set("k", may().k())?;
-    ham!("quet" => quet, "cua" => cua, "ve" => ve, "veFx" => ve_fx, "tatFx" => tat_fx, "doi" => doi, "bo" => bo, "xep" => xep, "nghi" => nghi, "chuot" => chuot,
+    ham!("quet" => quet, "cua" => cua, "ve" => ve, "veFx" => ve_fx, "tatFx" => tat_fx, "doi" => doi, "bo" => bo, "xep" => xep, "nghi" => nghi, "chuot" => chuot, "datChuot" => dat_chuot,
         "vatVe" => vat_ve, "vatDoi" => vat_doi, "vatBo" => vat_bo, "vatKe" => vat_ke, "noi" => noi, "tieng" => tieng, "gio" => gio, "pin" => pin,
         "hien" => |i: usize| { may().lop(i, |l| hien(l, true)); }, "an" => |i: usize| { may().lop(i, |l| hien(l, false)); },
         "doc" => || std::fs::read_to_string(thu_muc().join("meo-nha.json")).unwrap_or_default(), "luu" => |s: String| { if let Err(e) = std::fs::write(thu_muc().join("meo-nha.json"), s) { ghi_loi(&format!("không lưu được lựa chọn: {e}")) } },

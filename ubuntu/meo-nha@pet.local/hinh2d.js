@@ -53,7 +53,7 @@ export function tao(M,ch){
       if(ten!=s0){tu=cu;luc=T;const nhanh=['air','land','held','pounce','scare','dien vot','dien nem','dien xoai'];dai=nhanh.includes(ten)||nhanh.includes(s0)?.11:.24;s0=ten}
       // góc quay người: đứng thì đứng chéo, đi thì nhìn ngang; đổi hướng thì quay qua mặt chính diện chứ không lật như tờ giấy
       const goc=!beo?1:s0=='idle'?.62:s0=='lie'||s0=='sleep'?.86:c.s=='dien'?c.dien.goc??1:1,dich=(c.dir>0?1:-1)*goc;mat+=clamp(dich-mat,-dt*(beo?8:11),dt*(beo?8:11));if(beo&&abs(mat)>.02)lat=mat<0?-1:1;lung+=clamp((c.sau&&s0=='sit'?1:0)-lung,-dt*3.2,dt*3.2);
-      let p=dang(c,S,z,m);const k=tu?(T-luc)/dai:1;if(k<1)p=B(tu,p,ease(k));else tu=null;cu=p;
+      let p=dang(c,S,z,m);const mi=c.tinh?.mi??1;if(mi!=1&&p.mat.mo>.3)p={...p,mat:{...p.mat,mo:p.mat.mo*mi}};const k=tu?(T-luc)/dai:1;if(k<1)p=B(tu,p,ease(k));else tu=null;cu=p;
       if(beo){ // bụng mỡ: một cục nặng treo bằng lò xo vào người, người dừng thì bụng còn lắc
         const tx=c.X/z,ty=c.Y/z+p.dy+(p.than[1][1]+p.than[2][1])/2;bu??={x:tx,y:ty,vx:0,vy:0,tx,ty};const ux=(tx-bu.tx)/max(dt,.001),uy=(ty-bu.ty)/max(dt,.001),w=21,n=max(1,Math.ceil(dt*240)),h=dt/n,x0=bu.tx,y0=bu.ty;
         for(let i=1;i<=n;i++){const X=mix(x0,tx,i/n),Y=mix(y0,ty,i/n);bu.vx+=(w*w*(X-bu.x)-2*.15*w*(bu.vx-ux))*h;bu.vy+=(w*w*(Y-bu.y)-2*.15*w*(bu.vy-uy))*h;bu.x+=bu.vx*h;bu.y+=bu.vy*h}bu.tx=tx;bu.ty=ty;
@@ -65,6 +65,6 @@ export function tao(M,ch){
       const f=beo?lat:abs(mat)<.14?.14*(mat<0?-1:1):mat;c.top=max(26,(-(p.dau.y+p.dy)+(beo?96:112))*z);c.mid=[p.dau.x*f*z,-(p.dau.y+p.dy)*z];const N=[...p.than.map(n=>[n[0]-n[2]*.8,n[0]+n[2]*.8]),[p.dau.x-90,p.dau.x+90]],a=min(...N.map(n=>n[0])),b=max(...N.map(n=>n[1]));   // bề ngang để bấm chuột
       // khung vẽ ôm hết người kể cả khi văng ngang, tính theo mọi khúc thân, chân, đuôi và cái đầu
       const cr=cos(xoay),sr=sin(xoay),bx=[1e9,1e9,-1e9,-1e9],om=(x,y,r)=>{x*=f;y+=p.dy-tam;const X=x*cr-y*sr,Y=tam+x*sr+y*cr;if(X-r<bx[0])bx[0]=X-r;if(Y-r<bx[1])bx[1]=Y-r;if(X+r>bx[2])bx[2]=X+r;if(Y+r>bx[3])bx[3]=Y+r},du=p.xu>.5?26:14;
-      for(const n of p.than)om(n[0],n[1],n[2]+du);for(const n of p.bung||[])om(n[0],n[1],n[2]+du);for(const n of p.duoi)om(n[0],n[1],n[2]+du);for(const k of ['tt','tp','st','sp'])for(const n of p[k].n)om(n[0],n[1],n[2]+du);om(p.dau.x,p.dau.y,178);for(const q of c.phu||[])q.om(p,om);
+      for(const n of p.than)om(n[0],n[1],n[2]+du);for(const n of p.bung||[])om(n[0],n[1],n[2]+du);for(const n of p.duoi)om(n[0],n[1],n[2]+du);for(const k of ['tt','tp','st','sp'])for(const n of p[k].n)om(n[0],n[1],n[2]+du);om(p.dau.x,p.dau.y,178);for(const q of[...c.phu||[],...c.mon||[]])q.om(p,om);   // mũ áo, đồ cầm tay
       moi={p,z,b:bx.map(q=>q*z),rot:xoay,tam,lat:f,x0:(f>0?a:-b)*z,x1:(f>0?b:-a)*z};return moi},
     get cuoi(){return moi}}}

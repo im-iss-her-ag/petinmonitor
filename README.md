@@ -4,7 +4,26 @@ Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nh
 
 - Nuôi 1, 2 hoặc 3 con cùng lúc, mỗi con chọn một màu: đen, trắng, tam thể, mướp, xám tro.
 - Các con tự tránh nhau, không ngồi đè lên nhau.
-- Nhấc cao mới cong lưng, vuốt khoảng 3 giây mới ra tim, ném mạnh thì ngã xõng xoài.
+- Nhấc cao mới cong lưng, vuốt khoảng 3 giây mới ra tim, ném mạnh thì ngồi phịch xuống, mắt xoáy, sao bay quanh đầu.
+- Mèo chỉ biết kêu meo.
+
+### Mỗi màu một tính
+
+| Màu | Tính | Dễ thấy nhất |
+|---|---|---|
+| Đen | lì | đi thong thả, ít giật mình |
+| Trắng | nhát | dễ hoảng, được vuốt thì mau ra tim |
+| Tam thể | chảnh | hay liếm lông, quay lưng, gọi ít khi tới, bị liếm lâu thì tát |
+| Mướp | phá | chạy nhanh, nhảy nhiều, hay bày trò |
+| Xám tro | ham ngủ | ngủ nhiều, đi chậm, lúc chồng đống thì nằm dưới cùng |
+
+### Mèo tự bày trò
+
+- **Chơi với nhau** (từ hai con): liếm lông, ngủ chồng đống, giành chỗ, vật nhau, rượt nhau.
+- **Phá:** cắp con trỏ chuột chạy, nằm chắn giữa cửa sổ, gạt cốc rơi khỏi mép. Giật mạnh chuột hoặc bấm nút là mèo nhả, lâu nhất năm giây. Cốc chỉ là hình vẽ, cửa sổ và file không bị đụng tới.
+- **Gõ phím cùng bạn:** bạn gõ liên tục khoảng hai giây thì mèo lôi bàn phím nhỏ ra gõ theo. Mèo chỉ biết máy vừa có phím bấm, không biết phím nào và không ghi lại gì.
+
+Muốn xem ngay một trò thì chọn trong menu: **Bảo mèo làm** trên Ubuntu, **Chơi với nhau** và **Bảo mèo phá** trên Windows. Không thích mèo phá thì tắt **Cho mèo phá** (Ubuntu) hoặc **Cho mèo tự đi phá** (Windows).
 
 ## Cài trên Ubuntu
 
@@ -28,7 +47,7 @@ Vài phút một lần mèo tự bày ra một trò. Muốn xem ngay thì chọn
 - Chuyện lạ: đĩa bay bắt mèo, cổng thần kỳ, siêu mèo, cá mập, quả dưa chuột.
 - Nhẹ nhàng: đám mây khó tính, bướm (tối thì đom đóm), nhảy theo nhạc đang mở trên máy, nằm mơ, nhảy dù lúc mới mở, pháo hoa.
 - Từ hai con: đua mèo, tháp mèo.
-- Mũ theo mùa lễ, pháo hoa giao thừa, nhắc nghỉ mắt sau 50 phút, nhắc ngủ khi khuya, báo pin yếu. Tắt được trong menu.
+- Mũ theo mùa lễ, pháo hoa giao thừa, nhắc nghỉ mắt sau 50 phút, nhắc ngủ khi khuya, báo pin yếu. Mèo nhắc bằng cách giơ bảng có hình, không có chữ. Tắt được trong menu.
 
 Nhấc mèo lên hay mở phim toàn màn hình thì trò dừng ngay. Để nhảy theo nhạc, mèo chỉ đọc mức to nhỏ của loa, không thu tiếng.
 
@@ -47,6 +66,7 @@ Nhấc mèo lên hay mở phim toàn màn hình thì trò dừng ngay. Để nh�
 Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME biết được vị trí cửa sổ, nên viết bằng JavaScript.
 
 - `meo.js`: bộ não (trạng thái, vật lý, cách nghĩ). Không dính tới GNOME, dùng lại được cho hệ điều hành khác.
+- `choi.js`: tính của từng màu (`TINH`), các trò chơi chung (`TRO`), trò phá (`PHA`) và gõ phím. Mỗi trò là một hàm `function*` kể từng bước. Dùng chung với bản Windows.
 - `hinh2d.js`: đổi trạng thái của bộ não thành dáng vẽ, gồm góc quay người, bụng rung theo lò xo và khung vẽ vừa khít.
 - `meo2d.js`: tự sinh từ `hai-meo/meo2d.js`, đừng sửa ở đây.
 - `chinh.js`: lớp `Nha` giữ phần dùng chung (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu), lớp `Con` là từng con mèo.
@@ -57,13 +77,14 @@ Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME
 Vài con số để chỉnh:
 
 - Con đang động vẽ theo màn hình, ngồi yên khoảng 30 lần/giây, ngủ khoảng 12 lần/giây. Nhiều con cùng động thì chia lượt vẽ.
+- `RAC` trong `chinh.js`: vẽ mèo bao nhiêu lần thì tự dọn bộ nhớ một lượt. Đừng bỏ: GNOME 46 mà phải tự dọn giữa chừng thì cả màn hình có thể đứng vài giây, nhật ký ghi "during the sweeping phase of GC".
 - `CACH` trong `meo.js`: khoảng cách tối thiểu giữa hai con. `joy`: mức thích khi được vuốt, 0,25 thì dụi, 0,6 thì gừ gừ, 1 thì ra tim.
 - Lựa chọn của người dùng nằm trong `~/.config/meo-nha.json`.
 - Vị trí biểu tượng đọc từ `metadata::nautilus-icon-position` do tiện ích Desktop Icons NG ghi. Mèo chỉ đọc, không sửa hay mở file nào.
 
 ## Bản Windows
 
-Mã nằm ở `windows/`. Bộ não và hình vẽ lấy thẳng từ `meo.js`, `hinh2d.js` của bản Ubuntu và `hai-meo/meo2d.js`, nhúng vào exe và chạy bằng QuickJS. Sửa mèo ở đó thì cả hai bản cùng đổi, bản Windows chỉ cần dựng lại.
+Mã nằm ở `windows/`. Bộ não và hình vẽ lấy thẳng từ `meo.js`, `choi.js`, `hinh2d.js` của bản Ubuntu và `hai-meo/meo2d.js`, nhúng vào exe và chạy bằng QuickJS. Sửa mèo ở đó thì cả hai bản cùng đổi, bản Windows chỉ cần dựng lại.
 
 - `src/nha.js`: cùng việc với `chinh.js` của Ubuntu (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu).
 - `src/su-kien.js`: kịch bản các chuyện vui, mỗi chuyện là một hàm `function*` kể từng bước; thêm chuyện mới thì thêm hàm và một dòng trong `SU`. `src/do-vat.js`: hình vẽ đồ vật, mũ áo.

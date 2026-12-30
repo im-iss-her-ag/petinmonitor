@@ -1,4 +1,6 @@
 // Nối mấy con mèo với màn hình GNOME. Nha: phần dùng chung (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu). Con: từng con mèo.
+import System from 'system';
+import GnomeDesktop from 'gi://GnomeDesktop';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -10,6 +12,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Shell from 'gi://Shell';
 import GdkPixbuf from 'gi://GdkPixbuf';
 
+const RAC=globalThis.RAC_THU??300;   // bao nhiêu lần vẽ mèo thì dọn rác một lượt
 const {min,max,abs,PI,sin,cos,floor,ceil}=Math;
 const FXW=340,FXH=320;
 const CELL={tiny:70,small:90,standard:120,large:130},ICON={tiny:36,small:48,standard:64,large:96};
@@ -18,9 +21,18 @@ const at=(a,x,y)=>{if(a._x!=x){a._x=x;a.translation_x=x}if(a._y!=y){a._y=y;a.tra
 const KINDS=[Meta.WindowType.NORMAL,Meta.WindowType.DIALOG,Meta.WindowType.MODAL_DIALOG,Meta.WindowType.UTILITY];
 const MAU=['den','trang','tamthe','muop','xam'],DAU=['den','trang','tamthe'],CO=[.55,.78,1.15];   // màu lông, màu lúc đầu của ba con, ba cỡ
 
+/* ======================== một món đồ bày trên màn hình (cho choi.js) ======================== */
+class Vat {
+  // x, y chỗ đặt; o [trái, trên, phải, dưới] khung vẽ nhân với cỡ s; ve(cr, t); hz số lần vẽ lại mỗi giây, 0 là chỉ khi `ban`
+  constructor(o){Object.assign(this,{x:0,y:0,s:1,g:0,o:[-20,-20,20,20],hz:0,t:0,cu:0,ban:true},o);const a=this.a=new St.DrawingArea({reactive:false,visible:false});a._meo=true;a.connect('repaint',()=>{const cr=a.get_context();cr.translate(-this.L,-this.T);cr.scale(max(.01,this.s),max(.01,this.s));if(this.g)cr.rotate(this.g);try{this.ve(cr,this.t)}finally{cr.$dispose()}});global.window_group.add_child(a)}
+  cap(dt){this.t+=dt;this.cu+=dt;const{a,s,o}=this;if(this.ban||this.hz&&this.cu>=1/this.hz){this.ban=false;this.cu=0;this.L=floor(o[0]*s)-1;this.T=floor(o[1]*s)-1;const w=ceil((ceil(o[2]*s)+1-this.L)/16)*16,h=ceil((ceil(o[3]*s)+1-this.T)/16)*16;if(a.width!=w||a.height!=h)a.set_size(w,h);a.queue_repaint();if(!a.visible)a.show()}
+    at(a,floor(this.x)+this.L,floor(this.y)+this.T);let q=a.get_next_sibling();while(q&&q._meo)q=q.get_next_sibling();if(q)global.window_group.set_child_above_sibling(a,null)}
+  bo(){this.a?.destroy();this.a=null}
+}
+
 /* ======================== một con mèo ======================== */
 class Con {
-  constructor(nha,i){const env={id:i,idle:()=>nha._idle(),mats:w=>nha._matsOf(w),mouse:nha._mouse,surf:o=>nha._surf(o,this),plats:()=>nha._plats(this),floorAt:x=>({kind:'floor',m:nha._monAt(x,this.pet.cat.Y)}),bounds:()=>nha._bounds(),dropAt:(x,y)=>nha._dropAt(x,y,this),ban:()=>nha.meo.filter(m=>m!=this).map(m=>m.pet.cat)};
+  constructor(nha,i){const env={id:i,tinh:()=>nha._tinh?.[nha._opt.mau[i]],idle:()=>nha._idle(),mats:w=>nha._matsOf(w),mouse:nha._mouse,surf:o=>nha._surf(o,this),plats:()=>nha._plats(this),floorAt:x=>({kind:'floor',m:nha._monAt(x,this.pet.cat.Y)}),bounds:()=>nha._bounds(),dropAt:(x,y)=>nha._dropAt(x,y,this),ban:()=>nha.meo.filter(m=>m!=this).map(m=>m.pet.cat)};
     this.nha=nha;this.i=i;this.nhip=0;this.no=1;this.gia=1;this._stripAt=1;this._miss=0;this.pet=nha._make(env,nha._opt);this.ve=nha._tao(nha._M,'beo');
     // lớp của mèo nằm chung nhóm với cửa sổ, nhờ vậy cửa sổ khác che được mèo
     this._layer=new Clutter.Actor({name:'meo-nha',reactive:false});this._layer._meo=true;
@@ -35,8 +47,8 @@ class Con {
 
   /* nghĩ và di chuyển, chưa vẽ */
   buoc(dt){
-    this.gia+=dt;this.pet.tick(dt);this._strip(dt);const c=this.pet.cat,full=!!Main.layoutManager.monitors[this.nha._monAt(c.X,c.Y)]?.inFullscreen&&c.s!='held';this.khuat=full||c.hide;
-    if(this.khuat){this._layer.hide();this.cho=false}else{this._layer.show();this._order();this.cho=!this._k||this.gia>.0125;if(this._k)this._doi()}
+    this.gia+=dt;this.pet.tick(dt);this._strip(dt);const c=this.pet.cat,full=!!Main.layoutManager.monitors[this.nha._monAt(c.X,c.Y)]?.inFullscreen&&c.s!='held';this.khuat=full||c.hide||c.s=='dien'&&!!c.dien.an;
+    if(this.khuat){this._layer.hide();this.cho=false}else{this._layer.show();this._order();this.cho=!this._k||this.gia>this.nha._gian;if(this._k)this._doi()}
     this.nhip=full?2:this.pet.pace}
   _strip(dt){const c=this.pet.cat;this._stripAt-=dt;if(this._stripAt<=0&&!c.hide&&c.on&&c.on.kind=='mat'&&!Main.overview.visible){this._stripAt=1;this._lookStrip(c.on)}}
 
@@ -52,7 +64,7 @@ class Con {
     const cr=area.get_context(),c=this.pet.cat,k=this._k;if(!k||!this.ve){cr.$dispose();return}const S=this.pet.S,{p,z}=k,[w]=area.get_surface_size();
     if(c.s=='nest'){cr.rectangle(0,0,w,max(0,-(c.cut||0)*S-this.oy));cr.clip()}
     cr.translate(-this.ox,-this.oy);cr.scale(z,z);if(k.rot){cr.translate(0,k.tam);cr.rotate(k.rot);cr.translate(0,-k.tam)}cr.scale(k.lat,1);
-    this.nha._M.cairo(cr,'beo',p,{mau:this.nha._opt.mau[this.i],lat:k.lat,vien:this.nha._opt.rim?1/z:0,net:max(2.6,.85/z),h:max(8.5,min(11,2/z))});cr.$dispose();
+    this.nha._M.cairo(cr,'beo',p,{mau:this.nha._opt.mau[this.i],lat:k.lat,vien:this.nha._opt.rim?1/z:0,net:max(2.6,.85/z),h:max(8.5,min(11,2/z))});for(const q of c.mon||[]){cr.newPath();q.ve(cr,p)}cr.$dispose();
   }
 
   /* trước hay sau cửa sổ nào */
@@ -100,36 +112,51 @@ class Con {
 export class Nha {
   constructor(ext,meo){this.uuid=ext.uuid;this.dir=ext.dir;this._make=meo.makeCat}
   enable() {
-    this._mouse={x:0,y:0,on:true,rub:0};this._opt={size:.78,rim:true,so:1,mau:[...DAU],...this._read(),di:.62};this.meo=[];this._icons=[];this._winAt=0;this._wins=[];this._mats=[];this._matAt=0;
+    this._mouse={x:0,y:0,on:true,rub:0};this._opt={size:.78,rim:true,so:1,mau:[...DAU],pha:true,...this._read(),di:.62};this.meo=[];this._icons=[];this._winAt=0;this._gian=.015;this._wins=[];this._mats=[];this._matAt=0;
     this._buildMenu();this._watchIcons();
     this._line=new Clutter.Timeline({actor:global.window_group,duration:1000,repeat_count:-1});this._line.connect('new-frame',()=>this._frame());this._last=GLib.get_monotonic_time();this._lv=-1;
+    // canh chừng: lỡ có lần GNOME nuốt mất nhịp hẹn giờ (xem _donRac) thì mèo đứng hình mãi, nên mỗi phút, và mỗi lần con trỏ đổi hình hay đổi cửa sổ, ngó một lần, đứng thì cho chạy lại
+    this._dongHo=new GnomeDesktop.WallClock();const ngo=()=>{if(GLib.get_monotonic_time()-this._last>2e6){this._slow=0;this._lv=-1;this._wake()}};this._ngo=[[this._dongHo,'notify::clock'],[global.backend.get_cursor_tracker?.()??Meta.CursorTracker.get_for_display(global.display),'cursor-changed'],[global.display,'notify::focus-window']].map(([o,k])=>[o,o.connect(k,ngo)]);
     this._load2().catch(e=>console.error(`Mèo nhà: ${e}\n${e.stack}`));
   }
   disable() {
-    for(const m of this.meo)m.bo();this.meo=[];this._line.stop();this._line=null;if(this._slow)GLib.source_remove(this._slow);this._slow=0;if(this._iconTimer)GLib.source_remove(this._iconTimer);this._iconTimer=0;
+    for(const[o,i]of this._ngo)o.disconnect(i);this._ngo=[];this._dongHo=null;
+    this._bay?.dung();this._bay=null;
+    for(const m of this.meo)m.bo();this.meo=[];this._line.stop();this._line=null;if(this._slow)GLib.source_remove(this._slow);this._slow=0;if(this._sau)GLib.source_remove(this._sau);this._sau=0;if(this._iconTimer)GLib.source_remove(this._iconTimer);this._iconTimer=0;
     this._cancel?.cancel();this._cancel=null;this._ding=null;this._button.destroy();this._button=null;this._M=null;this._wins=this._icons=this._mats=[];this._look?.force_exit();this._look=null;
   }
-  async _load2(){const[m,h]=await Promise.all(['meo2d.js','hinh2d.js'].map(f=>import(this.dir.get_child(f).get_uri())));if(!this._line)return;this._M=m.default;this._tao=h.tao;this._du()}
+  async _load2(){const[m,h,b]=await Promise.all(['meo2d.js','hinh2d.js','choi.js'].map(f=>import(this.dir.get_child(f).get_uri())));if(!this._line)return;this._M=m.default;this._tao=h.tao;this._tinh=b.TINH;this._bay=this._lapBay(b.Bay);this._choi(b);this._toMenu();this._du();System.gc()}
+
+  /* cho choi.js mượn tay chân: nhìn cửa sổ, dời con trỏ, bày đồ */
+  _lapBay(Bay){const m=this._mouse,mo=()=>Main.overview.visible||Main.panel.menuManager?.activeMenu||Main.modalCount>0||!!Main.sessionMode.isLocked;
+    return new Bay({meo:()=>this.meo,co:()=>this._opt.size,surf:(o,q)=>this._surf(o,q),san:(x,y)=>({kind:'floor',m:this._monAt(x,y)}),bien:(x,y)=>{const q=Main.layoutManager.monitors[this._monAt(x,y)];return{x0:q.x,x1:q.x+q.width}},chuot:m,nut:()=>!!m.nut,nghi:()=>this._idle(),
+      dat:(x,y)=>{x=Math.round(x);y=Math.round(y);Clutter.get_default_backend().get_default_seat().warp_pointer(x,y);m.x=x;m.y=y;return[x,y]},khuat:q=>!!Main.layoutManager.monitors[this._monAt(q.pet.cat.X,q.pet.cat.Y)]?.inFullscreen,
+      cuaSo:(x,y)=>x==null?this._wins.at(-1)?.win:this._topAt(x,y),cua:w=>{if(!w.get_compositor_private()||w.minimized||!this._alive(w))return null;return w.get_frame_rect()},noc:q=>this._plats(q).filter(o=>o.kind=='win').sort(()=>Math.random()-.5)[0],
+      ban:()=>false,mau:q=>this._opt.mau[q.i],M:()=>this._M,vat:o=>new Vat(o),truoc:q=>{const g=global.window_group;let a=null;for(let n=q._layer.get_next_sibling();n&&n._meo;n=n.get_next_sibling())if(n.name=='meo-nha')a=n;if(a)g.set_child_above_sibling(q._layer,a)},choi:()=>!mo(),pha:()=>this._opt.pha&&!mo()})}
 
   /* ---------- nuôi mấy con, con nào màu gì; nhớ cho lần sau ---------- */
   _file(){return GLib.build_filenamev([GLib.get_user_config_dir(),'meo-nha.json'])}
-  _read(){try{const o=JSON.parse(new TextDecoder().decode(GLib.file_get_contents(this._file())[1])),k={};if(CO.includes(o.size))k.size=o.size;if(typeof o.rim=='boolean')k.rim=o.rim;if([1,2,3].includes(o.so))k.so=o.so;if(Array.isArray(o.mau))k.mau=DAU.map((d,i)=>MAU.includes(o.mau[i])?o.mau[i]:d);return k}catch{return{}}}
-  _save(){try{const{size,rim,so,mau}=this._opt;GLib.file_set_contents(this._file(),JSON.stringify({size,rim,so,mau}))}catch(e){console.error(`Mèo nhà: ${e}`)}}
+  _read(){try{const o=JSON.parse(new TextDecoder().decode(GLib.file_get_contents(this._file())[1])),k={};if(CO.includes(o.size))k.size=o.size;if(typeof o.rim=='boolean')k.rim=o.rim;if(typeof o.pha=='boolean')k.pha=o.pha;if([1,2,3].includes(o.so))k.so=o.so;if(Array.isArray(o.mau))k.mau=DAU.map((d,i)=>MAU.includes(o.mau[i])?o.mau[i]:d);return k}catch{return{}}}
+  _save(){try{const{size,rim,so,mau,pha}=this._opt;GLib.file_set_contents(this._file(),JSON.stringify({size,rim,so,mau,pha}))}catch(e){console.error(`Mèo nhà: ${e}`)}}
   _du(){if(!this._M)return;while(this.meo.length>this._opt.so)this.meo.pop().bo();while(this.meo.length<this._opt.so)this.meo.push(new Con(this,this.meo.length));this._wake()}
   so(n){this._opt.so=n;this._save();this._du();this._toMenu()}
   mau(i,k){this._opt.mau[i]=k;this._save();this._toMenu();const c=this.meo[i]?.pet.cat;if(c?.on&&c.calm)c.set('meow');this._wake()}
 
   /* ---------- mỗi khung hình ---------- */
   _frame() {
-    const t=GLib.get_monotonic_time(),dt=min(.1,(t-this._last)/1e6);if(dt<=0)return;this._last=t;
-    const [x,y,nut]=global.get_pointer();this._mouse.x=x;this._mouse.y=y;this._keoIcon(x,y,!!(nut&Clutter.ModifierType.BUTTON1_MASK));
+    const t=GLib.get_monotonic_time(),dt=min(.1,(t-this._last)/1e6);if(dt<.004)return;this._last=t;   // không chạy dày hơn 250 lần/giây dù màn hình có gọi
+    const [x,y,nut]=global.get_pointer();this._mouse.x=x;this._mouse.y=y;this._mouse.nut=!!(nut&(Clutter.ModifierType.BUTTON1_MASK|Clutter.ModifierType.BUTTON3_MASK));this._keoIcon(x,y,!!(nut&Clutter.ModifierType.BUTTON1_MASK));
     this._winAt-=dt;if(this._winAt<=0||this.meo.some(m=>m.pet.cat.s=='air')){this._winAt=this._lv?.5:.25;this._scan()}
-    this._eyes(dt);
+    this._eyes(dt);this._bay?.khung(dt);
     // con đang động thì theo màn hình, con ngồi yên khoảng 30 lần/giây, con ngủ khoảng 12 lần/giây
+    this._gian=[.015,.015,.021,.027][this.meo.filter(m=>!m.nhip).length];   // càng nhiều con cùng động thì mỗi con vẽ lại thưa đi một chút (65, 47, 37 lần/giây), vị trí thì vẫn dời theo từng khung hình
     for(const m of this.meo){m.no+=dt;if(m.no<[0,.030,.075][m.nhip])continue;const d=min(.1,m.no);m.no=0;m.buoc(d)}
     // nhiều con cùng động thì chia lượt vẽ cho đều, con nào chờ lâu nhất vẽ trước, để không khung hình nào bị nặng
-    const L=this.meo.filter(m=>m.cho).sort((a,b)=>b.gia-a.gia);for(const m of L.slice(0,max(1,ceil(L.length*dt/.02))))m.hoa();
-    this._nhanh()}
+    const L=this.meo.filter(m=>m.cho).sort((a,b)=>b.gia-a.gia);for(const m of L.slice(0,max(1,ceil(L.length*dt/.02)))){m.hoa();this._ve=(this._ve||0)+1}
+    this._nhanh();this._donRac()}
+  /* Bộ dọn rác của GNOME 46 có lỗi: tự nó dọn thì chia làm nhiều đợt, lỡ dừng giữa chừng là mọi lệnh JavaScript bị chặn, cả màn hình đơ tới cả chục giây.
+     Vẽ mèo sinh nhiều rác nên cứ RAC lần vẽ thì tự dọn trọn một lượt, tốn khoảng 10 đến 20 phần nghìn giây, không để rác đầy tới mức nó phải tự dọn. Ưu tiên lúc mèo đang yên */
+  _donRac(){if(this._ve>RAC*2||this._ve>RAC&&this._lv>0){this._ve=0;System.gc()}}
   /* tay đang kéo biểu tượng mà mèo ở trên đó: mèo nhảy ra, chờ đọc lại chỗ mới của biểu tượng */
   _keoIcon(x,y,an){
     if(!an){if(this._keo)this._readIcons();this._keo=null;return}
@@ -137,7 +164,7 @@ export class Nha {
     const k=this._keo;if(k.ic&&!k.xong&&abs(x-k.x)+abs(y-k.y)>14){k.xong=true;for(const m of this.meo){const c=m.pet.cat;if(c.on?.kind=='icon'&&c.on.id==k.ic.id)m.pet.popOut('MÉO!')}this._icons=this._icons.filter(i=>i.id!=k.ic.id)}}
   _nhanh(){this._pace(this.meo.length?min(...this.meo.map(m=>m.nhip)):2)}
   /* nhịp chung: 0 theo màn hình, 1 thưa, 2 rất thưa (mọi con đều ngủ) */
-  _pace(l){if(l==this._lv)return;this._lv=l;if(this._slow)GLib.source_remove(this._slow);this._slow=0;if(!l){this._line.start();return}this._line.stop();const id=this._slow=GLib.timeout_add(GLib.PRIORITY_DEFAULT,l==1?33:80,()=>{this._frame();return this._slow==id?GLib.SOURCE_CONTINUE:GLib.SOURCE_REMOVE})}
+  _pace(l){if(l==this._lv)return;this._lv=l;if(this._slow)GLib.source_remove(this._slow);this._slow=0;if(!l){this._line.start();return}this._line.stop();const id=this._slow=GLib.timeout_add(GLib.PRIORITY_DEFAULT,l==1?33:80,()=>{try{this._frame()}catch(e){if((this._hong=(this._hong||0)+1)<6)console.error(`Mèo nhà: ${e}\n${e.stack}`)}return this._slow==id?GLib.SOURCE_CONTINUE:GLib.SOURCE_REMOVE})}
   _wake(){if(this._line){this._last=GLib.get_monotonic_time();for(const m of this.meo){m.nhip=0;m.no=1}this._pace(0)}}
   _idle(){return global.backend.get_core_idle_monitor().get_idletime()/1e3}
 
@@ -174,7 +201,8 @@ export class Nha {
   _topAt(x,y){for(let i=this._wins.length-1;i>=0;i--){const{win,r}=this._wins[i];if(x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height)return win}return null}
   _matsOf(w){return this._mats.filter(o=>o.win==w)}
   /* ---------- mắt mèo: tìm mặt phẳng trong nội dung cửa sổ; cả nhà nhìn chung một lần ---------- */
-  _eyes(dt){this._matAt-=dt;const L=this.meo.filter(m=>!m.pet.cat.hide);if(!L.length||Main.overview.visible)return;
+  _eyes(dt){this._matAt-=dt;const L=this.meo.filter(m=>!m.pet.cat.hide);if(!L.length||Main.overview.visible||this._bay?.L.some(d=>d.vatDs.size))return;   // đồ đang bày ra thì đừng chụp, lẫn vào hình
+
     // chụp màn hình làm khựng một nhịp, nên chỉ chụp khi mèo đang yên, hoặc đúng lúc cần (vừa nhấc mèo, tay sang cửa sổ khác)
     const held=L.find(m=>m.pet.cat.s=='held');if(held){const w=this._topAt(this._mouse.x,this._mouse.y);if(w&&w!=this._heldWin){this._heldWin=w;if(this._matAge()>1.5)this._matAt=0}}else this._heldWin=null;
     const day=L.filter(m=>!m.pet.quiet),still=held||this._lv>0||this._matAge()>25,fresh=this._matAge()>6&&this._idle()<this._matAge();   // không ai đụng máy từ lần chụp trước thì thôi
@@ -213,14 +241,17 @@ export class Nha {
   _buildMenu() {
     const b=this._button=new PanelMenu.Button(.5,'Mèo nhà');b.add_child(new St.Label({text:'🐈‍⬛',y_align:Clutter.ActorAlign.CENTER}));const M=b.menu,act=(t,f)=>{const i=new PopupMenu.PopupMenuItem(t);i.connect('activate',()=>{f();this._wake()});M.addMenuItem(i)},vach=()=>M.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     // một hàng: chữ bên trái, dãy nút bên phải; bấm nút thì menu vẫn mở
-    const hang=(t,L)=>{const r=new PopupMenu.PopupBaseMenuItem({activate:false,hover:false,can_focus:false});r.add_child(new St.Label({text:t,y_align:Clutter.ActorAlign.CENTER,x_expand:true,style:'padding-right:16px'}));const h=new St.BoxLayout({style:'spacing:6px'});for(const n of L)h.add_child(n);r.add_child(h);M.addMenuItem(r);return r};
+    const hang=(t,L)=>{const r=new PopupMenu.PopupBaseMenuItem({activate:false,hover:false,can_focus:false});r.add_child(new St.Label({text:t,y_align:Clutter.ActorAlign.CENTER,x_expand:true,style:'padding-right:16px'}));const h=new St.BoxLayout({style:'spacing:6px'});for(const n of L)h.add_child(n);r.add_child(h);M.addMenuItem(r);r._chu=r.get_children().find(q=>q instanceof St.Label&&q.text==t);return r};
     const nut=(k,ten,child,f)=>{const n=new St.Button({child,can_focus:true,accessible_name:ten});n._k=k;n.connect('clicked',f);return n};
     this._nSo=[1,2,3].map(n=>nut(n,`${n} con`,new St.Label({text:`${n}`,style:'min-width:32px;text-align:center',y_align:Clutter.ActorAlign.CENTER}),()=>this.so(n)));hang('Số mèo',this._nSo);
     const TEN={den:'Đen',trang:'Trắng',tamthe:'Tam thể',muop:'Mướp',xam:'Xám tro'};this._nMau=[0,1,2].map(i=>MAU.map(k=>nut(k,TEN[k],new St.Icon({gicon:new Gio.FileIcon({file:this.dir.get_child(`mau-${k}.png`)}),icon_size:36}),()=>this.mau(i,k))));this._hMau=this._nMau.map((L,i)=>hang(`Con ${i+1}`,L));vach();
-    act('Gọi mèo ra đây',()=>this.meo.forEach(m=>m.pet.call()));act('Đi ngủ',()=>this.meo.forEach(m=>{if(m.pet.cat.on)m.pet.cat.set('sleep')}));vach();
+    act('Gọi mèo ra đây',()=>(this._bay?.dung(),this.meo).forEach(m=>m.pet.call()));act('Đi ngủ',()=>(this._bay?.dung(),this.meo).forEach(m=>{if(m.pet.cat.on)m.pet.cat.set('sleep')}));this._mTro=new PopupMenu.PopupSubMenuMenuItem('Bảo mèo làm');M.addMenuItem(this._mTro);
+    const p=new PopupMenu.PopupSwitchMenuItem('Cho mèo phá',this._opt.pha);p.connect('toggled',(o,v)=>{this._opt.pha=v;this._save();if(!v)this._bay?.dung()});M.addMenuItem(p);vach();
     const sz=(t,v)=>act(t,()=>this.co(v));sz('Cỡ nhỏ',CO[0]);sz('Cỡ vừa',CO[1]);sz('Cỡ to',CO[2]);vach();
     const i=new PopupMenu.PopupSwitchMenuItem('Viền quanh mèo',this._opt.rim);i.connect('toggled',(o,v)=>{this._opt.rim=v;this._save();this._wake()});M.addMenuItem(i);this._toMenu();Main.panel.addToStatusArea(this.uuid,b);
   }
-  co(v){this._opt.size=v;for(const m of this.meo)m.pet.setSize(v);this._save();this._wake()}
-  _toMenu(){const kieu=(n,on,so)=>{n.style=`padding:${so?'7px 4px':'3px'};border-radius:10px;border:2px solid ${on?'#f0b429':'transparent'};background-color:${on?'rgba(240,180,41,.18)':'rgba(128,128,128,.22)'};`;n.checked=on};for(const n of this._nSo)kieu(n,n._k==this._opt.so,true);this._nMau.forEach((L,i)=>{this._hMau[i].visible=i<this._opt.so;for(const n of L)kieu(n,n._k==this._opt.mau[i])})}
+  /* mục "Bảo mèo làm": xem ngay một trò, khỏi chờ nó tự bày */
+  _choi({TRO,PHA}){const M=this._mTro.menu;for(const q of [...TRO,...PHA]){const i=new PopupMenu.PopupMenuItem(q.t);i._it=q.it;i.connect('activate',()=>{this._sau=GLib.timeout_add(GLib.PRIORITY_DEFAULT,400,()=>{this._sau=0;this._bay?.bat(q.ma,true);this._wake();return GLib.SOURCE_REMOVE})});M.addMenuItem(i)}}
+  co(v){this._bay?.dung();this._opt.size=v;for(const m of this.meo)m.pet.setSize(v);this._save();this._wake()}
+  _toMenu(){const kieu=(n,on,so)=>{n.style=`padding:${so?'7px 4px':'3px'};border-radius:10px;border:2px solid ${on?'#f0b429':'transparent'};background-color:${on?'rgba(240,180,41,.18)':'rgba(128,128,128,.22)'};`;n.checked=on};for(const n of this._nSo)kieu(n,n._k==this._opt.so,true);this._nMau.forEach((L,i)=>{this._hMau[i].visible=i<this._opt.so;const ten=this._tinh?.[this._opt.mau[i]]?.ten;if(this._hMau[i]._chu)this._hMau[i]._chu.text=ten?`Con ${i+1}: ${ten}`:`Con ${i+1}`;for(const n of L)kieu(n,n._k==this._opt.mau[i])});for(const q of this._mTro?.menu._getMenuItems()||[])q.visible=q._it<=this._opt.so}
 }
