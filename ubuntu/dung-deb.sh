@@ -8,12 +8,13 @@ V=1.0.$(git -C "$HERE" rev-list --count HEAD); [ -z "$(git -C "$HERE" status --p
 BAN=$V-$(cd "$N" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-8)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; chmod 755 "$T"; E=$T/usr/share/gnome-shell/extensions/$ID; MA=$E/ma/$BAN; A=$T/usr/share/applications; I=$T/usr/share/icons/hicolor/128x128/apps
 mkdir -p "$MA/tieng" "$A" "$I" "$T/usr/bin" "$T/DEBIAN"
-install -m644 "$N"/{chinh,loa,meo,choi,cay,tet,vui,tumay,tiem-may,hinh,hinh2d,meo2d,mat-phang}.js "$N"/*.png "$N/kieu.css" "$MA/"; install -m644 "$N"/tieng/* "$MA/tieng/"
+install -m644 "$N"/{chinh,loa,long,meo,choi,cay,tet,vui,nhacua,tumay,cuaso,tiem-may,meo-minh,hinh,hinh2d,meo2d,mat-phang}.js "$N"/*.png "$N/kieu.css" "$MA/"; install -m644 "$N"/tieng/* "$MA/tieng/"
 install -m644 "$N/extension.js" "$N/metadata.json" "$E/"; echo "$BAN" > "$E/ban"
 install -m755 "$HERE/meo-nha.sh" "$T/usr/bin/meo-nha"
-for x in MeoNha TiemMay; do install -m644 "$N/mau-den.png" "$I/io.github.petinmonitor.$x.png"; done
+for x in MeoNha TiemMay MeoMinh; do install -m644 "$N/mau-den.png" "$I/io.github.petinmonitor.$x.png"; done
 printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Mèo nhà' 'Comment=Gọi mèo ra màn hình' Icon=io.github.petinmonitor.MeoNha Exec=meo-nha 'Categories=Game;Amusement;' 'Keywords=meo;mèo;cat;pet;' > "$A/io.github.petinmonitor.MeoNha.desktop"
 printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Tiệm may cho mèo' Icon=io.github.petinmonitor.TiemMay "Exec=gjs -m /usr/share/gnome-shell/extensions/$ID/ma/$BAN/tiem-may.js 0 den" NoDisplay=true > "$A/io.github.petinmonitor.TiemMay.desktop"
+printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Mèo của mình' Icon=io.github.petinmonitor.MeoMinh "Exec=gjs -m /usr/share/gnome-shell/extensions/$ID/ma/$BAN/meo-minh.js 0 den" NoDisplay=true > "$A/io.github.petinmonitor.MeoMinh.desktop"
 cat > "$T/DEBIAN/control" <<K
 Package: meo-nha
 Version: $V

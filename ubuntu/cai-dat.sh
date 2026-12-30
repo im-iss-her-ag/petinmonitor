@@ -4,12 +4,12 @@ set -e
 ID=meo-nha@pet.local; HERE=$(cd "$(dirname "$0")" && pwd); DEST="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$ID"
 [ -L "$DEST" ] && rm "$DEST"   # đường nối sang bản deb (do lệnh meo-nha tạo); bỏ nối để cài bản riêng
 V=$(date +%Y%m%d-%H%M%S); MA="$DEST/ma/$V"; mkdir -p "$MA"
-cp "$HERE/$ID"/{chinh,loa,meo,choi,cay,tet,vui,tumay,tiem-may,hinh,hinh2d,meo2d,mat-phang}.js "$HERE/$ID"/*.png "$HERE/$ID/kieu.css" "$MA/"; cp -r "$HERE/$ID/tieng" "$MA/"
+cp "$HERE/$ID"/{chinh,loa,long,meo,choi,cay,tet,vui,nhacua,tumay,cuaso,tiem-may,meo-minh,hinh,hinh2d,meo2d,mat-phang}.js "$HERE/$ID"/*.png "$HERE/$ID/kieu.css" "$MA/"; cp -r "$HERE/$ID/tieng" "$MA/"
 cp "$HERE/$ID/extension.js" "$HERE/$ID/metadata.json" "$DEST/"; echo "$V" > "$DEST/ban"
 # lỡ đang "Tắt mèo" thì bật lại, để cài xong là thấy mèo
 C="${XDG_CONFIG_HOME:-$HOME/.config}/meo-nha.json"; [ -f "$C" ] && sed -i 's/"tat":true/"tat":false/' "$C"
-# để cửa sổ Tiệm may có tên và biểu tượng mèo trên thanh dưới; không hiện trong danh sách ứng dụng vì mở từ menu mèo
-APP="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$APP"; printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Tiệm may cho mèo' "Icon=$DEST/mau-den.png" "Exec=gjs -m \"$MA/tiem-may.js\" 0 den" NoDisplay=true > "$APP/io.github.petinmonitor.TiemMay.desktop"; cp "$HERE/$ID/mau-den.png" "$DEST/"
+# để hai cửa sổ Tiệm may, Mèo của mình có tên và biểu tượng mèo trên thanh dưới; không hiện trong danh sách ứng dụng vì mở từ menu mèo
+APP="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$APP"; cua(){ printf '%s\n' '[Desktop Entry]' Type=Application "Name=$2" "Icon=$DEST/mau-den.png" "Exec=gjs -m \"$MA/$3\" 0 den" NoDisplay=true > "$APP/io.github.petinmonitor.$1.desktop"; }; cua TiemMay 'Tiệm may cho mèo' tiem-may.js; cua MeoMinh 'Mèo của mình' meo-minh.js; cp "$HERE/$ID/mau-den.png" "$DEST/"
 # giữ 3 bản gần nhất, bỏ các bản cũ hơn do chính file này tạo ra
 ls -1 "${DEST:?}/ma" | grep -E '^[0-9]{8}-[0-9]{6}$' | sort -r | tail -n +4 | while read -r old; do rm -r "${DEST:?}/ma/${old:?}"; done
 L=$(gsettings get org.gnome.shell enabled-extensions)

@@ -4,7 +4,7 @@
 G=$(mktemp -d); LOG=$(realpath -m "${1:-$G/shell.log}"); mkdir -p "$G"/{run,home/.config,home/.local/share}; chmod 700 "$G/run"; mkdir -p "$(dirname "$LOG")"
 export HOME=$G/home XDG_RUNTIME_DIR=$G/run XDG_CONFIG_HOME=$G/home/.config XDG_DATA_HOME=$G/home/.local/share XDG_CACHE_HOME=$G/home/.cache XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=wayland LANG=C.UTF-8 LOG
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY
-echo '{"so":3,"mau":["muop","tamthe","xam"],"do":["thayboi","lan","de"],"cay":"dao","bay":["noi","neu","doi"]}' > "$XDG_CONFIG_HOME/meo-nha.json"
+echo '{"so":3,"mau":["muop","rieng","xam"],"ten":["Mun","Mướp",""],"long":[null,{"nen":"#e59a4c","kieu":"van","m1":"#b9652a","mat":"#e8b92f","nguc":true,"mom":true,"tat":true,"tinh":"muop"},null],"than":[70,30,0],"do":["thayboi","lan","de"],"cay":"dao","bay":["noi","neu","doi","bat","thung"]}' > "$XDG_CONFIG_HOME/meo-nha.json"
 cat > "$G/trong.sh" <<'K'
 gsettings set org.gnome.shell welcome-dialog-last-shown-version 99; gsettings set org.gnome.desktop.session idle-delay 0
 gnome-shell --headless --no-x11 --wayland-display=wl-thu$$ --virtual-monitor 1600x900 > "$LOG" 2>&1 & P=$!

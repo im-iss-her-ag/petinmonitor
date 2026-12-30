@@ -49,7 +49,8 @@ const C={
 /* ---------- bộ màu của mèo béo ----------
    than: lông · net: nét trong · vien: viền ngoài · mat: tròng mắt · nham: nét mắt nhắm · hong: tai trong, mũi
    dau: mảng trên đầu [màu, các điểm] · soc: vằn trên đầu [các điểm, bề dày] · tai2: màu hai tai
-   lung: mảng trên thân [màu, chỗ dọc sống lưng 0..1, dài, rộng, bên hông nào khi ngồi] · van: vằn thân, đuôi · duoi: khúc đuôi [màu, từ] */
+   lung: mảng trên thân [màu, chỗ dọc sống lưng 0..1, dài, rộng, bên hông nào khi ngồi] · van: vằn thân, đuôi · duoi: khúc đuôi [màu, từ]
+   mat2: màu con mắt kia, nếu hai mắt hai màu · nguc: màu ngực và bụng · tat: màu bốn bàn chân. Có nguc hay tat thì phải có lung, để [] cũng được */
 const W1='#ffffff',MAU={
  den:{ten:'Đen',than:'#000000',net:W1,vien:W1,mat:'#f5d53b',hong:'#bf6f86'},
  trang:{ten:'Trắng',than:'#fffefb',net:'#3b3a40',vien:'#3b3a40',mat:'#6fb4e4',nham:'#3b3a40',hong:'#eda0ae'},
@@ -175,11 +176,13 @@ function hoaThan(A,W,T,p,them){
   for(const[m,t,dai,rong,f]of A.lung||[]){const n=tren(W,t,1)[2],e=clamp(f*(1-abs(n))-n,-1,1)*.86,c=tren(W,t,e),o=tren(W,t,0),a=tren(W,t+.02,0),g=atan2(a[1]-o[1],a[0]-o[0]),r=hypot(tren(W,t,1)[0]-o[0],tren(W,t,1)[1]-o[1]);
     them(m,ell(c[0],c[1],r*dai,r*rong,g,36).map((q,i)=>{const k=1+.09*sin(i*TAU/36*3+1)+.04*sin(i*TAU/36*5);return[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k]}))}
   if(A.van)for(const[i,t]of A.van.than.entries())for(const e of [1,-1]){const w=lenTren(W,t,e);if(w<.35)continue;const d=mix(.95,(i%2?.40:.20),w);them(A.vanMau,brush([tren(W,t,e*1.2),tren(W,t+.008,e*.92),tren(W,t+.02,e*mix(.92,d,.55)),tren(W,t+.032,e*d)].map(q=>[q[0],q[1]]),19*w,17*w,5))}
-  if(p.duoiTruoc<=.5)hoaDuoi(A,T,them)}
+  if(A.nguc)hoaNguc(A,W,p,them);if(p.duoiTruoc<=.5)hoaDuoi(A,T,them)}
+// ngực và bụng khác màu: ngồi thì một mảng từ cằm xuống bụng, nhìn ngang thì nửa dưới của thân; quay lưng thì không thấy
+function hoaNguc(A,W,p,them){if(cos(p.mat.nx*.40+(p.dau.q||0))<.12)return;const T=p.than;if(p.huong<.5){const a=T[0],b=T[2];them(A.nguc,blob([[a[0],a[1]-40],[a[0]+52,a[1]-6],[mix(a[0],b[0],.5)+58,mix(a[1],b[1],.5)],[b[0]+80,b[1]+20],[b[0]+66,b[1]+88],[b[0],b[1]+112],[b[0]-66,b[1]+88],[b[0]-80,b[1]+20],[mix(a[0],b[0],.5)-58,mix(a[1],b[1],.5)],[a[0]-52,a[1]-6]],4))}else{const N=[],h=T[3][0]<T[0][0]?1:-1;for(let i=0;i<=8;i++)N.push(tren(W,mix(-.1,.92,i/8),h*mix(.48,1.15,ease((i/8-.45)/.55))));for(let i=8;i>=0;i--)N.push(tren(W,mix(-.1,.92,i/8),h*2.2));them(A.nguc,N.map(q=>[q[0],q[1]]))}}
 const dau2=(m,T,them)=>{const q=T[T.length-1];them(m,ell(q[0],q[1],q[2]*1.12,q[2]*1.12,0,16))};
 function hoaDuoi(A,T,them){for(const[m,a]of A.duoi||[]){them(m,khuc(T,a));if(a>.6)dau2(m,T,them)};if(A.van){for(const t of A.van.duoi)them(A.vanMau,bang(T,t-.032,t+.032));them(A.vanMau,khuc(T,A.van.ngon));dau2(A.vanMau,T,them)}}
 // chân nằm trước thân: phủ lại màu lông cho khỏi dính mảng của thân
-const hoaChan=(A,D,them)=>them(A.than,khuc(D,.45,1.02));
+const hoaChan=(A,D,them)=>{them(A.nguc&&A.tat?A.nguc:A.than,khuc(D,A.nguc&&!A.tat?.12:.45,1.02));if(A.tat)them(A.tat,khuc(D,.74,1.04))};
 
 /* ---------- trang phục (mèo béo) ----------
    ao: áo trên thân {m màu, v màu viền, t: áo dài tới đâu dọc thân khi nhìn ngang, tay: tay áo dài tới đâu, co: màu cổ áo}
@@ -382,7 +385,7 @@ function build(ch,p,o={}){
   // thân, chân, đuôi hoà thành một khối; nét trắng của chân và đuôi vẽ lên trên
   const legs=['st','sp','tt','tp'].map(k=>({s:p[k].s,T:tube(p[k].n,{k:kk})})),T=tube(p.duoi,{k:kk}),W=tube(p.than,{k:kk+1});
   const BU=beo&&tube(p.bung,{k:4}),THAN=skin([W.disc,...(beo?[BU.disc]:[]),...legs.map(l=>l.T.disc),T.disc],p.dat>.5,beo?[1,22,30,30,30,30,10]:[1,14,14,14,14,14],o.h,o.h>8?2:5);for(const Q of THAN)parts.push({m:K.den,p:Q,v:1,c:1});
-  const hoa=beo&&(A.lung||A.van),them=(m,q)=>parts.push({m,p:q,k:THAN});if(hoa)hoaThan(A,W.disc,T.disc,p,them);
+  const hoa=beo&&(A.lung||A.van),them=(m,q)=>parts.push({m,p:q,k:THAN});if(hoa&&A.tat){let co=0;for(const l of legs)if(l.s<=.05){co=1;them(A.tat,khuc(l.T.disc,.74,1.04))}if(co){them(A.than,W.pts);them(A.than,BU.pts)}}if(hoa)hoaThan(A,W.disc,T.disc,p,them);
   const mac=beo&&DO[o.do]||null,ao=mac&&mac.ao,h=p.huong,g=mac&&{p,A,h,ao,lat:o.lat<0?-1:1,THAN,W:W.disc,sau:cos(p.mat.nx*.40+(p.dau.q||0))<.12,Y:q=>{const H=p.dau,x=q[0]*H.sx,y=q[1]*H.sy;return[H.x+x*cos(H.r)-y*sin(H.r),H.y+x*sin(H.r)+y*cos(H.r)]},than0:(m,q)=>parts.push({m,p:q}),than:(m,q)=>parts.push({m,p:q,k:THAN}),ngoai:(m,q)=>parts.push({m,p:q,v:1}),
     // hình người dùng đưa vào: a={kho tên hình trong ANH, w,h cỡ, x,y chỗ đặt, g góc, vien đường viền}; T các phép dời, xoay, co giãn; k khung cắt
     hinh:(a,T,k)=>{const V=[...T,['t',a.x,a.y],['r',a.g||0],['s',a.w,a.h]],F=q=>V.reduceRight((q,[t,x,y])=>t=='t'?[q[0]+x,q[1]+y]:t=='s'?[q[0]*x,q[1]*y]:[q[0]*cos(x)-q[1]*sin(x),q[0]*sin(x)+q[1]*cos(x)],q),khung=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];if(!k)for(const q of a.vien||[khung])parts.push({m:null,p:q.map(F),v:1});parts.push({m:null,p:khung.map(F),k,anh:a.kho,T:V})}};
@@ -405,12 +408,12 @@ function build(ch,p,o={}){
   for(const[ii,[P,O]]of hp.entries()){if(ii<2&&mac&&mac.trum)continue;const w=P.map(X);for(const q of seps(w.map((v,i)=>[v[0],v[1],O.some(z=>inside(P[i],z))?0:1]),q=>q[2]))hs.push(q);parts.push({m:ii<2&&beo&&A.tai2?A.tai2[(ii==1)==(lm>0)?'r':'l']:K.den,p:w,v:1});
     if(ii==2&&beo){const k=[w],sau=cq<0,tq=sau?quay-PI*(quay>0?1:-1):quay,C3=q=>X(cau(q[0]*lm*(sau?-1:1),q[1],tq));for(const[m,q]of A.dau||[])parts.push({m,p:blob(q,4).map(C3),k});if(A.sang&&cq>.1)parts.push({m:A.sang,p:ell(-2,58,46,36,0,20).map(q=>X(cau(...q))),k});for(const[q,b]of A.soc||[])parts.push({m:A.vanMau,p:brush(qc(...q,6),b,b*.9,b*.15).map(C3),k})}}
   for(const q of hs)parts.push({m:NET,p:q});
-  const put=(m,Q)=>parts.push({m,p:Q.map(X)}),M=p.mat,vang=K.vang;
+  const put=(m,Q)=>parts.push({m,p:Q.map(X)}),M=p.mat,vang1=K.vang;
   if(mac){Object.assign(g,{x:114*sq*.3,cq:max(.05,cq),sau:cq<.12,cau,X,dau:(m,q,v=1)=>parts.push({m,p:q.map(X),v}),mat:put,net:(m,q,w)=>put(m,brush(q,w*.7,w,w*.7))});if(mac.trum)mac.trum(g)}
   if(beo){if(cq>.12&&!(mac&&mac.trum)){put(K.hong,rpoly(ear(K.tai.trong.l,'l'),[6]));put(K.hong,rpoly(ear(K.tai.trong.r,'r'),[6]))}
     const fy=M.ny*15,tilt=M.nx*-.10;
     const choang=M.hoa>.5;
-    for(const d of [-1,1]){const e0=cau(d*(choang?33:29),-3+M.nx*d*-5),hep=min(1.06,e0[2]/.966);if(hep<.16)continue;
+    for(const d of [-1,1]){const e0=cau(d*(choang?33:29),-3+M.nx*d*-5),hep=min(1.06,e0[2]/.966),vang=A.mat2&&d*lm>0?A.mat2:vang1;if(hep<.16)continue;
       if(choang){const R=26;if(A.nham)put(A.nham,ell(e0[0],e0[1]+fy,R*hep+2.6,R+2.6));put(vang,ell(e0[0],e0[1]+fy,R*hep,R));const L=[];for(let i=0;i<=30;i++){const u=i/30,a=u*TAU*1.75+M.quay*d,q=2+u*19;L.push([e0[0]+cos(a)*q*hep,e0[1]+fy+sin(a)*q])}put(NGUOI,brush(L,4.6,6,4.6));continue}
       const e=[e0[0],e0[1]+fy],F=(x,y)=>[e[0]+(x-d*29)*hep,e[1]+y];if(M.mo<.18){const u=M.vui>=0?-1:1;put(A.nham||vang,brush(qc(F(d*29-17,-u*5),F(d*29,u*21),F(d*29+17,-u*5),12),3,7,3))}
       else{const ry=20.5*min(1.12,M.mo),rx=17*(M.mo>1?1.05:1)*hep;if(A.nham)put(A.nham,ell(...e,rx+2.4,ry+2.4,tilt+.12));put(vang,ell(...e,rx,ry,tilt+.12));put(NGUOI,ell(e[0]+sq*2,e[1],max(2,rx-5.6),max(2,ry-5.6),tilt+.12));if(M.mo>.4)put('#ffffff',ell(e[0]+5+M.nx*1.5,e[1]-6.5*min(1,M.mo),3.3,4.6,.3,16))}}
@@ -420,7 +423,7 @@ function build(ch,p,o={}){
     // hai bàn chân sau chìa ra trước, thấy đệm thịt hồng
     if(choang)for(const k of ['st','sp']){const q=p[k].n[2],d=k=='st'?-1:1,g=d*.22,F=(x,y)=>[q[0]+x*cos(g)-y*sin(g),q[1]+x*sin(g)+y*cos(g)],vong=(x,y,a,b)=>ell(0,0,a,b,0,18).map(e=>F(x+e[0],y+e[1]));parts.push({m:NET,p:vong(0,0,29+net*.8,31+net*.8)},{m:K.den,p:vong(0,0,29,31)},{m:K.hong,p:vong(0,8,13,10)});for(const e of [-1,0,1])parts.push({m:K.hong,p:vong(e*13,e?-8:-14,5.4,6.4)})}
     if(choang)for(let i=0;i<4;i++){const a=M.quay*.55+i*TAU/4,sau=sin(a),x=cos(a)*112,y=-138+sau*22,q=15+sau*4,Q=[];for(let j=0;j<10;j++){const g=j*PI/5-PI/2+a*.6,e=j%2?q*.48:q;Q.push([x+cos(g)*e,y+sin(g)*e])}parts.push({m:i%2?'#ffe08a':'#ffc22e',p:Q.map(X),v:.8})}
-  }else{const w=net*1.15;put('#ffffff',brush(qc([-83,-12],[-76,-42],[-46,-63]),w*.3,w,w*.3));put('#ffffff',brush(qc([46,-68],[74,-52],[83,-20]),w*.3,w,w*.3));
+  }else{const w=net*1.15,vang=vang1;put('#ffffff',brush(qc([-83,-12],[-76,-42],[-46,-63]),w*.3,w,w*.3));put('#ffffff',brush(qc([46,-68],[74,-52],[83,-20]),w*.3,w,w*.3));
     const fx=M.nx*5,fy=M.ny*6;for(const d of [-1,1]){const o=M.mo,E=[[-3,16],[-5,-8],[-16,-34],[-31,-44],[-48,-36],[-61,-12],[-68,16],[-66,23],[-46,22],[-24,18],[-10,20]].map(q=>[-d*q[0]*(d<0?1:1)*1,q[1]]).map(q=>[q[0]+fx,20-(20-q[1])*min(1.08,max(o,.001))+fy]);
       if(o<.15){const u=M.vui>=0?-1:1;put(vang,brush(qc([d*62+fx,4-u*2+fy],[d*35+fx,4+u*24+fy],[d*9+fx,4-u*2+fy],12),2.5,6.5,2.5))}
       else{put(vang,blob(E,5));if(M.gian>.5)put(K.den,[[d*-2+fx,-60],[d*76+fx,-62],[d*74+fx,-34],[d*6+fx,0+fy-8]]);const px=d*29+M.nx*13+fx*.5,py=-2+M.ny*11+fy;put(K.den,ell(px,py,M.gian>.5?4.2:6,min(8.4,8.4*o*1.2),.05,18));put('#ffffff',ell(px+.8,py-3,1.9,2.6,0,12))}}

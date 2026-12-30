@@ -1,4 +1,4 @@
-// Cửa sổ Tiệm may: chọn màu, hoa văn, mũ, kính, đồ đeo cổ, thêm hình của người dùng. Menu mèo mở lên: gjs -m tiem-may.js <con số mấy> <màu lông> [bộ cần sửa]
+// Cửa sổ Tiệm may: chọn màu, hoa văn, mũ, kính, đồ đeo cổ, thêm hình của người dùng. Menu mèo mở lên: gjs -m tiem-may.js <con số mấy> <màu lông, hoặc JSON của bộ lông tự pha> [bộ cần sửa]
 // GNOME không cho tiện ích mở cửa sổ thường ngay trong nó, nên cửa sổ chạy ở tiến trình riêng và nói chuyện với chinh.js qua hai chỗ:
 //   $XDG_RUNTIME_DIR/meo-nha/thu.json   bộ đang may dở, con mèo ngoài màn hình mặc theo ngay; đóng cửa sổ thì xoá đi
 //   ~/.local/share/meo-nha/do/*.meodo   tủ đồ, mỗi bộ một file, tên file là dấu vân tay của nội dung
@@ -12,12 +12,13 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import M from './meo2d.js';
 import {KIEU,CHO,HINH_TOI_DA,MUON,kiem,lamDo} from './tumay.js';
+import {kiemLong,lamLong} from './long.js';
+import {BANG,TAM,veMeo,them,hop,chu,doc_,Khung,macCss} from './cuaso.js';
 
 const {min,max,round,hypot,random,floor}=Math,MAU=['den','trang','tamthe','muop','xam'],TENMAU=['Đen','Trắng','Tam thể','Mướp','Xám tro'],MON=MUON(M),CK=k=>M.CHU_KY.beo[k]||3;
 const DANG=[['ngoi','Ngồi'],['di','Đi'],['ngu','Ngủ'],['xach','Nhấc']],CHOTEN={dau:'Trên đầu',mat:'Trên mặt',nguc:'Trước ngực'},DAT={dau:{y:-118,w:150},mat:{y:-2,w:150},nguc:{y:6,w:96}};
 const HOA={tron:'Chấm bi',sao:'Ngôi sao',tim:'Trái tim',hoa:'Bông hoa',ca:'Con cá',xuong:'Cục xương',ngang:'Sọc ngang',doc:'Sọc dọc',caro:'Ca rô',bung:'Bụng khác màu'};
-const BANG=['#ffffff','#f4efe4','#ffd23f','#f6893d','#e23b3b','#ff8fa3','#8e6cc3','#2f6db3','#5aa9e6','#3fb8af','#4f9e5a','#7a4b2e','#30303c'];   // mấy màu bấm nhanh
-const TU=GLib.build_filenamev([GLib.get_user_data_dir(),'meo-nha','do']),TAM=GLib.build_filenamev([GLib.get_user_runtime_dir(),'meo-nha']),THU=`${TAM}/thu.json`,KHO=GLib.build_filenamev([GLib.get_user_cache_dir(),'meo-nha','may']);
+const TU=GLib.build_filenamev([GLib.get_user_data_dir(),'meo-nha','do']),THU=`${TAM}/thu.json`,KHO=GLib.build_filenamev([GLib.get_user_cache_dir(),'meo-nha','may']);
 const MOI=()=>({meodo:1,ten:'',ao:{m:'#5aa9e6',v:'#ffffff',co:'#ffd23f',tay:.6,dai:.93},hoa:{k:'ca',m:'#ffffff',r:1},mu:'',mat:'',co:'',anh:[]});
 const doc=f=>new TextDecoder().decode(GLib.file_get_contents(f)[1]),P=a=>a[random()*a.length|0];
 for(const d of[TU,TAM,KHO])GLib.mkdir_with_parents(d,0o755);
@@ -37,18 +38,11 @@ const diem=b=>{const W=b.get_width(),H=b.get_height(),R=b.get_rowstride(),g=b.ge
 function docHinh(f){let b=GdkPixbuf.Pixbuf.new_from_file(f).apply_embedded_orientation();const z=min(1,480/max(b.get_width(),b.get_height()));if(z<1)b=b.scale_simple(max(1,b.get_width()*z|0),max(1,b.get_height()*z|0),GdkPixbuf.InterpType.HYPER);const a=diem(b.add_alpha(false,0,0,0));tay(a);const{p,W,H}=a;let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>20){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}if(x1<0)throw new Error('trong suốt hết');
   const w=x1-x0+1,h=y1-y0+1,k=min(1,256/max(w,h));b=GdkPixbuf.Pixbuf.new_from_bytes(new GLib.Bytes(p),GdkPixbuf.Colorspace.RGB,true,8,W,H,W*4).new_subpixbuf(x0,y0,w,h);b=k<1?b.scale_simple(max(1,round(w*k)),max(1,round(h*k)),GdkPixbuf.InterpType.HYPER):b.copy();return{d:GLib.base64_encode(b.save_to_bufferv('png',[],[])[1]),vien:bao(diem(b)),ti:h/w}}
 
-/* ======================== vẽ mèo ======================== */
-// gan: [tâm, bề cao] của phần muốn nhìn gần, theo toạ độ hình mẫu
-function veMeo(cr,W,H,bo,{a='ngoi',t=.3,gan=null,mau='den'}={}){const p=M.dang('beo',a,t);let z,x=W/2,y;
-  if(gan){p.mat.nx=p.dau.x=p.dau.r=0;p.duoi=p.duoi.map(()=>[0,-90,10]);z=H/gan[1];y=H/2-gan[0]*z}else if(a=='xach'){let y0=1e9,y1=-1e9;for(const q of[...p.than,...p.st.n,...p.duoi,[0,p.dau.y-190,0],[0,p.dau.y+110,0]]){y0=min(y0,q[1]-(q[2]||0));y1=max(y1,q[1]+(q[2]||0))}z=H/(y1-y0+30);y=(15-y0)*z}else if(p.huong<.5){z=min(H/510,W/470);x=W/2-36*z;y=H-(H-452*z)/2}else{z=min(W/620,H/430);x=W/2-30*z;y=H*.5+190*z}
-  cr.translate(x,y);cr.scale(z,z);M.cairo(cr,'beo',p,{mau,do:bo,lat:1,vien:max(2.4,1.5/z),net:max(2.6,.85/z),h:z>.5?6:9});return z}
-
 /* ======================== cửa sổ ======================== */
-const them=(h,...L)=>{for(const w of L)w&&h.append(w);return h},hop=(o,...L)=>them(new Gtk.Box({spacing:10,...o}),...L),doc_=Gtk.Orientation.VERTICAL,chu=(label,o)=>new Gtk.Label({label,xalign:0,...o});
-class Tiem {
-  constructor(app){this.app=app;this.con=0;this.mau='den';this.o=MOI();this.dang='ngoi';this.chon=-1;this.sua=null;this.goc=JSON.stringify(this.o);this.nghe=[];this._dung();this._bo(MOI(),null)}
+class Tiem extends Khung {
+  constructor(app){super();this.app=app;this.con=0;this.mau='den';this.o=MOI();this.dang='ngoi';this.chon=-1;this.sua=null;this.goc=JSON.stringify(this.o);this.nghe=[];this._dung();this._bo(MOI(),null)}
   /* sửa xong một thứ gì đó: may lại bộ đồ, vẽ lại, báo cho con mèo ngoài màn hình */
-  doi(het=true){M.DO.toi=lamDo(M,this.o,'toi');this.to.queue_draw();for(const q of this.oDang)q.queue_draw();if(het){this._khoa=true;for(const f of this.nghe)f();this._khoa=false}
+  doi(het=true){if(!het)this.nLuu.sensitive=true;M.DO.toi=lamDo(M,this.o,'toi');this.to.queue_draw();for(const q of this.oDang)q.queue_draw();if(het){this._khoa=true;for(const f of this.nghe)f();this._khoa=false}
     if(!this._idBao)this._idBao=GLib.timeout_add(GLib.PRIORITY_DEFAULT,90,()=>{this._idBao=0;this._bao();return GLib.SOURCE_REMOVE})}
   get khac(){return JSON.stringify(this.o)!=this.goc}
   _bao(q){if(!q&&!this.khac&&!this.sua){this._thoiThu();return}GLib.file_set_contents(THU,JSON.stringify({con:this.con,pid:PID,...q||{o:this.o}}))}
@@ -76,15 +70,6 @@ class Tiem {
     this.loi=new Adw.ToastOverlay({child:hop({orientation:doc_,spacing:0},hop({spacing:22,margin_start:18,margin_end:8,margin_top:14,margin_bottom:14,vexpand:true},trai,phai),tu)});
     const T=new Adw.ToolbarView({content:this.loi});T.add_top_bar(dau);win.content=T;win.connect('close-request',()=>this._dong());
     const tha=Gtk.DropTarget.new(Gdk.FileList.$gtype,Gdk.DragAction.COPY);tha.connect('drop',(t,v)=>{this._nhan(v.get_files());return true});win.add_controller(tha)}
-  /* một ô bấm chọn được; dung() trả lời ô này có đang được chọn không */
-  _o(child,ten,bam,dung,css_classes=['o']){const b=new Gtk.ToggleButton({child,tooltip_text:ten,css_classes,...css_classes[0]=='cham'?{valign:Gtk.Align.CENTER}:{}});b.update_property([Gtk.AccessibleProperty.LABEL],[ten]);b.connect('clicked',()=>{if(!this._khoa)bam()});this.nghe.push(()=>{b.active=dung()});return b}
-  _nho(ve,ten,bam,dung){const v=new Gtk.DrawingArea({content_width:72,content_height:72});v.set_draw_func((a,cr,W,H)=>{ve(cr,W,H);cr.$dispose()});this.oNho.push(v);return this._o(v,ten,bam,dung)}
-  _dan(L){const f=new Gtk.FlowBox({selection_mode:Gtk.SelectionMode.NONE,column_spacing:6,row_spacing:6,min_children_per_line:4,max_children_per_line:9,homogeneous:true,valign:Gtk.Align.START});for(const w of L){f.append(w);w.get_parent().focusable=false}return f}
-  /* hàng màu: mấy màu bấm nhanh, thêm một ô chọn màu bất kỳ */
-  _mauHang(ten,lay,dat,co){const nut=new Gtk.ColorDialogButton({dialog:new Gtk.ColorDialog({title:ten,with_alpha:false}),valign:Gtk.Align.CENTER,tooltip_text:'Màu khác'});nut.connect('notify::rgba',()=>{if(this._khoa)return;const c=nut.rgba;dat('#'+[c.red,c.green,c.blue].map(v=>round(v*255).toString(16).padStart(2,'0')).join(''));this.doi()});
-    const h=hop({orientation:doc_,spacing:7},chu(ten,{css_classes:['heading']}),hop({spacing:6},...BANG.map(m=>this._o(new Gtk.Box(),m,()=>{dat(m);this.doi()},()=>lay()==m,['cham','mau-'+m.slice(1)])),nut));this.nghe.push(()=>{const m=lay();h.sensitive=!co||co();if(m){const c=new Gdk.RGBA();c.parse(m);nut.rgba=c}});return h}
-  _keoHang(ten,a,b,lay,dat,co){const s=Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,a,b,(b-a)/50);s.hexpand=true;s.draw_value=false;const h=hop({spacing:14},chu(ten,{width_chars:9}),s);s.connect('value-changed',()=>{if(!this._khoa){dat(s.get_value());this.doi(false);this.nLuu.sensitive=true}});this.nghe.push(()=>{const v=lay();h.sensitive=!co||co();if(v!=null)s.set_value(v)});return h}
-  _bat(ten,lay,dat,co){const s=new Gtk.Switch({valign:Gtk.Align.CENTER}),h=hop({spacing:12},s,chu(ten));s.connect('notify::active',()=>{if(!this._khoa){dat(s.active);this.doi()}});this.nghe.push(()=>{h.sensitive=!co||co();s.active=lay()});return h}
   _trangAo(){let cu=MOI().ao,mauCo='#ffd23f';const co=()=>!!this.o.ao;return[hop({spacing:30},this._bat('Mặc áo',co,v=>{if(v)this.o.ao=cu;else{cu=this.o.ao||cu;this.o.ao=null}}),this._bat('Có cổ áo',()=>!!this.o.ao?.co,v=>{if(!v)mauCo=this.o.ao.co||mauCo;this.o.ao.co=v?mauCo:''},co)),
     this._mauHang('Màu áo',()=>this.o.ao?.m,m=>{this.o.ao.m=m},co),this._mauHang('Màu viền',()=>this.o.ao?.v,m=>{this.o.ao.v=m},co),this._mauHang('Màu cổ áo',()=>this.o.ao?.co,m=>{this.o.ao.co=m},()=>!!this.o.ao?.co),
     this._keoHang('Tay áo',.3,.7,()=>this.o.ao?.tay,v=>{this.o.ao.tay=v},co),this._keoHang('Thân áo',.7,.97,()=>this.o.ao?.dai,v=>{this.o.ao.dai=v},co)]}
@@ -130,18 +115,12 @@ class Tiem {
   _vuaLuu(){try{return!!JSON.parse(doc(THU)).luu}catch{return false}}
   _noi(title){this.loi.add_toast(new Adw.Toast({title,timeout:4}))}
   /* menu mèo gọi: may cho con số mấy, màu gì, sửa bộ nào */
-  goi(con,mau,id){this.con=con;if(MAU.includes(mau))this.mau=mau;for(const q of this.oNho)q.queue_draw();if(id&&id!=this.sua)try{const o=kiem(JSON.parse(doc(`${TU}/${id}.meodo`)),M);if(o)this._hoi(()=>this._bo(o,id))}catch{}this.doi();this.win.present()}
+  goi(con,mau,id){this.con=con;if(MAU.includes(mau))this.mau=mau;else if(mau?.startsWith('{'))try{const o=kiemLong(JSON.parse(mau));if(o){M.MAU.rieng=lamLong(o);this.mau='rieng'}}catch{}for(const q of this.oNho)q.queue_draw();if(id&&id!=this.sua)try{const o=kiem(JSON.parse(doc(`${TU}/${id}.meodo`)),M);if(o)this._hoi(()=>this._bo(o,id))}catch{}this.doi();this.win.present()}
 }
-const PID=new Gio.Credentials().get_unix_pid(),CHAM={den:'#1c1c20',trang:'#fbfaf6',tamthe:'#e8a25a',muop:'#b19878',xam:'#868d97'};
-const CSS=`@define-color accent_bg_color #f0b429;@define-color accent_fg_color #2a2c31;@define-color accent_color #b97f00;
-.tiem .guong{background:#d9ece6;border-radius:18px;}
-.tiem .o{padding:3px;border-radius:12px;background:alpha(currentColor,.06);}.tiem .o:hover{background:alpha(currentColor,.12);}.tiem .o:checked{background:alpha(#f0b429,.25);box-shadow:inset 0 0 0 2.5px #f0b429;}
-.tiem .cham{min-width:28px;min-height:28px;padding:0;border-radius:99px;box-shadow:inset 0 0 0 1px alpha(currentColor,.25);outline-offset:2px;}.tiem .cham:checked{box-shadow:inset 0 0 0 1px alpha(currentColor,.25),0 0 0 2px @window_bg_color,0 0 0 5px #f0b429;}
-.tiem .chinh{background:#f0b429;color:#2a2c31;font-weight:bold;padding-left:18px;padding-right:18px;}.tiem .chinh:hover{background:#f8c64f;}
-.tiem .tu{padding:10px 18px;border-top:1px solid alpha(currentColor,.12);}.tiem .the{padding:12px;border-radius:14px;background:alpha(currentColor,.05);}.tiem .the.chon{box-shadow:inset 0 0 0 2px #f0b429;}
-${Object.entries(CHAM).map(([k,m])=>`.tiem .long-${k}{background:${m};}`).join('')}${BANG.map(m=>`.tiem .mau-${m.slice(1)}{background:${m};}`).join('')}`;
+const PID=new Gio.Credentials().get_unix_pid();
+
 const app=new Adw.Application({application_id:'io.github.petinmonitor.TiemMay',flags:Gio.ApplicationFlags.HANDLES_COMMAND_LINE});let tiem=null;
-app.connect('startup',()=>{const c=new Gtk.CssProvider();c.load_from_string(CSS);Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(),c,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)});
+app.connect('startup',macCss);
 app.connect('command-line',(a,l)=>{const[con,mau,id]=l.get_arguments().slice(1);if(!tiem||tiem._xong)tiem=new Tiem(app);tiem.goi(max(0,min(2,+con||0)),mau,id);globalThis.tiem=tiem;return 0});
 app.connect('shutdown',()=>{if(tiem&&!tiem._vuaLuu())GLib.unlink(THU)});
 app.run([System.programInvocationName,...ARGV]);

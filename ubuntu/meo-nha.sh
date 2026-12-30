@@ -12,7 +12,7 @@ if [ "$(cat "$DAU" 2>/dev/null)" = "$V" ] && hoi | grep -q "'state': <1.0>" && !
 # GNOME đang nhớ đường dẫn cũ, nhờ vậy đổi được bản mới ngay, không phải đăng xuất.
 if [ -d "$RIENG" ] && [ ! -L "$RIENG" ]; then
   gio trash "$RIENG" || { noi "Chưa đổi sang bản mới được" "Không dọn được bản cũ ở $RIENG" -u critical; exit 1; }
-  ln -s "$GOC" "$RIENG"; T="$DATA/applications/io.github.petinmonitor.TiemMay.desktop"; grep -qs "$RIENG/ma/" "$T" && rm "$T"
+  ln -s "$GOC" "$RIENG"; for x in TiemMay MeoMinh; do T="$DATA/applications/io.github.petinmonitor.$x.desktop"; if grep -qs "$RIENG/ma/" "$T"; then rm "$T"; fi; done
 fi
 [ -f "$C" ] && sed -i 's/"tat":true/"tat":false/' "$C"
 L=$(gsettings get org.gnome.shell enabled-extensions)

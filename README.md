@@ -2,7 +2,7 @@
 
 Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nhảy lên biểu tượng, chui vào thư mục ngủ, để bạn nhấc, ném và vuốt ve. Chạy trên Ubuntu 24.04 (GNOME Shell 46, Wayland) và Windows 10, 11 (64 bit).
 
-- Nuôi 1, 2 hoặc 3 con cùng lúc, mỗi con chọn một màu: đen, trắng, tam thể, mướp, xám tro.
+- Nuôi 1, 2 hoặc 3 con cùng lúc, mỗi con chọn một màu: đen, trắng, tam thể, mướp, xám tro. Bản Ubuntu còn pha được bộ lông giống mèo nhà bạn.
 - Các con tự tránh nhau, không ngồi đè lên nhau.
 - Nhấc cao mới cong lưng, vuốt khoảng 3 giây mới ra tim, ném mạnh thì ngồi phịch xuống, mắt xoáy, sao bay quanh đầu.
 - Mèo chỉ biết kêu meo.
@@ -16,6 +16,24 @@ Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nh
 | Tam thể | chảnh | hay liếm lông, quay lưng, gọi ít khi tới, bị liếm lâu thì tát |
 | Mướp | phá | chạy nhanh, nhảy nhiều, hay bày trò |
 | Xám tro | ham ngủ | ngủ nhiều, đi chậm, lúc chồng đống thì nằm dưới cùng |
+
+### Mèo của mình (bản Ubuntu)
+
+Trong menu bấm **Đặt tên, pha màu lông giống mèo nhà bạn**. Chọn con giống nhất trong 12 con có sẵn (mướp vàng, bò sữa, xiêm, đồi mồi, anh lông ngắn...), rồi chỉnh màu lông, hoa văn, ngực, mõm, chân trắng, màu mắt (hai mắt hai màu cũng được) và tính nết. Chỉnh tới đâu con mèo ngoài màn hình đổi tới đó, bấm **Trả lại như lúc mở** để bỏ hết.
+
+### Độ thân (bản Ubuntu)
+
+Năm trái tim dưới tên mỗi con. Vuốt ve, cho ăn, chơi cùng, hay chỉ cần ở cạnh nhau là mèo thân dần, khoảng một tuần thì đầy. Độ thân không bao giờ giảm, mèo không bao giờ đói, ốm hay giận vì bị bỏ quên.
+
+- Thân rồi thì mèo hay lại nằm cạnh con trỏ, nhìn bạn rồi chớp mắt thật chậm, gọi là tới, con nhát cũng bớt sợ chuột.
+- Bạn rời máy quá 10 phút, lúc quay lại cả nhà chạy ra đón. Con thân nhất có khi tha về một món quà nhỏ.
+
+### Đồ chơi, đồ dùng (bản Ubuntu)
+
+- **Bát ăn:** bấm vào bát hoặc chọn **Lắc hộp hạt**, nghe tiếng là cả bầy chạy tới. Bát cạn thì có con ngồi cạnh bát xin.
+- **Thùng các-tông:** mèo chui vào, thò ra thụp xuống, rê chuột tới gần thì vồ, chán thì ngủ luôn trong đó.
+- **Cần câu lông vũ:** cần câu nằm ở con trỏ, rê chuột cho mèo rình và nhảy bắt. Bấm chuột là cất.
+- **Chụp ảnh cả nhà:** ảnh PNG nền trong suốt, có tên từng con, lưu ở `Ảnh/Mèo nhà` và chép sẵn để dán vào chat.
 
 ### Trang phục (bản Ubuntu)
 
@@ -75,7 +93,7 @@ Sau đó mở ứng dụng **Mèo nhà** trong danh sách ứng dụng (hoặc g
 
 Muốn chạy thẳng từ mã nguồn thì dùng `./ubuntu/cai-dat.sh`: vừa cài mới vừa cập nhật, không cần sudo, chạy xong nó báo có phải đăng xuất hay không. Gỡ bằng `./ubuntu/go-bo.sh`.
 
-Bấm biểu tượng mèo trên thanh trên cùng để chọn số con, màu, trang phục, đồ Tết, cỡ và tiếng. Chọn **Tắt mèo** ở cuối menu thì mèo dừng hẳn, biểu tượng mờ đi; bấm vào đó chọn **Bật mèo** để gọi về.
+Bấm biểu tượng mèo trên thanh trên cùng, bảng chọn có bốn trang: Mèo, Nhà cửa, Chơi, Cài đặt. Chọn **Tắt mèo** ở cuối menu thì mèo dừng hẳn, biểu tượng mờ đi; bấm vào đó chọn **Bật mèo** để gọi về.
 
 ## Chạy trên Windows
 
@@ -116,6 +134,9 @@ Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME
 - `chinh.js`: lớp `Nha` giữ phần dùng chung (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu), lớp `Con` là từng con mèo.
 - `cay.js`, `tet.js`: ba cây Tết, nồi bánh, cây nêu, câu đối (hình vẽ và cách động đậy), không dính tới GNOME. Mỗi món là một lớp con của `Do`: hình vẽ một lần, sau đó chỉ xoay và dời.
 - `vui.js`: trò theo trang phục mới, trò với đồ Tết (`TRO`), chuyện hai con gặp nhau (`GAP_`), chuyện theo giờ và theo ngày (`xet`). Chỉ bản Ubuntu dùng.
+- `nhacua.js`: bát ăn, thùng các-tông, cần câu lông vũ, ra đón chủ (đồ vật và trò đi kèm). Chỉ bản Ubuntu dùng.
+- `long.js`: kiểm và dựng bộ lông tự pha. `meo-minh.js`: cửa sổ **Mèo của mình**, báo cho `chinh.js` qua `$XDG_RUNTIME_DIR/meo-nha/long.json`. `cuaso.js`: khung chung của cửa sổ này và Tiệm may.
+- Độ thân: `_congThan` trong `chinh.js` (điểm, giới hạn mỗi ngày), `than` trong `meo.js` (mèo cư xử khác đi thế nào).
 - `tiem-may.js`: cửa sổ Tiệm may (GTK 4, libadwaita, có sẵn cùng GNOME), chạy ở tiến trình riêng. Nói chuyện với `chinh.js` qua file: tủ đồ ở `~/.local/share/meo-nha/do/`, bộ đang may dở ở `$XDG_RUNTIME_DIR/meo-nha/thu.json`.
 - `tumay.js`: `kiem` lọc file `.meodo` (màu, số, tên, hình PNG), `lamDo` biến nó thành một bộ trang phục. Cả hai bên cùng dùng.
 - `loa.js`, `tieng/`: tiếng động. File WAV do `ubuntu/tao-tieng.py` tạo ra bằng công thức (cần numpy), không lấy của ai. Bản nhỏ tiếng ghi vào `~/.cache/meo-nha/`.
