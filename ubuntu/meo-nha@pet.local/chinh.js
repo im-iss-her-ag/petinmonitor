@@ -59,12 +59,12 @@ class MonDo {
       at(a,t.x?a._gx+t.x*s:Math.round(a._gx),t.y?a._gy+t.y*s:Math.round(a._gy));if(a._g!==t.g){a._g=t.g;a.rotation_angle_z=t.g*180/PI}if(a._kx!==t.kx){a._kx=t.kx;a.scale_x=t.kx}if(a._ky!==t.ky){a._ky=t.ky;a.scale_y=t.ky}const mo=Math.round(t.mo*255);if(a._mo!==mo){a._mo=mo;a.opacity=mo}if(t.ban){t.ban=false;a._v?.queue_repaint();n._ve=(n._ve||0)+.6}}}
   _press(e,h){if(e.get_button()!=1)return Clutter.EVENT_PROPAGATE;this.nha._cham();const[x,y]=e.get_coords();this._keo={x,y,x0:this.L.x,cu:x};this._grab=global.stage.grab(h);this.nha._pace(0);return Clutter.EVENT_STOP}
   _motion(e){const k=this._keo;if(!k)return Clutter.EVENT_PROPAGATE;const[x]=e.get_coords();if(!k.keo&&abs(x-k.x)<8)return Clutter.EVENT_STOP;k.keo=true;const a=this.nha._work(Main.layoutManager.primaryIndex);this.L.keo(x-k.cu);k.cu=x;const n=this.nha;n._opt.doX[this.L.ten]=max(0,min(1,(k.x0+x-k.x-a.x)/a.width));n._choDo(this);if(this.L.ten=='cay')for(const q of n._do)if(q.L.ten=='doi'&&n._opt.doX.doi==null)n._choDo(q);return Clutter.EVENT_STOP}
-  _up(){const k=this._keo;if(!k)return Clutter.EVENT_PROPAGATE;this._keo=null;this._grab?.dismiss();this._grab=null;this.dung=2.5;if(k.keo)this.nha._save();else{this.L.bam(k.x<this.L.x?1:-1);this.nha.am({cay:'la',noi:'xeo',neu:'chuong',doi:'giay'}[this.L.ten])}return Clutter.EVENT_STOP}
+  _up(){const k=this._keo;if(!k)return Clutter.EVENT_PROPAGATE;this._keo=null;this._grab?.dismiss();this._grab=null;this.dung=2.5;if(k.keo){this.nha._save();this.nha._veGoc()}else{this.L.bam(k.x<this.L.x?1:-1);this.nha.am({cay:'la',noi:'xeo',neu:'chuong',doi:'giay'}[this.L.ten])}return Clutter.EVENT_STOP}
 }
 
 /* ======================== một con mèo ======================== */
 class Con {
-  constructor(nha,i){const env={id:i,tinh:()=>nha._tinh?.[nha._opt.mau[i]],idle:()=>nha._idle(),mats:w=>nha._matsOf(w),mouse:nha._mouse,surf:o=>nha._surf(o,this),plats:()=>nha._plats(this),floorAt:x=>({kind:'floor',m:nha._monAt(x,this.pet.cat.Y)}),bounds:()=>nha._bounds(),dropAt:(x,y)=>nha._dropAt(x,y,this),ban:()=>nha.meo.filter(m=>m!=this).map(m=>m.pet.cat),tieng:(t,v)=>nha.am(t,v),keu:s=>nha._loa.keu(s,nha._opt.mau[i],nha._gan())};
+  constructor(nha,i){const env={id:i,tinh:()=>nha._tinh?.[nha._opt.mau[i]],idle:()=>nha._idle(),mats:w=>nha._matsOf(w),mouse:nha._mouse,surf:o=>nha._surf(o,this),plats:()=>nha._plats(this),floorAt:x=>({kind:'floor',m:nha._monAt(x,this.pet.cat.Y)}),bounds:()=>nha._bounds(),dropAt:(x,y)=>nha._dropAt(x,y,this),ban:()=>nha.meo.filter(m=>m!=this).map(m=>m.pet.cat),goc:()=>nha._goc(i),tieng:(t,v)=>nha.am(t,v),keu:s=>nha._loa.keu(s,nha._opt.mau[i],nha._gan())};
     this.nha=nha;this.i=i;this.nhip=0;this.no=1;this.gia=1;this._stripAt=1;this._miss=0;this.pet=nha._make(env,nha._opt);this.ve=nha._tao(nha._M,'beo');
     // lớp của mèo nằm chung nhóm với cửa sổ, nhờ vậy cửa sổ khác che được mèo
     this._layer=new Clutter.Actor({name:'meo-nha',reactive:false});this._layer._meo=true;
@@ -144,7 +144,7 @@ class Con {
 export class Nha {
   constructor(ext,meo){this.uuid=ext.uuid;this.dir=ext.dir;this._make=meo.makeCat}
   enable() {
-    this._loa=new Loa(this.dir,()=>{this._ve=(this._ve||0)+8});this._opt={size:.78,rim:true,tieng:1,so:1,mau:[...DAU],do:['','',''],cay:'',bay:[],doX:{},pha:true,tat:false,...this._read(),di:.62};this.meo=[];this._do=[];this._icons=this._wins=this._mats=[];this._buildMenu();this._loa.muc=this._opt.tieng;if(!this._opt.tat)this._mo();
+    this._loa=new Loa(this.dir,()=>{this._ve=(this._ve||0)+8});this._opt={size:.78,rim:true,tieng:1,so:1,mau:[...DAU],do:['','',''],cay:'',bay:[],doX:{},pha:true,goc:false,tat:false,...this._read(),di:.62};this.meo=[];this._do=[];this._icons=this._wins=this._mats=[];this._buildMenu();this._loa.muc=this._opt.tieng;if(!this._opt.tat)this._mo();
   }
   disable(){this._dong();this._kho=this._loa=null;this._button.destroy();this._button=this._nTat=this._hinh=this._o=this._nSo=this._nCo=this._nCay=this._nBay=this._nTieng=this._nMau=this._nDo=this._nBo=this._hDo=null;this._kieu(false)}
   /* mục "Tắt mèo", "Bật mèo": tắt thì dừng hẳn mọi việc, chỉ còn biểu tượng trên thanh trên cùng */
@@ -166,28 +166,37 @@ export class Nha {
 
   /* cho choi.js mượn tay chân: nhìn cửa sổ, dời con trỏ, bày đồ */
   _lapBay(Bay,them){const m=this._mouse,mo=()=>Main.overview.visible||Main.panel.menuManager?.activeMenu||Main.modalCount>0||!!Main.sessionMode.isLocked;
-    const mon=t=>{const q=this._do.find(q=>q.L.ten==t);return q&&!q.khuat?q.L:null};return new Bay({them,cay:()=>mon('cay'),mon,am:(t,v)=>this.am(t,v),meo:()=>this.meo,co:()=>this._opt.size,surf:(o,q)=>this._surf(o,q),san:(x,y)=>({kind:'floor',m:this._monAt(x,y)}),bien:(x,y)=>{const q=Main.layoutManager.monitors[this._monAt(x,y)];return{x0:q.x,x1:q.x+q.width}},chuot:m,nut:()=>!!m.nut,nghi:()=>this._idle(),
+    const mon=t=>{const q=this._do.find(q=>q.L.ten==t);return q&&!q.khuat?q.L:null};return new Bay({them,cay:()=>mon('cay'),mon,am:(t,v)=>this.am(t,v),meo:()=>this.meo,co:()=>this._opt.size,surf:(o,q)=>this._sanChoi(o,q),san:(x,y)=>({kind:'floor',m:this._goc(0)?.m??this._monAt(x,y)}),bien:(x,y)=>{const q=Main.layoutManager.monitors[this._monAt(x,y)];return{x0:q.x,x1:q.x+q.width}},chuot:m,nut:()=>!!m.nut,nghi:()=>this._idle(),
       dat:(x,y)=>{x=Math.round(x);y=Math.round(y);Clutter.get_default_backend().get_default_seat().warp_pointer(x,y);m.x=x;m.y=y;return[x,y]},khuat:q=>!!Main.layoutManager.monitors[this._monAt(q.pet.cat.X,q.pet.cat.Y)]?.inFullscreen,
-      cuaSo:(x,y)=>x==null?this._wins.at(-1)?.win:this._topAt(x,y),cua:w=>{if(!w.get_compositor_private()||w.minimized||!this._alive(w))return null;return w.get_frame_rect()},noc:q=>this._plats(q).filter(o=>o.kind=='win').sort(()=>Math.random()-.5)[0],
-      ban:()=>false,mau:q=>this._opt.mau[q.i],M:()=>this._M,vat:o=>new Vat({...o,dem:()=>{this._ve=(this._ve||0)+.6}}),truoc:q=>{const g=global.window_group;let a=null;for(let n=q._layer.get_next_sibling();n&&n._meo;n=n.get_next_sibling())if(n.name=='meo-nha')a=n;if(a)g.set_child_above_sibling(q._layer,a)},choi:()=>!mo(),pha:()=>this._opt.pha&&!mo()})}
+      cuaSo:(x,y)=>x==null?this._wins.at(-1)?.win:this._topAt(x,y),cua:w=>{if(!w.get_compositor_private()||w.minimized||!this._alive(w))return null;return w.get_frame_rect()},noc:q=>this._opt.goc?null:this._plats(q).filter(o=>o.kind=='win').sort(()=>Math.random()-.5)[0],
+      ban:()=>false,mau:q=>this._opt.mau[q.i],M:()=>this._M,vat:o=>new Vat({...o,dem:()=>{this._ve=(this._ve||0)+.6}}),truoc:q=>{const g=global.window_group;let a=null;for(let n=q._layer.get_next_sibling();n&&n._meo;n=n.get_next_sibling())if(n.name=='meo-nha')a=n;if(a)g.set_child_above_sibling(q._layer,a)},choi:()=>!mo(),pha:()=>this._opt.pha&&!this._opt.goc&&!mo()})}
 
   /* ---------- nuôi mấy con, con nào màu gì; nhớ cho lần sau ---------- */
   _file(){return GLib.build_filenamev([GLib.get_user_config_dir(),'meo-nha.json'])}
-  _read(){try{const o=JSON.parse(new TextDecoder().decode(GLib.file_get_contents(this._file())[1])),k={};if(CO.includes(o.size))k.size=o.size;if(typeof o.rim=='boolean')k.rim=o.rim;if([0,1,2].includes(o.tieng))k.tieng=o.tieng;if(Array.isArray(o.do))k.do=DAU.map((d,i)=>typeof o.do[i]=='string'?o.do[i]:'');if(['dao','mai','quat'].includes(o.cay))k.cay=o.cay;k.doX={};const X=o.doX||{cay:o.cayX};for(const t of['cay','noi','neu','doi'])if(typeof X[t]=='number'&&X[t]>=0&&X[t]<=1)k.doX[t]=X[t];if(Array.isArray(o.bay))k.bay=['noi','neu','doi'].filter(t=>o.bay.includes(t));if(typeof o.pha=='boolean')k.pha=o.pha;if(typeof o.tat=='boolean')k.tat=o.tat;if([1,2,3].includes(o.so))k.so=o.so;if(Array.isArray(o.mau))k.mau=DAU.map((d,i)=>MAU.includes(o.mau[i])?o.mau[i]:d);return k}catch{return{}}}
-  _save(){try{const{size,rim,so,mau,do:mac,cay,bay,doX,pha,tat,tieng}=this._opt;GLib.file_set_contents(this._file(),JSON.stringify({size,rim,so,mau,do:mac,cay,bay,doX,pha,tat,tieng}))}catch(e){console.error(`Mèo nhà: ${e}`)}}
+  _read(){try{const o=JSON.parse(new TextDecoder().decode(GLib.file_get_contents(this._file())[1])),k={};if(CO.includes(o.size))k.size=o.size;if(typeof o.rim=='boolean')k.rim=o.rim;if([0,1,2].includes(o.tieng))k.tieng=o.tieng;if(Array.isArray(o.do))k.do=DAU.map((d,i)=>typeof o.do[i]=='string'?o.do[i]:'');if(['dao','mai','quat'].includes(o.cay))k.cay=o.cay;k.doX={};const X=o.doX||{cay:o.cayX};for(const t of['cay','noi','neu','doi'])if(typeof X[t]=='number'&&X[t]>=0&&X[t]<=1)k.doX[t]=X[t];if(Array.isArray(o.bay))k.bay=['noi','neu','doi'].filter(t=>o.bay.includes(t));if(typeof o.pha=='boolean')k.pha=o.pha;if(typeof o.goc=='boolean')k.goc=o.goc;if(typeof o.tat=='boolean')k.tat=o.tat;if([1,2,3].includes(o.so))k.so=o.so;if(Array.isArray(o.mau))k.mau=DAU.map((d,i)=>MAU.includes(o.mau[i])?o.mau[i]:d);return k}catch{return{}}}
+  _save(){try{const{size,rim,so,mau,do:mac,cay,bay,doX,pha,goc,tat,tieng}=this._opt;GLib.file_set_contents(this._file(),JSON.stringify({size,rim,so,mau,do:mac,cay,bay,doX,pha,goc,tat,tieng}))}catch(e){console.error(`Mèo nhà: ${e}`)}}
   _du(){if(!this._M)return;while(this.meo.length>this._opt.so)this.meo.pop().bo();while(this.meo.length<this._opt.so)this.meo.push(new Con(this,this.meo.length));this._mac();this._wake()}
   /* khoác trang phục đã chọn lên từng con; tên lạ (bản sau bỏ đi chẳng hạn) thì coi như không mặc */
   _mac(){this.meo.forEach((m,i)=>{const k=this._thu?.con==i?THU:this._opt.do[i];m.pet.cat.do=this._M?.DO[k]?k:''})}
   /* bày lại cây và các món đồ Tết đã chọn; món nào vẫn như cũ thì để yên */
   _trong(het){if(!this._K)return;const{cay,bay,size}=this._opt,muon=[...bay.includes('doi')?['doi']:[],...cay?[cay]:[],...bay.includes('neu')?['neu']:[],...bay.includes('noi')?['noi']:[]],ten=q=>q.L.loai||q.L.ten;for(const q of this._do)if(het||!muon.includes(ten(q)))q.bo();const cu=het?[]:this._do.filter(q=>muon.includes(ten(q))),s=size*1.05;
     this._do=muon.map(t=>cu.find(q=>ten(q)==t)||new MonDo(this,t==cay?new this._K.Dua(t,0,0,s):new this._T[t].L(0,0,s)));this._do.forEach((q,i)=>{this._san.set_child_at_index(q._layer,i);if(this._opt.doX[q.L.ten]==null)q.L.x=0;q.ra=0});for(const t of['cay','neu','doi','noi']){const q=this._do.find(q=>q.L.ten==t);if(q)this._choDo(q)}}
-  trong(v){this._opt.cay=v;this._save();this._bay?.dung();this._trong();if(v)this._do.find(q=>q.L.ten=='cay')?.L.rung(1.2);this._bay?.thay();this._toMenu();this._wake()}
-  bay(t){const L=this._opt.bay;this._opt.bay=L.includes(t)?L.filter(q=>q!=t):[...L,t];this._save();this._bay?.dung();this._trong();this._bay?.thay();this._toMenu();this._wake()}
+  trong(v){this._opt.cay=v;this._save();this._bay?.dung();this._trong();if(v)this._do.find(q=>q.L.ten=='cay')?.L.rung(1.2);this._bay?.thay();this._veGoc();this._toMenu();this._wake()}
+  bay(t){const L=this._opt.bay;this._opt.bay=L.includes(t)?L.filter(q=>q!=t):[...L,t];this._save();this._bay?.dung();this._trong();this._veGoc();this._bay?.thay();this._toMenu();this._wake()}
   /* mỗi món đứng trên sàn của màn hình chính. Chưa ai kéo thì cây ở góc phải, câu đối hai bên cây, nồi bánh bên trái cây, cây nêu ở góc trái; có biểu tượng desktop ở đó thì nhích ra cho khỏi che.
      doX là chỗ người dùng đã kéo tới, tính theo bề ngang màn hình */
   _choDo(q){const a=this._work(Main.layoutManager.primaryIndex),d=q.L,s=q.s,y=a.y+a.height-3,ten=d.ten,X=this._opt.doX[ten],tim=t=>this._do.find(q=>q.L.ten==t)?.L,cay=tim('cay'),doi=tim('doi'),ben=doi&&this._opt.doX.doi==null?172:116;let x=X!=null?a.x+a.width*X:0;
     if(X==null){if(ten=='doi'&&cay)x=cay.x;else{const[trai,phai]=ten=='noi'?[118,80]:ten=='neu'?[36,120]:ten=='doi'?[98,98]:[ben-28,ben-28],vuong=x=>this._icons.some(i=>i.x<x+phai*s&&i.x+i.w>x-trai*s&&i.top<y&&i.top+i.size+30>y-d.cao*s),x0=ten=='neu'?a.x+62*s:ten=='noi'&&cay?cay.x-(ben+92)*s:a.x+a.width-(ten=='cay'?ben:ten=='doi'?104:96)*s,h=ten=='neu'?1:-1,moc=ten=='noi'&&cay?cay.x:0;if(q.moc!=moc&&!this._do.some(p=>p._keo)){q.moc=moc;d.x=0}x=d.x||x0;if(!d.x||vuong(x)){x=x0;while((h<0?x>a.x+a.width*.3:x<a.x+a.width*.6)&&vuong(x))x+=12*h;if(vuong(x))x=x0}}}
     d.x=floor(max(a.x+50*s,min(a.x+a.width-50*s,x)));d.y=y;if(ten=='doi'){const c=cay&&abs(cay.x-d.x)<70*s?138:62;if(c!=d.cach){d.cach=c;d.dat()}}}
+  /* "Quây quần ở góc cây": cả nhà xếp hàng cạnh đám đồ Tết (chưa bày gì thì ở góc phải), về phía còn rộng chỗ. Trả về chỗ trong hàng của con i và khoảng sàn được chơi; không bật thì null */
+  _goc(i){if(!this._opt.goc)return null;const m=Main.layoutManager.primaryIndex,a=this._work(m),S=this._opt.size,A=a.x,B=a.x+a.width,D=this._do.map(({L:d,s})=>({ten:d.ten,l:d.x-d.rong*s,r:d.x+d.rong*s})),neo=['cay','noi','doi','neu'].map(t=>D.find(q=>q.ten==t)).find(q=>q);
+    let l=neo?.l??B,r=neo?.r??B;for(let n=0;n<D.length;n++)for(const q of D)if(q.l<r+80*S&&q.r>l-80*S){l=min(l,q.l);r=max(r,q.r)}   // món nào đứng sát nhau thì tính chung một đám
+    const h=l-A>=B-r?-1:1,mep=h<0?l:r,ra=k=>mep+h*(56+124*k)*S,thu=this.meo.filter((q,j)=>{const d=h*(q.pet.cat.X-this.meo[i]?.pet.cat.X);return d<0||d==0&&j<i}).length,   // ai đang đứng gần cây hơn thì đứng trước, khỏi chen qua nhau
+      ngoai=h<0?min(ra(this._opt.so),r-720*S):max(ra(this._opt.so),l+720*S);
+    return{m,huong:h,cho:max(A+50*S,min(B-50*S,ra(thu))),x0:max(A,h<0?ngoai:l-150*S),x1:min(B,h<0?r+150*S:ngoai)}}
+  /* sàn cho mấy trò chơi: đang quây quần thì chỉ còn khoảng quanh góc cây, trò nào cũng gọn trong đó */
+  _sanChoi(o,q){const f=this._surf(o,q),g=f&&o.kind=='floor'&&this._goc(0);return g&&g.m==o.m?{...f,x0:max(f.x0,g.x0),x1:min(f.x1,g.x1)}:f}
+  _veGoc(){if(this._opt.goc)for(const m of this.meo)m.pet.ve()}
   /* cả đám nằm ngay trên cửa sổ trên cùng, dưới mấy con mèo */
   _thuTu(){const g=global.window_group;let a=g.get_last_child();while(a&&a._meo)a=a.get_previous_sibling();if(a&&this._san.get_previous_sibling()!=a)g.set_child_above_sibling(this._san,a)}
   /* tiếng động; _gan: chủ vừa đụng tới mèo trong 20 giây qua */
@@ -334,7 +343,7 @@ export class Nha {
     const lam=(t,lop,f)=>nut(t,t,chu(t,'',{x_align:GIUA}),lop,()=>{M.close();f();this._wake()},{x_expand:true}),nha=f=>()=>{this._cham();this._bay?.dung();this.meo.forEach(f)};
     hang(hop([lam('Bảo mèo làm trò','meo-nut meo-chinh',()=>this._ngau()),lam('Gọi ra đây','meo-nut',nha(m=>m.pet.call())),lam('Đi ngủ','meo-nut',nha(m=>{if(m.pet.cat.on)m.pet.cat.set('sleep')}))],'meo-hang',{}));vach();
     const[co,nCo]=doan('Cỡ',[['Nhỏ'],['Vừa'],['To']].map(([t],i)=>[CO[i],t]),v=>this.co(v));this._nCo=nCo;const[cay,nCay]=doan('Cây Tết',[['','Không'],['dao','Đào'],['mai','Mai'],['quat','Quất']],v=>this.trong(v));this._nCay=nCay;const[bay,nBay]=doan('Bày thêm',[['noi','Nồi bánh'],['neu','Cây nêu'],['doi','Câu đối']],t=>this.bay(t));this._nBay=nBay;const[tieng,nTieng]=doan('Tiếng mèo',[[0,'Tắt'],[1,'Nhỏ'],[2,'Vừa']],v=>this.tieng(v));this._nTieng=nTieng;hang(hop([cay,bay,co,tieng],'meo-nhom',{vertical:true}));
-    bat('Cho mèo phá','pha',v=>{if(!v)this._bay?.dung()});bat('Viền quanh mèo','rim',()=>this._wake());vach();
+    bat('Quây quần ở góc cây','goc',v=>{this._cham();if(v){this._bay?.dung();this._veGoc()}this._wake()});bat('Cho mèo phá','pha',v=>{if(!v)this._bay?.dung()});bat('Viền quanh mèo','rim',()=>this._wake());vach();
     this._nTat=new PopupMenu.PopupMenuItem('Tắt mèo');this._nTat.connect('activate',()=>this.tat(!this._opt.tat));M.addMenuItem(this._nTat);this._toMenu();Main.panel.addToStatusArea(this.uuid,b);
   }
   /* hình con mèo đang ngồi, vẽ thẳng bằng mã nên thấy đúng màu và đồ đang mặc; mat: chỉ lấy cái đầu */
@@ -351,7 +360,7 @@ export class Nha {
     for(let i=0;i<Math.max(toi?7:14,O.length);i+=COT){const o=O.slice(i,i+COT);while(o.length<COT)o.push(new St.Widget({x_expand:true,height:48}));this._hDo.add_child(this._hop(o,'meo-hang'))}
     if(toi)this._hDo.add_child(new St.Label({text:O.length>2?'Bấm dấu + để may bộ mới. Bấm chuột phải vào một bộ để sửa.':'Bấm dấu + để tự may cho mèo một bộ.',style_class:'meo-tinh',opacity:190,height:48}))}
   /* bấm "Bảo mèo làm trò": chờ bảng chọn đóng lại rồi mèo tự bày một trò ngẫu nhiên */
-  _ngau(){this._cham();if(this._sau)GLib.source_remove(this._sau);this._sau=GLib.timeout_add(GLib.PRIORITY_DEFAULT,350,()=>{this._sau=0;if(this._bay&&!this._bay.ngau(this._opt.pha))this.meo[0]?.pet.say('MEO?',1.8);this._wake();return GLib.SOURCE_REMOVE})}
+  _ngau(){this._cham();if(this._sau)GLib.source_remove(this._sau);this._sau=GLib.timeout_add(GLib.PRIORITY_DEFAULT,350,()=>{this._sau=0;if(this._bay&&!this._bay.ngau(this._opt.pha&&!this._opt.goc))this.meo[0]?.pet.say('MEO?',1.8);this._wake();return GLib.SOURCE_REMOVE})}
   tieng(v){this._opt.tieng=this._loa.muc=v;this._save();this._toMenu();this._loa.phat(`thuong-${this._opt.mau[0]}`)}   // kêu một tiếng cho nghe thử
   co(v){this._bay?.dung();this._opt.size=v;for(const m of this.meo)m.pet.setSize(v);this._trong(true);this._save();this._toMenu();this._wake()}
   /* cho bảng chọn khớp với lựa chọn đang có */

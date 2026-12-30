@@ -61,6 +61,8 @@ Hàng **Tiếng mèo** có Tắt, Nhỏ, Vừa. Mỗi màu một giọng, mỗi 
 
 Muốn xem ngay: trên Ubuntu bấm **Bảo mèo làm trò**, mèo tự chọn một trò ngẫu nhiên, bấm nữa thì ra trò khác. Trên Windows chọn trò trong menu **Chơi với nhau** và **Bảo mèo phá**. Không thích mèo phá thì tắt **Cho mèo phá** (Ubuntu) hoặc **Cho mèo tự đi phá** (Windows).
 
+**Không muốn mèo đi lung tung** (Ubuntu): bật **Quây quần ở góc cây**. Cả nhà về ngồi thành hàng cạnh cây Tết, chơi quanh đó, không trèo lên cửa sổ, không phá. Kéo cây đi đâu thì mèo dời theo đó; chưa trồng cây thì ngồi ở góc phải.
+
 ## Cài trên Ubuntu
 
 Dành cho Ubuntu 24.04 (GNOME 46). Tải file `.deb` về rồi:
@@ -127,6 +129,7 @@ Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME
 Vài con số để chỉnh:
 
 - Con đang động vẽ theo màn hình, ngồi yên khoảng 30 lần/giây, ngủ khoảng 12 lần/giây. Nhiều con cùng động thì chia lượt vẽ.
+- `_goc` trong `chinh.js`: chỗ của từng con và khoảng sàn được chơi khi bật **Quây quần ở góc cây**. `quanh` trong `meo.js`: mèo làm gì khi đứng trong hàng.
 - `RAC` trong `chinh.js`: vẽ mèo bao nhiêu lần thì tự dọn bộ nhớ một lượt. Đừng bỏ: GNOME 46 mà phải tự dọn giữa chừng thì cả màn hình có thể đứng vài giây, nhật ký ghi "during the sweeping phase of GC".
 - `CACH` trong `meo.js`: khoảng cách tối thiểu giữa hai con. `joy`: mức thích khi được vuốt, 0,25 thì dụi, 0,6 thì gừ gừ, 1 thì ra tim.
 - Lựa chọn của người dùng nằm trong `~/.config/meo-nha.json`.

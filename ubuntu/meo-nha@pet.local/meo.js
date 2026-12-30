@@ -59,7 +59,8 @@ function landing(){let y=null;const T=.25,x=cat.X+cat.vx*T;for(const o of cands(
 const CACH=108,ban=on=>env.ban?env.ban().filter(o=>same(o.on||o.tgt,on)):[],cho=o=>['walk','run'].includes(o.s)?o.goal??o.X:o.X;
 function trong(x,a,b,on){const L=ban(on).map(cho),d=CACH*S,ok=q=>q>=a-1&&q<=b+1&&L.every(o=>abs(o-q)>=d-1);if(!L.length||ok(x))return x;const C=L.flatMap(o=>[o-d-4*S,o+d+4*S]).filter(ok);return C.length?C.reduce((m,q)=>abs(q-x)<abs(m-x)?q:m):null}
 const toi=x=>trong(clamp(x,lo(),hi()),lo(),hi(),cat.on)??x;
-function nhuong(){const L=ban(cat.on).filter(o=>!['walk','run','held','air','climb'].includes(o.s)&&abs(o.X-cat.X)<CACH*S*.8&&(['sleep','nest','pet','dien'].includes(o.s)||(o.cho==cat.cho?o.id<cat.id:o.cho>cat.cho)));if(!L.length)return;const x=trong(cat.X,lo(),hi(),cat.on),s=cat.s;
+function nhuong(){const g=env.goc?.();if(g){if(cat.t>1.4&&(!same(cat.on,{kind:'floor',m:g.m})||abs(cat.X-g.cho)>24*S)&&!cat.after)quanh(g);return}   // đang xếp hàng: lệch chỗ thì về hàng
+  const L=ban(cat.on).filter(o=>!['walk','run','held','air','climb'].includes(o.s)&&abs(o.X-cat.X)<CACH*S*.8&&(['sleep','nest','pet','dien'].includes(o.s)||(o.cho==cat.cho?o.id<cat.id:o.cho>cat.cho)));if(!L.length)return;const x=trong(cat.X,lo(),hi(),cat.on),s=cat.s;
   if(x!=null)cat.set('walk',{goal:x,next:()=>cat.set(s=='lie'?'lie':'sit')});else if(!cat.home&&cat.on.kind!='floor')go(env.floorAt(cat.X))}
 /* ---- đi từ chỗ này sang chỗ khác ---- */
 function leap(o,then){const f=env.surf(o);if(!f||f.hidden)return cat.set('sit');const le=min(40*S,(f.x1-f.x0)/2),x0=clamp(cat.X,f.x0+le,f.x1-le),x=trong(x0,f.x0+le,f.x1-le,o)??x0,up=max(0,cat.Y-f.y)+(cat.Y>f.y?46:34),vy=sqrt(2*G*up),fall=max(4,f.y-(cat.Y-up)),T=vy/G+sqrt(2*fall/G);
@@ -75,9 +76,21 @@ function intoFolder(ic){go(ic,()=>{cat.set('sit',{dur:1.2,after:()=>same(cat.on,
 function leaveNest(){const f=sf();cat.cut=null;if(f)cat.Y=f.y;const skip=cat.on;cat.on=null;cat.set('air',{vx:pick([-1,1])*rnd(160,320),vy:430,skip,leap:1})}
 /* những chỗ nhảy tới được từ đây; đang được nuôi trong một cửa sổ thì chỉ đi trong cửa sổ đó */
 function around(){const h=cat.home;let L=h?[...env.mats(h),{kind:'in',win:h}]:env.plats();return L.filter(o=>{if(same(o,cat.on))return false;const f=env.surf(o);if(!f||f.hidden||f.covered||f.gone)return false;const le=min(40*S,(f.x1-f.x0)/2);if(trong(clamp(cat.X,f.x0+le,f.x1-le),f.x0+le,f.x1-le,o)==null)return false;const dy=cat.Y-f.y,dx=max(0,f.x0-cat.X,cat.X-f.x1);return o.kind=='win'||o.kind=='icon'||o.kind=='in'||dy<380&&dx<560&&abs(dy)>16})}
+/* chủ muốn cả nhà quây quần ở một góc: env.goc() trả về {m sàn của màn hình nào, x0, x1 khoảng được chơi, cho chỗ của con này trong hàng, huong mặt quay về đâu}.
+   Về đúng chỗ rồi ngồi, nằm, liếm lông tại đó, lâu lâu dạo vài bước trong góc. Trò chơi chung thì choi.js lo */
+function quanh(g){const o={kind:'floor',m:g.m},n=tinhNet();if(cat.home)return popOut();if(!same(cat.on,o))return go(o);
+  if(cat.zoom>0){cat.zoom--;return cat.set('run',{goal:cat.X<(g.x0+g.x1)/2?g.x1-40*S:g.x0+40*S})}   // lên cơn thì cũng chỉ chạy loạn trong góc
+  const x=g.cho,d=x-cat.X;if(abs(d)>10*S)return cat.set(abs(d)>420*S?'run':'walk',{goal:x,next:()=>{cat.dir=g.huong;cat.set('sit')}});
+  if(near()&&abs(mouse.x-cat.X)<=70*S&&chance(n.ren*.5))return cat.set('stalk');
+  cat.dir=g.huong;if(env.idle()>150&&chance(.7)||chance(n.ngu+.02))return cat.set('sleep',{dur:rnd(25,60)});
+  if(chance(n.liem))return cat.set('lick');const r=random();if(r<.08)return cat.set('walk',{goal:toi(clamp(cat.X+pick([-1,1])*rnd(80,200)*S,g.x0,g.x1))});
+  cat.set(r<.42?'sit':r<.56?'lie':r<.68?'lick':r<.75?'itch':r<.82?'knead':r<.88?'stretch':r<.93?'meow':r<.96?'shake':'idle')}
+/* vừa bật "quây quần" hay cây vừa dời chỗ: đang ngủ, đang ở trong cửa sổ cũng đứng dậy đi về */
+function ve(){if(!cat.on||HARD.includes(cat.s)||cat.s=='aim')return;cat.q=cat.after=null;cat.zoom=0;if(cat.s=='nest')return leaveNest();if(cat.home)return popOut();cat.set('idle',{dur:.1+.3*cat.id})}
 function think(){
   if(cat.after){const f=cat.after;cat.after=null;return f()}
   if(over()&&chance(.85))return cat.set('sit',{dur:1.6});   // có tay đặt lên người thì ngồi yên chờ được xoa
+  const goc=env.goc?.();if(goc)return quanh(goc);
   if(cat.on&&env.idle()>150&&chance(.7))return cat.set('sleep');   // chủ đi vắng thì ngủ
   cat.bored+=1;const n=tinhNet(),r=random(),k=cat.on&&cat.on.kind,zoom=cat.zoom>0;
   if(!zoom&&chance(n.ngu))return cat.set('sleep',{dur:rnd(40,90)});
@@ -233,7 +246,7 @@ function call(){if(cat.on&&!cat.hide&&!cat.home&&cat.s!='nest'&&!(cat.goiAt>now-
   cat.goiAt=-99;cat.bored=0;cat.q=null;cat.after=null;if(cat.on)popOut('MEO!')}
 let now=0;
 function tick(dt){now+=dt;petting(dt);const N=Math.ceil(dt/.034);for(let i=0;i<N;i++)step(dt/N,now-dt+dt*(i+1)/N);for(const f of fx){f.life+=dt;f.x+=(f.vx||0)*dt;f.y+=(f.vy||0)*dt}fx=fx.filter(f=>f.life<f.max)}
-return{cat,tick,frame:()=>draw(now),fx:()=>fx,heart,star,grab,release,poke,rub,call,go,dive,nest,intoFolder,popOut,setSize:v=>{S=v},say,get S(){return S},
+return{cat,tick,frame:()=>draw(now),fx:()=>fx,heart,star,grab,release,poke,rub,call,ve,go,dive,nest,intoFolder,popOut,setSize:v=>{S=v},say,get S(){return S},
   /* 0 vẽ hết cỡ · 1 ngồi yên, 30 hình/giây · 2 ngủ, 12 hình/giây */
   get pace(){if(this.quiet)return 2;if(cat.s=='dien')return cat.dien.nhip??0;const still=['idle','sit','lie','lick','itch','knead','sleep','nest'].includes(cat.s)&&cat.t>.8&&cat.l>.5&&cat.r>.5&&now-(cat.shift??-9)>.6&&abs(cat.v.up)<1;return still?1:0},
   get quiet(){return ['sleep','nest'].includes(cat.s)&&cat.t>4||cat.hide}}}

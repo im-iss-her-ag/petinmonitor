@@ -29,3 +29,6 @@
 .meo-chinh:hover, .meo-chinh:focus { background-color: #f8c64f; }
 .meo-nut:active { background-color: rgba(128, 128, 128, 0.4); }
 .meo-chinh:active { background-color: #dda01c; }
+
+/* mấy dòng gạt bật tắt: thu gọn cho cả bảng vừa màn hình cao 900 */
+.meo-menu .popup-menu-item { padding-top: 4px; padding-bottom: 4px; }
