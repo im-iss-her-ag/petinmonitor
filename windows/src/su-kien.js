@@ -368,7 +368,7 @@ export function muaLe([nam,th,ng]){const n=(t,g)=>t*31+g,h=n(th,ng),T=TET[nam];i
 let V2=null;
 /* ======================== người bày trò ======================== */
 export class SuKien {
-  constructor(nha){this.nha=nha;V2=globalThis.MEO2D;this.so=1;this.dien=null;this.hen=rnd(50,100);this.gan=[];this.deoDs=[];this.lam=0;this.nhacAt=0;this.nhacLau=0;this.phutAt=0;this.daNhac={};this.vang=0;this.choQua=0}
+  constructor(nha){this.nha=nha;V2=globalThis.MEO2D;this.so=1;this.dien=null;this.hen=rnd(50,100);this.gan=[];this.deoDs=[];this.lam=0;this.nhacAt=0;this.nhacLau=0;this.phutAt=0;this.daNhac={};this.vang=-1;this.choQua=0}
   get S(){return this.nha._opt.size}
   /* mèo đang đội gì: mũ theo mùa hoặc mũ tự chọn, cộng đồ của sự kiện, cộng đồ đeo tạm */
   doi(con){const c=con.pet.cat,m=this.nha._opt.mu,k=m=='mua'?this._mua:m,L=[],them=c.phu2||[];if(k&&MU[k]&&!them.some(q=>q!=MU.aoChoang&&q!=MU.matNa))L.push(MU[k]);L.push(...them);for(const q of this.deoDs)if(q.con==con&&!L.includes(MU[q.k]))L.push(MU[q.k]);c.phu=L.length?L:null}
@@ -404,7 +404,8 @@ export class SuKien {
     yield*su.f(d)}
 
   /* chủ rời máy một lúc rồi quay lại thì mèo tha quà ra đón: vắng từ 10 phút, riêng món đầu tiên chỉ cần 2 phút. Đang bận (mở phim chẳng hạn) thì đợi, quá 10 phút thì thôi */
-  _donChu(dt){const o=this.nha._opt,ng=may.nghi();if(ng>=this.vang)this.vang=ng;else if(ng<2){if(this.vang>=(Object.keys(o.kho).length?VANG:VANG_DAU)&&MUC[o.chuyen])this.choQua=VANG,this.quaAt=1.5;this.vang=ng}
+  _donChu(dt){const o=this.nha._opt,ng=may.nghi();if(this.vang<0){if(ng<2)this.vang=ng}   // máy để không từ trước khi mèo ra đời thì không tính
+    else if(ng>=this.vang)this.vang=ng;else if(ng<2){if(this.vang>=(Object.keys(o.kho).length?VANG:VANG_DAU)&&MUC[o.chuyen])this.choQua=VANG,this.quaAt=1.5;this.vang=ng}
     if(this.choQua>0){this.choQua-=dt;if((this.quaAt-=dt)<0&&!this.dien&&MUC[o.chuyen]){this.quaAt=3;const con=pick(this.nha.meo);if(this.bat({...SU_QUA,qua:this.chonQua(con),con}))this.choQua=0}}}
   chonQua(con){const o=this.nha._opt,L=Object.keys(V.QUA).map(k=>[k,NANG[k]*(o.kho[k]?.35:1)*(KHOAI[o.mau[con.i]]?.includes(k)?3:1)*(k=='lixi'&&this._mua=='nonLa'||k=='chau'&&this._mua=='muNoel'?40:1)]);let t=random()*L.reduce((a,q)=>a+q[1],0);for(const[k,n]of L)if((t-=n)<0)return k;return L[0][0]}
   catQua(k){const o=this.nha._opt;o.kho[k]=(o.kho[k]||0)+1;this.nha._save()}

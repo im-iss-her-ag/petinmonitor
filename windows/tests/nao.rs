@@ -177,7 +177,7 @@ fn go_phim_van_duoc_nhac() {
 #[test]
 fn qua_don_chu_ve() {
     thu("may._ng=1;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":3,\"chuyen\":\"it\",\"mau\":[\"muop\",\"trang\",\"tamthe\"]}'", r#"(()=>{const chay=(giay,f)=>{for(let i=0;i<giay*30;i++){nha.khung(1/30);for(const g of may._viec.splice(0))g();f?.()}},kho=()=>Object.values(nha._opt.kho).reduce((a,b)=>a+b,0),vang=s=>{may._ng=s;chay(.2);may._ng=0;let co=0;chay(45,()=>{if(nha.sk.dien?.su.ma=='qua')co=1});return co};
-        chay(6);if(vang(100)||kho())throw Error('mới đi 100 giây đã có quà');if(!vang(130)||kho()!=1)throw Error('món đầu tiên không tới '+kho());if(vang(300)||kho()!=1)throw Error('vắng 5 phút không được tính');
+        may._ng=5000;chay(6);may._ng=0;chay(30);if(kho())throw Error('mới mở lên đã có quà');if(vang(100)||kho())throw Error('mới đi 100 giây đã có quà');if(!vang(130)||kho()!=1)throw Error('món đầu tiên không tới '+kho());if(vang(300)||kho()!=1)throw Error('vắng 5 phút không được tính');
         for(let i=2;i<30;i++){if(i%5==0)nha.chon('ngu');if(!vang(700))throw Error('vắng 12 phút không có quà lần '+i);if(kho()!=i)throw Error(`kệ có ${kho()} thay vì ${i}`);if(nha.sk.dien?.su.ma=='qua')throw Error('tặng mãi chưa xong');if(may._vat.size&&!nha.sk.dien&&!nha.bay.L.length)throw Error('sót đồ')}
         const luu=JSON.parse(may.luuLai);if(JSON.stringify(luu.kho)!=JSON.stringify(nha._opt.kho))throw Error('không lưu kệ');const n=Object.keys(luu.kho).length;if(n<8)throw Error('quà ít loại quá '+n);if(!JSON.stringify(nha.menu()).includes(`(${n}/20)`))throw Error('menu đếm sai');
         // đang mở phim thì đợi, hết phim mới tặng

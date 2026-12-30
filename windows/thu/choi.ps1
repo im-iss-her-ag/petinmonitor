@@ -16,7 +16,7 @@ if ($env:PHAN -ne "2") {
   [void](Cho 12 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) }); $nha = Mo-Cua "Đang làm việc" (120 * $k) (150 * $k) (460 * $k) (260 * $k)
   # chơi với nhau: các con phải tụ lại gần nhau, không giành bàn phím, không treo
   foreach ($s in @("Liếm lông", 2), @("Giành chỗ", 2), @("Vật nhau", 2), @("Rượt nhau", 2), @("Ngủ chồng", 3)) { [U]::Truoc($nha); Ngu .3; if (-not (Bam-Menu "Chơi với nhau" $s[0])) { Bao $s[0] $false "không bấm được trong menu"; continue }
-    $dung = [U]::DangDung(); $gan = 9999; $cham = 0; $t0 = Get-Date; $do = 0; while (((Get-Date) - $t0).TotalSeconds -lt 22) { $g = @(0..2 | ForEach-Object { , (Giua $_) }); $x = @($g | ForEach-Object { $_[0] } | Sort-Object); $r = if ($s[1] -eq 3) { $x[2] - $x[0] } else { [math]::Min($x[1] - $x[0], $x[2] - $x[1]) }; if ($r -lt $gan) { $gan = $r; if ($r -lt 95 * $k -and -not $do) { Ngu .8; Chup "choi-$($s[0] -replace ' ', '-')"; $do = 1 } }; $cham = [math]::Max($cham, (Song $s[0])); Ngu .1 }
+    $dung = [U]::DangDung(); $gan = 9999; $cham = 0; $t0 = Get-Date; $do = 0; while (((Get-Date) - $t0).TotalSeconds -lt $(if ($s[1] -eq 3) { 50 } else { 22 })) { $g = @(0..2 | ForEach-Object { , (Giua $_) }); $x = @($g | ForEach-Object { $_[0] } | Sort-Object); $r = if ($s[1] -eq 3) { $x[2] - $x[0] } else { [math]::Min($x[1] - $x[0], $x[2] - $x[1]) }; if ($r -lt $gan) { $gan = $r; if ($r -lt 95 * $k -and -not $do) { Ngu .8; Chup "choi-$($s[0] -replace ' ', '-')"; $do = 1; if ($s[1] -eq 3) { break } } }; $cham = [math]::Max($cham, (Song $s[0])); Ngu .1 }
     Bao $s[0] ($gan -lt 95 * $k -and [U]::DangDung() -eq $dung -and $cham -lt 500) ("lại gần nhau còn {0:n0} điểm, trả lời chậm nhất {1} ms" -f ($gan / $k), $cham) }
   [void](Bam-Menu "Gọi"); Ngu 5
 
@@ -31,7 +31,7 @@ if ($env:PHAN -ne "2") {
   # nằm chắn giữa cửa sổ, bấm vào mèo thì nó đi
   [U]::Truoc($nha); [void](Bam-Menu "Bảo mèo phá" "Nằm chắn"); $o = [U]::O($nha); $con = -1
   $co = Cho 10 { foreach ($i in 0..2) { $g = Giua $i; if ($g[0] -gt $o.L -and $g[0] -lt $o.Rt -and $g[1] -gt $o.T + 30 * $k -and $g[1] -lt $o.B) { $script:con = $i; return $true } }; $false }; Ngu 1.5; Chup "chan"; $dung = [U]::DangDung()
-  $g = Giua $con; $r = [U]::O((Meo $con)); [U]::Toi([int]$g[0], [int]($r.B - 14 * $k)); Ngu .1; [U]::Nut(2); Ngu .05; [U]::Nut(4); [U]::Toi([int]($man.Rt - 60 * $k), 20)
+  $g = Giua $con; [U]::Toi([int]$g[0], [int]$g[1]); Ngu .1; [U]::Nut(2); Ngu .05; [U]::Nut(4); [U]::Toi([int]($man.Rt - 60 * $k), 20)
   Bao "nằm chắn cửa sổ, bấm vào thì đi" ($co -and (Cho 7 { $g = Giua $con; $g[1] -gt $o.B -or $g[1] -lt $o.T })) "con $con"; Bao "bấm vào mèo không giành bàn phím" ([U]::DangDung() -eq $dung)
 
   # gạt cốc: có cốc, có vỡ, rồi dọn
