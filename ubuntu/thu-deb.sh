@@ -7,10 +7,10 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY
 echo '{"so":3,"mau":["muop","tamthe","xam"],"do":["thayboi","lan","de"],"cay":"dao","bay":["noi","neu","doi"]}' > "$XDG_CONFIG_HOME/meo-nha.json"
 cat > "$G/trong.sh" <<'K'
 gsettings set org.gnome.shell welcome-dialog-last-shown-version 99; gsettings set org.gnome.desktop.session idle-delay 0
-gnome-shell --headless --wayland-display=wl-thu$$ --virtual-monitor 1600x900 > "$LOG" 2>&1 & P=$!
+gnome-shell --headless --no-x11 --wayland-display=wl-thu$$ --virtual-monitor 1600x900 > "$LOG" 2>&1 & P=$!
 hoi(){ gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Extensions.GetExtensionInfo meo-nha@pet.local 2>/dev/null; }
-sai=0; hong(){ echo "HỎNG: $1"; sai=1; }
-for _ in $(seq 120); do hoi | grep -q "'uuid'" && break; sleep .5; done; hoi | grep -q "'uuid'" || hong 'GNOME không thấy tiện ích'
+sai=0; hong(){ echo "${GITHUB_ACTIONS:+::error::}HỎNG: $1"; sai=1; }   # trên GitHub thì hiện ngay ở trang của lần chạy
+for _ in $(seq 120); do hoi | grep -q "'uuid'" && break; kill -0 $P 2>/dev/null || break; sleep .5; done; hoi | grep -q "'uuid'" || { hong "GNOME không thấy tiện ích. $(kill -0 $P 2>/dev/null || echo GNOME Shell đã sập.) $(grep -v DING "$LOG" | tail -4 | tr '\n' ' ')"; kill $P 2>/dev/null; exit 1; }
 # đổi mấy lựa chọn cùng lúc ngay lần nạp đầu: lúc đó GNOME gọi enable() hai lần liền mà không có disable()
 D=org.gnome.shell; gsettings set $D enabled-extensions "['meo-nha@pet.local']"; gsettings set $D disabled-extensions "['x']"; gsettings set $D enabled-extensions "['x','meo-nha@pet.local']"; gsettings set $D disabled-extensions "@as []"; sleep 3
 hoi | grep -q "'state': <1.0>" || hong 'bật dồn dập thì mèo không chạy'; gsettings set $D enabled-extensions "@as []"; sleep 1
@@ -19,7 +19,7 @@ sleep 15; meo-nha | tee "$HOME/2"; grep -q 'đang ở trên màn hình' "$HOME/2
 for i in 1 2 3; do gsettings set org.gnome.shell disable-user-extensions true; sleep .5; gsettings set org.gnome.shell disable-user-extensions false; sleep .5; done; sleep 2
 hoi | grep -q "'state': <1.0>" || hong 'bật tắt liên tục thì tiện ích dừng'
 kill -0 $P || hong 'GNOME Shell sập'
-grep -A6 'Mèo nhà:\|JS ERROR.*meo-nha\|meo-nha@pet.local.*rror' "$LOG" && hong 'có lỗi trong nhật ký'
+grep -A6 'Mèo nhà:\|JS ERROR.*meo-nha\|meo-nha@pet.local.*rror' "$LOG" > "$HOME/3" && { cat "$HOME/3"; hong "có lỗi trong nhật ký: $(head -2 "$HOME/3" | tr '\n' ' ' | cut -c1-400)"; }
 kill $P; wait $P 2>/dev/null; [ $sai = 0 ] && echo 'Đạt.'; exit $sai
 K
 timeout 180 dbus-run-session -- bash "$G/trong.sh" 2> "$LOG.phu"; R=$?; fusermount3 -uq "$G/run/doc" 2>/dev/null; rm -rf "$G"; exit $R
