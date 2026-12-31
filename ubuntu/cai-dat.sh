@@ -4,7 +4,7 @@ set -e
 ID=meo-nha@pet.local; HERE=$(cd "$(dirname "$0")" && pwd); DEST="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$ID"
 [ -L "$DEST" ] && rm "$DEST"   # đường nối sang bản deb (do lệnh meo-nha tạo); bỏ nối để cài bản riêng
 V=$(date +%Y%m%d-%H%M%S); MA="$DEST/ma/$V"; mkdir -p "$MA"
-cp "$HERE/$ID"/{chinh,loa,long,meo,choi,cay,tet,vui,anime,nhacua,tumay,cuaso,tiem-may,meo-minh,hinh,hinh2d,meo2d,mat-phang}.js "$HERE/$ID"/*.png "$HERE/$ID/kieu.css" "$MA/"; cp -r "$HERE/$ID/tieng" "$MA/"
+cp "$HERE/$ID"/{chinh,loa,long,meo,choi,cay,tet,vui,nhacua,tumay,cuaso,tiem-may,meo-minh,hinh,hinh2d,meo2d,mat-phang}.js "$HERE/$ID"/*.png "$HERE/$ID/kieu.css" "$MA/"; cp -r "$HERE/$ID/tieng" "$MA/"
 cp "$HERE/$ID/extension.js" "$HERE/$ID/metadata.json" "$DEST/"; echo "$V" > "$DEST/ban"
 # lỡ đang "Tắt mèo" thì bật lại, để cài xong là thấy mèo
 C="${XDG_CONFIG_HOME:-$HOME/.config}/meo-nha.json"; [ -f "$C" ] && sed -i 's/"tat":true/"tat":false/' "$C"

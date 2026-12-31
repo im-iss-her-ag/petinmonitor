@@ -37,7 +37,7 @@ Năm trái tim dưới tên mỗi con. Vuốt ve, cho ăn, chơi cùng, hay ch�
 
 ### Trang phục (bản Ubuntu)
 
-46 bộ, chia năm nhóm: **Tết** (thầy bói, áo dài, thần tài, múa lân, bánh chưng, thầy cúng, ông đồ, táo quân, dưa hấu), **Quê mình** (miền Tây, cờ đỏ sao vàng, quan họ, cung đình Huế, bộ đội, học sinh, xe ôm, bán phở), **Con giáp** (đủ 12 con), **Đồ đẹp** (tổng tài, cô dâu chú rể trắng, cô dâu chú rể đỏ) và **Anime** (12 nhân vật riêng của nhà mèo, xem mục dưới). Trong menu bấm vào con mèo, chọn nhóm rồi chọn bộ; bấm lại bộ đang mặc hoặc bấm ô mèo trần ở đầu hàng là cởi. Mỗi con mặc một bộ riêng.
+34 bộ, chia bốn nhóm: **Tết** (thầy bói, áo dài, thần tài, múa lân, bánh chưng, thầy cúng, ông đồ, táo quân, dưa hấu), **Quê mình** (miền Tây, cờ đỏ sao vàng, quan họ, cung đình Huế, bộ đội, học sinh, xe ôm, bán phở), **Con giáp** (đủ 12 con) và **Đồ đẹp** (tổng tài, cô dâu chú rể trắng, cô dâu chú rể đỏ). Trong menu bấm vào con mèo, chọn nhóm rồi chọn bộ; bấm lại bộ đang mặc hoặc bấm ô mèo trần ở đầu hàng là cởi. Mỗi con mặc một bộ riêng.
 
 ![Các bộ trang phục](hai-meo/trang-phuc.png)
 
@@ -66,23 +66,6 @@ Có con mặc đúng đồ thì cả nhà bày thêm trò, tự diễn lâu lâu
 Còn nhiều chuyện không nằm trong menu: hai con mặc đồ hợp nhau mà đứng gần nhau thì tự có chuyện, và vài chuyện chỉ xảy ra theo giờ hay theo ngày.
 
 ![Góc Tết và các trò theo trang phục](hai-meo/cay-va-nghe.png)
-
-### Dàn anime và các cặp đối đầu (bản Ubuntu)
-
-Mười hai nhân vật tự nghĩ ra, chia sáu cặp. Mặc cho hai con đúng một cặp, chúng gặp nhau là so tài: gườm nhau toé lửa, tung chiêu, né, đụng chiêu, con thua ngồi quay mòng rồi hai con làm hoà. Không con nào đau.
-
-![Mười hai nhân vật anime của nhà mèo](hai-meo/anime.png)
-
-| Một bên | Chiêu | Bên kia | Chiêu |
-| --- | --- | --- | --- |
-| Thám tử Hạt Dẻ | kính lúp rọi sáng | Đạo chích Khói | biến mất trong khói, hiện ra sau lưng |
-| Mèo máy Ốc Vít | nắm đấm lò xo | Băng Phô Mai | lăn bánh phô mai |
-| Ninja Mưa | dòng nước | Ninja Than Hồng | cầu lửa |
-| Võ sĩ Cuộn Len | cuộn len khổng lồ | Võ sĩ Trăng Đêm | lưỡi liềm trăng |
-| Kiếm khách Hoa Mai | nhát chém cánh hoa | Kiếm khách Tuyết | nhát chém bông tuyết |
-| Hải tặc Cá Khô | bắn cá khô | Phù thuỷ Kẹo Bông | kẹo bông quấn kín |
-
-Chỉ có một con mặc đồ anime thì nó luyện chiêu với hình nộm rơm.
 
 ### Tiếng mèo (bản Ubuntu)
 
@@ -151,7 +134,6 @@ Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME
 - `chinh.js`: lớp `Nha` giữ phần dùng chung (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu), lớp `Con` là từng con mèo.
 - `cay.js`, `tet.js`: ba cây Tết, nồi bánh, cây nêu, câu đối (hình vẽ và cách động đậy), không dính tới GNOME. Mỗi món là một lớp con của `Do`: hình vẽ một lần, sau đó chỉ xoay và dời.
 - `vui.js`: trò theo trang phục mới, trò với đồ Tết (`TRO`), chuyện hai con gặp nhau (`GAP_`), chuyện theo giờ và theo ngày (`xet`). Chỉ bản Ubuntu dùng.
-- `anime.js`: các cặp đối đầu (`DOITHU`), chiêu của từng nhân vật (`CHIEU`), kịch bản một trận (`dau`), luyện chiêu. Chỉ bản Ubuntu dùng.
 - `nhacua.js`: bát ăn, thùng các-tông, cần câu lông vũ, ra đón chủ (đồ vật và trò đi kèm). Chỉ bản Ubuntu dùng.
 - `long.js`: kiểm và dựng bộ lông tự pha. `meo-minh.js`: cửa sổ **Mèo của mình**, báo cho `chinh.js` qua `$XDG_RUNTIME_DIR/meo-nha/long.json`. `cuaso.js`: khung chung của cửa sổ này và Tiệm may.
 - Độ thân: `_congThan` trong `chinh.js` (điểm, giới hạn mỗi ngày), `than` trong `meo.js` (mèo cư xử khác đi thế nào).
@@ -201,7 +183,7 @@ File ra ở `windows/target/x86_64-pc-windows-gnu/release/meo-nha.exe`. Mỗi l�
 Mọi hình đều vẽ bằng mã trong `meo2d.js`.
 
 - `MEO2D.dang(con, dong_tac, giay)` ra một dáng, `blend` trộn hai dáng, `xoayNguoi(dang, goc)` quay người (1 nhìn ngang, 0 chính diện), `paint` vẽ lên canvas, `svg` ra SVG.
-- Trang phục nằm trong `DO`, vẽ kèm khi gọi `paint`, `cairo`, `svg` với `{do: 'thayboi'}`. Thêm bộ mới thì thêm một mục ở đó, menu tự có thêm ô. `bo` là nhóm: `tet`, `que`, `giap`, `dep`, `anime` (đồ tự may là `toi`).
+- Trang phục nằm trong `DO`, vẽ kèm khi gọi `paint`, `cairo`, `svg` với `{do: 'thayboi'}`. Thêm bộ mới thì thêm một mục ở đó, menu tự có thêm ô. `bo` là nhóm: `tet`, `que`, `giap`, `dep` (đồ tự may là `toi`).
 - Trò với cây nằm trong `VOICAY`, trò theo trang phục nằm trong `NGHE` của `choi.js` và `TRO` của `vui.js`.
 - Bộ màu nằm trong `MAU`. Thêm màu mới thì thêm một mục ở đó.
 - `python3 hai-meo/xuat.py` xuất lại ảnh và cập nhật tiện ích (cần Node, Chrome, Pillow). Thêm `--nhanh` để bỏ qua `png/`.
