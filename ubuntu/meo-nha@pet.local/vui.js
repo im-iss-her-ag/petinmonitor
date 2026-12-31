@@ -286,10 +286,11 @@ export const conMayNgay=(n=new Date())=>{const h=Date.UTC(n.getFullYear(),n.getM
 /* trưa đói: bưng cái tô không tới trước mặt chủ */
 const TOKHONG={om:(p,om)=>om(0,-150,90),ve:(cr,p)=>{const y=-92+p.dy,B=()=>gap(cr,[[-62,y-34],[62,y-34],[52,y+24],[44,y+32,-44,y+32,-52,y+24]]);B();net(cr,TRANG,10);B();to(cr,'#5aa9e6');bau(cr,0,y-34,62,11);to(cr,'#2f6db3');dauChan(cr,0,y+6,12,TRANG)}};
 function*doian(d,a){d.muon(a,'ngoi');const c=d.c(a);c.mon=[TOKHONG];d.dang(a,'ngoi',{nhin:null,goc:0,sua:(p,T)=>({...omTay(-58,-104,58,-104)(p),mat:{...p.mat,mo:1.35,ny:-.25},dau:{...p.dau,r:sin(T*1.6)*.06}})});for(const s of['MEO…','MEO?','MEO MEO…']){d.noi(a,s,1.2);yield*d.cho(1.9)}c.mon=null;d.dang(a,'ngoi',{nhin:null,goc:.3,sua:LIEM});yield*d.cho(1.6)}
-/* khuya: ngáp dài, nhắc chủ đi ngủ */
-function*nhacngu(d,a){d.muon(a,'ngoi');const c=d.c(a);for(let i=0;i<2;i++){d.dang(a,'ngap',{a:0,goc:.2});yield*d.cho(1.5,u=>{c.dien.a=u});d.dang(a,'ngoi',{nhin:null,goc:.1,sua:mat({mo:.4,ny:-.2})});d.noi(a,i?'MEO MEO…':'MEO…',1.3);yield*d.cho(1.5)}d.dang(a,'ngu',{goc:.86,nhin:null});yield*d.cho(1);d.tha(a,'sleep',{dur:rnd(60,120)})}
 /* người dùng lắc chuột vòng vòng: cả nhà nhìn theo tới chóng mặt */
 function*lacchuot(d,...L){for(const q of L){d.muon(q,'ngoi');d.dang(q,'ngoi',{nhin:null,sua:(p,T)=>({...p,dau:{...p.dau,r:sin(T*8)*.10,x:p.dau.x+cos(T*8)*12},mat:{...p.mat,nx:cos(T*8),ny:sin(T*8),mo:1.2}})})}yield*d.cho(1.6);for(const q of L){d.dang(q,'xoai');d.sao(q,5)}d.noi(L[0],'MEO…',1.2);yield*d.cho(2.2)}
+
+/* gọi hai con ra diễn chuyện của chúng nó: đồ hợp nhau thì có chuyện, xem GAP_ */
+function*gapnhau(d,a,b){let f=chuyenCuaHai(d.c(a).do||'',d.c(b).do||'');if(!f){[a,b]=[b,a];f=chuyenCuaHai(d.c(a).do||'',d.c(b).do||'')}if(!f||!(yield*d.hen(a,[a,b],300)))return;const A=d.c(a),B=d.c(b),h=sign(B.X-A.X)||1;yield*d.toi(b,A.X+h*130*d.S,90);yield*f(d,a,b)}
 
 const mot=k=>({it:1,het:1,nghe:1,nang:2.6,duoc:coDo(k)}),co=t=>(D,o)=>!!o.mon?.(t);
 export const TRO=[
@@ -297,15 +298,18 @@ export const TRO=[
   {ma:'banneu',t:'Trèo cây nêu',f:banneu,it:1,vat:1,nang:2,duoc:co('neu')},{ma:'docaneu',t:'Đớp cá chép cây nêu',f:docaneu,it:1,vat:1,nang:2,duoc:co('neu')},{ma:'cuoncau',t:'Đu câu đối',f:cuoncau,it:1,vat:1,nang:2,duoc:co('doi')},{ma:'batbuom',t:'Rình bướm',f:batbuom,it:1,vat:1,nang:2,duoc:(D,o)=>!!o.cay?.()},
   {ma:'nhau',t:'Lai rai miền Tây',f:nhau,...mot(['bamien'])},{ma:'cung',t:'Thầy cúng bày mâm',f:cung,...mot(['thaycung'])},{ma:'vietchu',t:'Ông đồ viết chữ',f:vietchu,...mot(['ongdo'])},{ma:'cachep',t:'Táo quân cưỡi cá chép',f:cachep,...mot(['taoquan'])},{ma:'dibao',t:'Đi bão',f:dibao,...mot(['cosao'])},{ma:'xeom',t:'Chạy xe ôm',f:xeom,...mot(['xeom'])},{ma:'banpho',t:'Bán phở',f:banpho,...mot(['banpho'])},
   {ma:'hatquanho',t:'Hát đối đáp',f:hatquanho,...mot(['quanho','aodai'])},{ma:'didieu',t:'Đi đều bước',f:didieu,...mot(['bodoi'])},{ma:'hocbai',t:'Học bài',f:hocbai,...mot(['hocsinh']),het:0,uu:q=>q.pet.cat.do=='hocsinh'?9:0},{ma:'cutdua',t:'Chẻ dưa hấu',f:cutdua,...mot(['duahau'])},{ma:'dungiao',t:'Vua đi dạo',f:dungiao,...mot(['cungdinh'])},{ma:'gaygay',t:'Gà gáy',f:gaygay,...mot(['dau'])},
-  {ma:'phaohoa',t:'Xem pháo hoa',f:phaohoa,it:1,het:1,vat:1,nang:1.2,duoc:(D,o)=>!!o.cay?.()||!!o.mon?.('neu')}];
+  {ma:'gap',t:'Đồ hợp nhau',f:gapnhau,it:2,tay:1,nang:0},{ma:'lacchuot',t:'Chóng mặt',f:lacchuot,it:1,het:1,tay:1,nang:0},{ma:'doian',t:'Đòi ăn trưa',f:doian,it:1,tay:1,nang:0},
+  {ma:'phaohoa',t:'Ngắm pháo hoa',f:phaohoa,it:1,het:1,vat:1,nang:1.2,duoc:(D,o)=>!!o.cay?.()||!!o.mon?.('neu')}];
 /* mỗi khung hình ngó một lần: có hai con đứng gần nhau mà đồ hợp nhau, hay tới giờ có chuyện gì thì diễn. Trả về true là vừa diễn */
-export const xet=(bay,dt)=>{const o=bay.o,g=bay.tinhCo||(bay.tinhCo={cho:rnd(6,12),nghi:new Map(),ngay:{},lac:[]}),n=o.gio?.()||new Date();
+export const xet=(bay,dt)=>{const o=bay.o,duoc=ma=>o.lam?.(ma)!==false,g=bay.tinhCo||(bay.tinhCo={cho:rnd(6,12),nghi:new Map(),ngay:{},lac:[]}),n=o.gio?.()||new Date();
   // lắc chuột: đổi chiều ngang trên 9 lần trong 1,6 giây
-  const m=o.chuot,dx=m.x-(g.mx??m.x);g.mx=m.x;g.t=(g.t||0)+dt;if(abs(dx)>4){const h=sign(dx);if(h!=g.h){g.h=h;g.lac.push(g.t)}}while(g.lac.length&&g.lac[0]<g.t-1.6)g.lac.shift();if(g.lac.length>9&&!((g.lacNghi||0)>g.t)){g.lac=[];g.lacNghi=g.t+90;const L=o.meo().filter(q=>bay.ranh(q)&&abs(q.pet.cat.X-m.x)<700*bay.S);if(L.length){bay.dien('lacchuot',lacchuot,L);return true}}
-  if((g.cho-=dt)>0)return false;g.cho=1.2;const L=o.meo().filter(q=>bay.ranh(q)),gio=n.getHours()+n.getMinutes()/60,hom=n.toDateString(),mot=(k,f,D)=>{if(!D.length||g.ngay[k]==hom)return false;g.ngay[k]=hom;bay.dien(k,f,D);return true};
+  const m=o.chuot,dx=m.x-(g.mx??m.x);g.mx=m.x;g.t=(g.t||0)+dt;if(abs(dx)>4){const h=sign(dx);if(h!=g.h){g.h=h;g.lac.push(g.t)}}while(g.lac.length&&g.lac[0]<g.t-1.6)g.lac.shift();if(g.lac.length>9&&!((g.lacNghi||0)>g.t)){g.lac=[];g.lacNghi=g.t+90;const L=o.meo().filter(q=>bay.ranh(q)&&abs(q.pet.cat.X-m.x)<700*bay.S);if(L.length&&duoc('lacchuot')){bay.dien('lacchuot',lacchuot,L);return true}}
+  if((g.cho-=dt)>0)return false;g.cho=1.2;const L=o.meo().filter(q=>bay.ranh(q)),gio=n.getHours()+n.getMinutes()/60,hom=n.toDateString(),mot=(k,f,D)=>{if(!D.length||g.ngay[k]==hom||!duoc(k))return false;g.ngay[k]=hom;bay.dien(k,f,D);return true};
+  if(gio>11.4&&gio<13&&o.nghi()<20&&mot('doian',doian,L.slice(0,1)))return true;if(o.tuBay?.()===false)return false;
   // giao thừa dương lịch và Tết: vừa qua nửa đêm thì có pháo hoa
   if(gio<.09&&(n.getMonth()==0&&n.getDate()==1||conMayNgay(n)==0)&&L.length==o.meo().length&&mot('phaohoa',phaohoa,L))return true;
-  if(gio>5&&gio<8&&mot('gaygay',gaygay,L.some(q=>q.pet.cat.do=='dau')?L:[]))return true;if(gio>11.4&&gio<13&&o.nghi()<20&&mot('doian',doian,L.slice(0,1)))return true;if((gio>23.2||gio<3)&&o.nghi()<20&&mot('nhacngu',nhacngu,L.slice(0,1)))return true;
+  if(gio>5&&gio<8&&mot('gaygay',gaygay,L.some(q=>q.pet.cat.do=='dau')?L:[]))return true;
+  if(!duoc('gap'))return false;
   for(const a of L)for(const b of L){if(a==b)continue;const A=a.pet.cat,B=b.pet.cat,x=abs(A.X-B.X);if(!same(A.on,B.on)||x>185*bay.S||x<30*bay.S)continue;const k=[A.id,B.id].sort().join()+A.do+B.do,f=chuyenCuaHai(A.do||'',B.do||'');if(!f||(g.nghi.get(k)||0)>g.t)continue;g.nghi.set(k,g.t+rnd(110,220));bay.dien('gap',f,[a,b]);return true}
   return false};
 export const VUI={TRO,xet};

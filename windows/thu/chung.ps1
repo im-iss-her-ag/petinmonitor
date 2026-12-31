@@ -41,6 +41,11 @@ static class W {
   [DllImport("user32")] public static extern IntPtr GetSubMenu(IntPtr m, int i);
   [DllImport("user32", CharSet = CharSet.Unicode)] public static extern int GetMenuString(IntPtr m, uint i, StringBuilder s, int n, uint f);
   [DllImport("user32")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+  [DllImport("user32")] public static extern bool EnumChildWindows(IntPtr h, D d, IntPtr l);
+  [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, StringBuilder l, uint f, uint t, out IntPtr r);
+  [DllImport("user32")] public static extern bool IsWindowEnabled(IntPtr h);
+  [DllImport("magnification")] public static extern bool MagInitialize();
+  [DllImport("magnification")] public static extern bool MagGetFullscreenColorEffect([Out] float[] m);
   [DllImport("shell32")] public static extern int Shell_NotifyIconGetRect(ref Khay k, out R r);
   [DllImport("user32", CharSet = CharSet.Ansi)] public static extern bool EnumDisplaySettings(string t, int i, ref Che d);
   [DllImport("user32", CharSet = CharSet.Ansi)] public static extern int ChangeDisplaySettings(ref Che d, int f);
@@ -68,6 +73,10 @@ public static class U {
   public static long[] Ds(string lop) { var k = new System.Collections.Generic.List<long>(); W.EnumWindows((h, l) => { if (Ten(h) == lop && W.IsWindowVisible(h)) k.Add(h.ToInt64()); return true; }, IntPtr.Zero); return k.ToArray(); }
   // phần bên trong của cửa sổ, tính theo màn hình
   public static R Trong(long h) { R r; W.GetClientRect(P(h), out r); var p = new System.Drawing.Point(0, 0); W.ClientToScreen(P(h), ref p); r.L += p.X; r.Rt += p.X; r.T += p.Y; r.B += p.Y; return r; }
+  // các ô đang hiện trong bảng mèo: "mã cửa sổ|lớp|bấm được không|chữ trên ô"
+  public static string[] Con(long h) { var k = new List<string>(); W.EnumChildWindows(P(h), (c, l) => { if (!W.IsWindowVisible(c)) return true; var s = new StringBuilder(300); IntPtr r; W.SendMessageTimeout(c, 13, new IntPtr(300), s, 0, 2000, out r); k.Add(c.ToInt64() + "|" + Ten(c) + "|" + (W.IsWindowEnabled(c) ? 1 : 0) + "|" + s); return true; }, IntPtr.Zero); return k.ToArray(); }
+  // màn hình đang được nhân màu thế nào: đỏ, lục, lam; rỗng là không hỏi được
+  public static float[] Mau() { var m = new float[25]; return W.MagInitialize() && W.MagGetFullscreenColorEffect(m) ? new[] { m[0], m[6], m[12] } : new float[0]; }
   public static int DemMeo() { int k = 0; W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaCon" && (W.GetWindowLong(h, -20) & 0x20) == 0 && W.IsWindowVisible(h)) k++; return true; }, IntPtr.Zero); return k; }
   // cửa sổ dòng lệnh của máy chạy thử choán gần hết màn hình: thu nhỏ hết; hộp thoại báo thiếu file trao đổi: đóng
   public static void Don() { W.EnumWindows((h, l) => { string t = Ten(h); if ((t == "CASCADIA_HOSTING_WINDOW_CLASS" || t == "ConsoleWindowClass") && W.IsWindowVisible(h)) W.ShowWindow(h, 6); if (t == "#32770") W.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); return true; }, IntPtr.Zero); }
@@ -149,8 +158,12 @@ function Bam-Menu {
   if (-not (Cho 3 { [U]::Menu() -ne 0 })) { return $false }; Ngu .3; $h = [U]::Menu()
   foreach ($t in $args) { $i = [U]::MucSo($h, $t); if ($i -lt 0) { Write-Host "không có mục $t"; [U]::Phim(27); return $false }; $r = [U]::MucO($h, $i); [U]::Toi([int](($r.L + $r.Rt) / 2), [int](($r.T + $r.B) / 2)); Ngu .2; $c = [U]::MucCon($h, $i); [U]::Nut(2); [U]::Nut(4); Ngu .7; if ($c) { $h = $c } }
   return (Cho 2 { [U]::Menu() -eq 0 }) }
-# mở kín (/an): không hiện bảng cài đặt, khỏi che chỗ mèo đứng. Mặc định tắt các chuyện vui tự đến để bài thử khỏi bị xen ngang; bài nào cần thì tự ghi file lựa chọn trước
-function Nuoi { if (-not (Test-Path $luu)) { Set-Content $luu '{"chuyen":"tat","nhac":false,"mu":"khong"}' }; $q = Start-Process $script:Exe -ArgumentList '/an' -PassThru; $null = $q.Handle; [void](Cho 8 { [U]::Hien((Meo)) }); if ($q.HasExited) { Ngu 3; throw ("mèo tự tắt, mã thoát 0x{0:x}" -f $q.ExitCode) }; $q }
+# nhờ con mèo đang chạy làm một việc, như bấm nút trong bảng mèo; tên lệnh xem src/bang.js và dieu-khien.js
+function Lam($lenh) { Start-Process $script:Exe -ArgumentList 'lam', "`"$lenh`"" -Wait; Ngu .3 }
+# lựa chọn cho bài thử: tắt các trò tự đến và lời nhắc để khỏi bị xen ngang; bài nào cần khác thì tự ghi file trước
+$yen = '"nep":"tuy","nhip":"tat","khoa":["sang","doian","nghi","khuya","pin","cuoituan","den"],"mu":"khong"'
+# mở kín (/an): không hiện bảng mèo, khỏi che chỗ mèo đứng
+function Nuoi { if (-not (Test-Path $luu)) { Set-Content $luu "{$yen}" }; $q = Start-Process $script:Exe -ArgumentList '/an' -PassThru; $null = $q.Handle; [void](Cho 8 { [U]::Hien((Meo)) }); if ($q.HasExited) { Ngu 3; throw ("mèo tự tắt, mã thoát 0x{0:x}" -f $q.ExitCode) }; $q }
 function Tat($q) { [U]::Gui([U]::Tim("MeoNhaChinh", $false), 0x10, 0); [void]$q.WaitForExit(5000); $q.HasExited -and $q.ExitCode -eq 0 }
 # cuối bài: mèo còn sống, thoát êm, không ghi lỗi
 function Xong($q) {

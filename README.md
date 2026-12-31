@@ -2,8 +2,55 @@
 
 Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nhảy lên biểu tượng, chui vào thư mục ngủ, để bạn nhấc, ném và vuốt ve. Chạy trên Ubuntu 24.04 (GNOME Shell 46, Wayland) và Windows 10, 11 (64 bit).
 
-- Nuôi 1, 2 hoặc 3 con cùng lúc, mỗi con chọn một màu: đen, trắng, tam thể, mướp, xám tro. Pha được cả bộ lông giống mèo nhà bạn.
-- Các con tự tránh nhau, không ngồi đè lên nhau.
+Mèo vừa để chơi, vừa giúp việc: đo bạn ngồi máy bao lâu, rủ đứng dậy nghỉ, tối kéo đèn vàng cho đỡ mỏi mắt, giữ phiên tập trung, nhắc việc, báo khi một lệnh chạy xong.
+
+![Bảng mèo trên Ubuntu](hai-meo/bang-meo.png)
+
+## Bảng mèo
+
+Mọi thứ chỉnh ở một cửa sổ tên là **bảng mèo**. Bản Ubuntu và bản Windows có cùng bảy trang, cùng tên gọi:
+
+| Trang | Trong đó có |
+|---|---|
+| **Tổng quan** | Từng con đang làm gì, nếp sống, các nút hay dùng, mèo vừa bày trò gì |
+| **Mèo** | Nuôi mấy con (1 tới 3), tên, màu lông, tự pha màu giống mèo nhà bạn, độ thân |
+| **Trang phục** | 34 bộ đồ, mặc bộ nào thì xem được nghề của bộ đó |
+| **Trò của mèo** | Đủ mọi trò, chia chín nhóm. Mỗi trò có một câu mô tả, công tắc và nút **Thử** |
+| **Nhà cửa** | Bát ăn, thùng các-tông, cây Tết, nồi bánh, cây nêu, câu đối |
+| **Giờ giấc** | Thời gian ngồi máy, phiên tập trung, nhắc việc, mèo nhắc, đèn vàng |
+| **Cài đặt** | Cỡ, tiếng, viền, tự chạy, chụp ảnh |
+
+Bấm vào hình mèo ở thanh trên cùng (Ubuntu) hoặc ở khay đồng hồ (Windows) để có menu nhanh, mục đầu tiên là **Mở bảng mèo**.
+
+### Nếp sống
+
+Mèo được tự làm gì khi không ai gọi:
+
+- **Sống là chính mình:** mèo tự quyết hết, làm gì, lúc nào, tuỳ tính từng con.
+- **Ngoan:** không phá, lâu lâu mới bày trò. Hợp lúc làm việc.
+- **Theo ý bạn:** chỉ tự làm những trò bạn bật ở trang **Trò của mèo**, nhịp nhanh chậm cũng do bạn chọn.
+
+Trò đang tắt vẫn bấm **Thử** được, thiếu đồ hay thiếu cây thì mèo mượn tạm rồi trả. **Bảo mèo làm trò** thì bốc một trò ngẫu nhiên, bấm nữa ra trò khác.
+
+### Giờ giấc
+
+- **Đo thật:** chỉ tính lúc bạn có động chuột hay phím. Rời máy 5 phút là tính lại từ đầu. Có biểu đồ bảy ngày. Số liệu chỉ nằm trên máy của bạn.
+- **Rủ nghỉ tay:** ngồi liền 50 phút (chỉnh được) thì mèo ngáp, vươn vai, giơ bảng. Vẫn ngồi thì 15 phút sau mèo nhắc lại.
+- **Đèn vàng buổi tối:** 19 giờ mèo kéo dây đèn, màn hình ngả vàng; sáng ra mèo kéo tắt. Giờ bật, giờ tắt và độ vàng chỉnh được. Bạn tự tắt thì đêm đó mèo thôi. Ubuntu dùng Ánh sáng đêm có sẵn của GNOME và trả lại đúng cài đặt cũ; bạn đang tự dùng nó thì mèo không đụng vào.
+- **Phiên tập trung:** 15, 25 hoặc 50 phút. Cả nhà về góc nằm yên, không bày trò, không nhắc gì, hết giờ thì giơ cúp.
+- **Nhắc việc:** sau mấy phút nữa hoặc mỗi ngày một giờ, tối đa tám việc. Mèo giơ bảng có lời nhắc, máy cũng hiện thông báo.
+- Chào buổi sáng, đòi ăn trưa, nhắc đi ngủ khi khuya, báo pin yếu, báo hết tuần.
+
+### Báo khi chạy xong một lệnh lâu
+
+```
+make; meo-nha nhac "Build xong"                  # Ubuntu
+npm run build & meo-nha.exe nhac "Build xong"    # Windows
+```
+
+## Mèo
+
+- Các con tự tránh nhau, không ngồi đè lên nhau. Từ hai con thì chơi với nhau.
 - Nhấc cao mới cong lưng, vuốt khoảng 3 giây mới ra tim, ném mạnh thì ngồi phịch xuống, mắt xoáy, sao bay quanh đầu.
 - Mèo chỉ biết kêu meo.
 
@@ -19,7 +66,7 @@ Mèo béo sống trên màn hình máy tính. Nó đi lại trên cửa sổ, nh
 
 ### Mèo của mình
 
-Trên Ubuntu, trong menu bấm **Đặt tên, pha màu lông giống mèo nhà bạn**. Trên Windows, mở trang **Mèo** của bảng cài đặt. Chọn con giống nhất trong 12 con có sẵn (mướp vàng, bò sữa, xiêm, đồi mồi, anh lông ngắn...), rồi chỉnh màu lông, hoa văn, ngực, mõm, chân trắng, màu mắt (hai mắt hai màu cũng được) và tính nết. Chỉnh tới đâu con mèo ngoài màn hình đổi tới đó.
+Trang **Mèo**, chọn màu **Của mình**. Chọn con giống nhất trong 12 con có sẵn (mướp vàng, bò sữa, xiêm, đồi mồi, anh lông ngắn...), rồi chỉnh màu lông, hoa văn, ngực, mõm, chân trắng, màu mắt (hai mắt hai màu cũng được) và tính nết. Chỉnh tới đâu con mèo ngoài màn hình đổi tới đó.
 
 ### Độ thân
 
@@ -37,13 +84,13 @@ Năm trái tim dưới tên mỗi con. Vuốt ve, cho ăn, chơi cùng, hay ch�
 
 ### Trang phục
 
-34 bộ, chia bốn nhóm: **Tết** (thầy bói, áo dài, thần tài, múa lân, bánh chưng, thầy cúng, ông đồ, táo quân, dưa hấu), **Quê mình** (miền Tây, cờ đỏ sao vàng, quan họ, cung đình Huế, bộ đội, học sinh, xe ôm, bán phở), **Con giáp** (đủ 12 con) và **Đồ đẹp** (tổng tài, cô dâu chú rể trắng, cô dâu chú rể đỏ). Bấm vào con mèo, chọn nhóm rồi chọn bộ (trên Windows là trang **Trang phục**); bấm lại bộ đang mặc hoặc bấm ô mèo trần ở đầu hàng là cởi. Mỗi con mặc một bộ riêng.
+34 bộ, chia bốn nhóm: **Tết** (thầy bói, áo dài, thần tài, múa lân, bánh chưng, thầy cúng, ông đồ, táo quân, dưa hấu), **Quê mình** (miền Tây, cờ đỏ sao vàng, quan họ, cung đình Huế, bộ đội, học sinh, xe ôm, bán phở), **Con giáp** (đủ 12 con) và **Đồ đẹp** (tổng tài, cô dâu chú rể trắng, cô dâu chú rể đỏ). Mở trang **Trang phục**, chọn con mèo rồi chọn bộ; ô mèo trần ở đầu là cởi đồ. Mỗi con mặc một bộ riêng.
 
 ![Các bộ trang phục](hai-meo/trang-phuc.png)
 
 ### Tiệm may: tự may đồ cho mèo (bản Ubuntu)
 
-Trong menu chọn nhóm **Của tôi** rồi bấm dấu **+**, cửa sổ **Tiệm may cho mèo** mở ra. Chọn màu áo, hoa văn, mượn mũ, kính, đồ đeo cổ của các bộ có sẵn, hoặc thêm tối đa 4 hình của bạn (mũ, kính, logo). Chỉnh tới đâu, con mèo ngoài màn hình mặc theo tới đó. Bấm **Lưu vào tủ** là mặc luôn; đóng cửa sổ mà không lưu thì mèo mặc lại đồ cũ.
+Ở trang **Trang phục** chọn nhóm **Của tôi** rồi bấm dấu **+**, cửa sổ **Tiệm may cho mèo** mở ra. Chọn màu áo, hoa văn, mượn mũ, kính, đồ đeo cổ của các bộ có sẵn, hoặc thêm tối đa 4 hình của bạn (mũ, kính, logo). Chỉnh tới đâu, con mèo ngoài màn hình mặc theo tới đó. Bấm **Lưu vào tủ** là mặc luôn; đóng cửa sổ mà không lưu thì mèo mặc lại đồ cũ.
 
 ![Cửa sổ Tiệm may](hai-meo/tiem-may.png)
 
@@ -63,21 +110,33 @@ Trang **Nhà cửa** có Đào, Mai, Quất, Nồi bánh chưng, Cây nêu, Câu
 
 Có con mặc đúng đồ thì cả nhà bày thêm trò, tự diễn lâu lâu một lần hoặc khi bấm **Bảo mèo làm trò**: múa lân, gieo quẻ, bày mâm cúng, đám cưới, đóng dấu giấy tờ, rắc vàng, lai rai miền Tây, ông đồ cho chữ, táo quân cưỡi cá chép, đi bão, chạy xe ôm, bán phở, hát đối đáp, đi đều bước, học bài, chẻ dưa hấu, vua đi dạo, gà gáy.
 
-Còn nhiều chuyện không nằm trong menu: hai con mặc đồ hợp nhau mà đứng gần nhau thì tự có chuyện, và vài chuyện chỉ xảy ra theo giờ hay theo ngày.
+Hai con mặc đồ hợp nhau mà đứng gần nhau thì tự có chuyện. Vài chuyện chỉ xảy ra theo giờ hay theo ngày.
 
 ![Góc Tết và các trò theo trang phục](hai-meo/cay-va-nghe.png)
 
 ### Tiếng mèo
 
-Hàng **Tiếng mèo** có Tắt, Nhỏ, Vừa. Mỗi màu một giọng, mỗi trò có tiếng riêng (múa lân có trống, thầy cúng có mõ). Không ai đụng tới thì mèo kêu nhỏ hơn và lâu lâu mới kêu. Mèo tự im khi có ứng dụng đang dùng micro (họp, gọi điện), khi xem toàn màn hình và khi khoá máy. Bản Ubuntu còn im khi bật Không làm phiền.
+Mục **Tiếng mèo** ở trang **Cài đặt** có Tắt, Nhỏ, Vừa. Mỗi màu một giọng, mỗi trò có tiếng riêng (múa lân có trống, thầy cúng có mõ). Không ai đụng tới thì mèo kêu nhỏ hơn và lâu lâu mới kêu. Mèo tự im khi có ứng dụng đang dùng micro (họp, gọi điện), khi xem toàn màn hình và khi khoá máy. Bản Ubuntu còn im khi bật Không làm phiền.
 
-### Mèo tự bày trò
+### Trò của mèo
 
-- **Chơi với nhau** (từ hai con): liếm lông, ngủ chồng đống, giành chỗ, vật nhau, rượt nhau.
-- **Phá:** cắp con trỏ chuột chạy, nằm chắn giữa cửa sổ, gạt cốc rơi khỏi mép. Giật mạnh chuột hoặc bấm nút là mèo nhả, lâu nhất năm giây. Cốc chỉ là hình vẽ, cửa sổ và file không bị đụng tới.
-- **Gõ phím cùng bạn:** bạn gõ liên tục khoảng hai giây thì mèo lôi bàn phím nhỏ ra gõ theo. Mèo chỉ biết máy vừa có phím bấm, không biết phím nào và không ghi lại gì.
+81 trò, chia chín nhóm. Mô tả từng trò nằm ngay trong bảng mèo.
 
-Muốn xem ngay thì bấm **Bảo mèo làm trò**, mèo tự chọn một trò ngẫu nhiên, bấm nữa thì ra trò khác. Trang **Chơi** trên Windows có thêm nút cho từng trò. Không thích mèo phá thì tắt **Cho mèo phá** (Ubuntu) hoặc **Cho mèo tự đi phá** (Windows).
+| Nhóm | Ví dụ |
+|---|---|
+| Bản năng | leo trèo, chui vào thư mục, chạy loạn |
+| Quanh tay bạn | rình con trỏ, gõ phím cùng bạn, ra đón chủ |
+| Mèo phá | cắp con trỏ, nằm chắn chỗ làm, gạt cốc |
+| Chơi với nhau | liếm lông, ngủ chồng đống, vật nhau, đua mèo, tháp mèo |
+| Đồ chơi, đồ ăn | cuộn len, mưa cá, chấm laser, robot hút bụi, câu cá |
+| Góc Tết | trèo cây, rút trộm lì xì, vớt trộm bánh chưng |
+| Theo trang phục | múa lân, đám cưới, đi bão, bán phở |
+| Chuyện lạ | đĩa bay, cổng thần kỳ, siêu mèo, cá mập, quả dưa chuột, nhảy dù |
+| Giờ giấc | rủ nghỉ tay, bật đèn vàng, chào buổi sáng |
+
+- Cắp con trỏ thì giật mạnh chuột hoặc bấm nút là mèo nhả, lâu nhất năm giây. Cốc chỉ là hình vẽ, cửa sổ và file không bị đụng tới.
+- Gõ phím cùng bạn: mèo chỉ biết máy vừa có phím bấm, không biết phím nào và không ghi lại gì. Nhảy theo nhạc: bản Windows chỉ đọc mức to nhỏ của loa, không thu tiếng.
+- Nhấc mèo lên hay mở phim toàn màn hình thì trò dừng ngay.
 
 **Không muốn mèo đi lung tung:** bật **Quây quần ở góc cây**. Cả nhà về ngồi thành hàng cạnh cây Tết, chơi quanh đó, không trèo lên cửa sổ, không phá. Kéo cây đi đâu thì mèo dời theo đó; chưa trồng cây thì ngồi ở góc phải.
 
@@ -89,31 +148,23 @@ Dành cho Ubuntu 24.04 (GNOME 46). Tải file `.deb` về rồi:
 sudo apt install ./meo-nha_*.deb
 ```
 
-Sau đó mở ứng dụng **Mèo nhà** trong danh sách ứng dụng (hoặc gõ `meo-nha`). Lần cài đầu tiên GNOME cần đăng xuất rồi đăng nhập lại một lần, mèo sẽ tự ra. Cập nhật thì cài file mới đè lên, mở lại **Mèo nhà** là xong. Đang dùng bản cài bằng script thì **Mèo nhà** tự chuyển sang bản deb và giữ nguyên lựa chọn. Gỡ: chọn **Tắt mèo** trong menu rồi `sudo apt remove meo-nha`.
+Sau đó mở ứng dụng **Mèo nhà** trong danh sách ứng dụng (hoặc gõ `meo-nha`): mèo ra và bảng mèo mở lên. Lần cài đầu tiên GNOME cần đăng xuất rồi đăng nhập lại một lần, mèo sẽ tự ra. Cập nhật thì cài file mới đè lên, mở lại **Mèo nhà** là xong. Đang dùng bản cài bằng script thì **Mèo nhà** tự chuyển sang bản deb và giữ nguyên lựa chọn. Gỡ: chọn **Tắt mèo** trong menu rồi `sudo apt remove meo-nha`.
 
 Muốn chạy thẳng từ mã nguồn thì dùng `./ubuntu/cai-dat.sh`: vừa cài mới vừa cập nhật, không cần sudo, chạy xong nó báo có phải đăng xuất hay không. Gỡ bằng `./ubuntu/go-bo.sh`.
 
-Bấm biểu tượng mèo trên thanh trên cùng, bảng chọn có bốn trang: Mèo, Nhà cửa, Chơi, Cài đặt. Chọn **Tắt mèo** ở cuối menu thì mèo dừng hẳn, biểu tượng mờ đi; bấm vào đó chọn **Bật mèo** để gọi về.
+Chọn **Tắt mèo** ở cuối menu thì mèo dừng hẳn, biểu tượng mờ đi; bấm vào đó chọn **Bật mèo** để gọi về.
+
+Lệnh trong terminal: `meo-nha` gọi mèo và mở bảng, `meo-nha ra` chỉ gọi mèo, `meo-nha nhac "lời"` nhờ mèo nhắc, `meo-nha lam "tt 25"` bấm hộ một nút của bảng.
 
 ## Chạy trên Windows
 
 Chép `meo-nha.exe` vào đâu cũng được rồi mở lên, không phải cài gì. File chưa ký số nên lần đầu Windows có thể hiện "Windows protected your PC": bấm **More info**, rồi **Run anyway**.
 
-Mở exe là hiện **bảng cài đặt**, một cửa sổ riêng có năm trang: Mèo, Trang phục, Nhà cửa, Chơi, Cài đặt. Bấm **Đóng** thì bảng cất đi, mèo vẫn ở lại. Muốn mở lại thì bấm hình mèo ở khay đồng hồ (góc dưới bên phải), hoặc mở exe lần nữa. Bấm chuột phải vào mèo hay vào hình ở khay thì ra menu nhanh.
+Mở exe là hiện **bảng mèo**. Bấm **Đóng** thì bảng cất đi, mèo vẫn ở lại. Muốn mở lại thì bấm hình mèo ở khay đồng hồ (góc dưới bên phải), hoặc mở exe lần nữa. Bấm chuột phải vào mèo hay vào hình ở khay thì ra menu nhanh.
 
 Bật **Tự chạy khi mở máy** thì lần sau mèo tự ra, bảng không hiện. Gỡ: bỏ dấu **Tự chạy khi mở máy**, bấm **Thoát hẳn** rồi xoá file exe. Tiệm may chưa có trên Windows.
 
-### Chuyện vui (chỉ có ở bản Windows)
-
-Vài phút một lần mèo tự bày ra một trò. Muốn xem ngay thì bấm trong trang **Chơi**; **Tự có chuyện vui** chỉnh thưa, dày hay tắt hẳn.
-
-- Đồ chơi: cuộn len, thùng các-tông biết chạy, mưa cá, chấm laser theo chuột, chùm bóng bay (bấm cho nổ), robot hút bụi, câu cá, chụp ảnh lấy liền.
-- Chuyện lạ: đĩa bay bắt mèo, cổng thần kỳ, siêu mèo, cá mập, quả dưa chuột.
-- Nhẹ nhàng: đám mây khó tính, bướm (tối thì đom đóm), nhảy theo nhạc đang mở trên máy, nằm mơ, nhảy dù lúc mới mở, pháo hoa.
-- Từ hai con: đua mèo, tháp mèo.
-- Mũ theo mùa lễ, pháo hoa giao thừa, nhắc nghỉ mắt sau 50 phút, nhắc ngủ khi khuya, báo pin yếu. Mèo nhắc bằng cách giơ bảng có hình, không có chữ. Tắt được trong menu.
-
-Nhấc mèo lên hay mở phim toàn màn hình thì trò dừng ngay. Để nhảy theo nhạc, mèo chỉ đọc mức to nhỏ của loa, không thu tiếng.
+Đèn vàng cần Windows 8 trở lên. Đang dùng Ánh sáng đêm của Windows thì chỉ nên để một trong hai; đang bật bộ lọc màu của Windows thì mèo không đụng vào màu màn hình.
 
 ## Trong này có gì
 
@@ -133,6 +184,11 @@ Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME
 - `choi.js`: tính của từng màu (`TINH`), các trò chơi chung (`TRO`), trò phá (`PHA`) và gõ phím. Mỗi trò là một hàm `function*` kể từng bước. Dùng chung với bản Windows.
 - `hinh2d.js`: đổi trạng thái của bộ não thành dáng vẽ, gồm góc quay người, bụng rung theo lò xo và khung vẽ vừa khít.
 - `meo2d.js`: tự sinh từ `hai-meo/meo2d.js`, đừng sửa ở đây.
+- `danh-muc.js`: danh mục mọi trò: mã, nhóm, tên, mô tả, cần mấy con, cần đồ gì. Menu, bảng mèo và nếp sống đều đọc từ đây; bài thử soát từng trò trong danh mục có diễn được thật không.
+- `dieu-khien.js`: các lựa chọn và bộ lệnh chung (`so 2`, `mac thayboi`, `thu caroi`, `tt 25`...). Menu, bảng mèo và dòng lệnh đều gọi vào đây.
+- `gio-giac.js`: đo thời gian ngồi máy, nhắc nghỉ, nhắc việc, phiên tập trung, đèn vàng. Không dính tới GNOME hay Windows.
+- `su-kien.js`, `do-vat.js`: kịch bản các chuyện vui và hình vẽ đồ vật. `may.js`: phần `su-kien.js` cần nhờ GNOME (vẽ, chuột, giờ, pin).
+- `bang-meo.js`: cửa sổ bảng mèo (GTK 4, libadwaita), chạy ở tiến trình riêng, nói chuyện với `chinh.js` qua D-Bus `io.github.petinmonitor.Nha`. `ve-nho.js`: các hình nhỏ trong bảng, hai bản dùng chung.
 - `chinh.js`: lớp `Nha` giữ phần dùng chung (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu), lớp `Con` là từng con mèo.
 - `cay.js`, `tet.js`: ba cây Tết, nồi bánh, cây nêu, câu đối (hình vẽ và cách động đậy), không dính tới GNOME. Mỗi món là một lớp con của `Do`: hình vẽ một lần, sau đó chỉ xoay và dời.
 - `vui.js`: trò theo trang phục mới, trò với đồ Tết (`TRO`), chuyện hai con gặp nhau (`GAP_`), chuyện theo giờ và theo ngày (`xet`).
@@ -142,7 +198,7 @@ Mã nằm ở `ubuntu/meo-nha@pet.local/`. Trên Wayland chỉ tiện ích GNOME
 - `tiem-may.js`: cửa sổ Tiệm may (GTK 4, libadwaita, có sẵn cùng GNOME), chạy ở tiến trình riêng. Nói chuyện với `chinh.js` qua file: tủ đồ ở `~/.local/share/meo-nha/do/`, bộ đang may dở ở `$XDG_RUNTIME_DIR/meo-nha/thu.json`.
 - `tumay.js`: `kiem` lọc file `.meodo` (màu, số, tên, hình PNG), `lamDo` biến nó thành một bộ trang phục. Cả hai bên cùng dùng.
 - `loa.js`, `tieng/`: tiếng động. File WAV do `ubuntu/tao-tieng.py` tạo ra bằng công thức (cần numpy), không lấy của ai. Bản nhỏ tiếng ghi vào `~/.cache/meo-nha/`.
-- `kieu.css`: màu sắc, khoảng cách của bảng chọn.
+- `kieu.css`: màu sắc, khoảng cách của menu.
 - `mat-phang.js`: tìm cạnh ngang trong ảnh màn hình để mèo đứng. Chạy ở tiến trình riêng, ảnh chỉ nằm trong bộ nhớ, không ghi ra đĩa, không gửi đi đâu.
 - `extension.js`: vỏ mỏng, nạp mã từ `ma/<số bản>/`. GNOME giữ mã theo đường dẫn file nên mỗi lần cài là một thư mục mới. Sửa chính file này thì phải đăng xuất.
 - `hinh.js`: file trống, `extension.js` còn nạp tên này.
@@ -160,16 +216,15 @@ Vài con số để chỉnh:
 
 ## Bản Windows
 
-Mã nằm ở `windows/`. Bộ não và hình vẽ lấy thẳng từ `meo.js`, `choi.js`, `hinh2d.js`, `long.js`, `cay.js`, `tet.js`, `vui.js`, `nhacua.js` của bản Ubuntu và `hai-meo/meo2d.js`, nhúng vào exe và chạy bằng QuickJS. Sửa mèo ở đó thì cả hai bản cùng đổi, bản Windows chỉ cần dựng lại.
+Mã nằm ở `windows/`. Bộ não và hình vẽ lấy thẳng từ các file `.js` dùng chung của bản Ubuntu (danh sách ở `CHUNG` trong `src/nao.rs`) và `hai-meo/meo2d.js`, nhúng vào exe và chạy bằng QuickJS. Sửa mèo ở đó thì cả hai bản cùng đổi, bản Windows chỉ cần dựng lại.
 
 - `src/nha.js`: cùng việc với `chinh.js` của Ubuntu (cửa sổ, biểu tượng, chuột, nhịp vẽ, menu). `src/bay-do.js`: cây và đồ bày trên sàn. `src/loa.js`: lúc nào thì kêu.
-- `src/bang.js`: trang nào của bảng cài đặt có ô gì, ở đâu, kèm cách vẽ các hình nhỏ. `src/bang.rs` dựng nó thành cửa sổ Windows với nút và ô chọn có sẵn của Windows. Thêm một mục thì chỉ cần sửa `bang.js` và hàm `chon` trong `nha.js`.
-- `src/su-kien.js`: kịch bản các chuyện vui, mỗi chuyện là một hàm `function*` kể từng bước; thêm chuyện mới thì thêm hàm và một dòng trong `SU`. `src/do-vat.js`: hình vẽ đồ vật, mũ áo.
+- `src/bang.js`: trang nào của bảng mèo có ô gì, ở đâu. `src/bang.rs` dựng nó thành cửa sổ Windows với nút và ô chọn có sẵn của Windows. Thêm một mục thì sửa `bang.js`, lệnh mới thì thêm vào `dieu-khien.js`.
 - `src/may.rs`: phần gọi Windows. Mỗi con mèo là một cửa sổ trong suốt; `xep` đặt nó vào đúng chỗ giữa các cửa sổ.
 - `src/viec.rs`, `src/mat.rs`: chụp màn hình tìm mặt phẳng và hỏi Explorer vị trí biểu tượng, chạy ở luồng riêng. Ảnh chỉ nằm trong bộ nhớ.
 - `src/ghep.rs`: ghép các lớp hình của một món đồ bày, mỗi lớp vẽ một lần rồi chỉ xoay và dời. `src/am.rs`: phát tiếng, tự im khi có ứng dụng dùng micro hay đang xem toàn màn hình.
 - `src/ve.rs`: bút vẽ cùng tên hàm với Cairo. `src/da.rs`: mấy hàm nặng của `meo2d.js` viết lại bằng Rust, bảng thay nằm ở `THAY` trong `src/nao.rs`.
-- Mở exe kèm `/an` thì không hiện bảng cài đặt; tự chạy lúc mở máy dùng cách này.
+- Mở exe kèm `/an` thì không hiện bảng mèo; tự chạy lúc mở máy dùng cách này. `meo-nha.exe nhac "lời"` và `meo-nha.exe lam "lệnh"` gửi việc cho con mèo đang chạy.
 - Lựa chọn nằm trong `%APPDATA%\meo-nha.json`, lỗi nếu có thì ghi vào `%APPDATA%\meo-nha-loi.txt`.
 
 Dựng exe trên Ubuntu (cần rustup, nó tự tải đúng phiên bản Rust đã ghim):
@@ -177,11 +232,12 @@ Dựng exe trên Ubuntu (cần rustup, nó tự tải đúng phiên bản Rust �
 ```
 sudo apt install gcc-mingw-w64-x86-64
 cd windows
+node tests/chay.mjs      # thử bộ não mèo với một cái máy giả, khoảng nửa phút
 cargo test --release
 cargo build --release --target x86_64-pc-windows-gnu
 ```
 
-File ra ở `windows/target/x86_64-pc-windows-gnu/release/meo-nha.exe`. Mỗi lần đẩy mã lên, GitHub Actions cũng dựng exe rồi nuôi thử trên máy Windows thật bằng các bài trong `windows/thu` (cửa sổ, menu, bảng cài đặt, ba con, phóng màn hình 125% và 150%, quậy liên tục); tải exe và ảnh chụp ở trang của lần chạy đó.
+File ra ở `windows/target/x86_64-pc-windows-gnu/release/meo-nha.exe`. Mỗi lần đẩy mã lên, GitHub Actions cũng dựng exe rồi nuôi thử trên máy Windows thật bằng các bài trong `windows/thu` (cửa sổ, menu, bảng mèo, đèn vàng, ba con, phóng màn hình 125% và 150%, quậy liên tục); tải exe và ảnh chụp ở trang của lần chạy đó.
 
 ## Hình vẽ (`hai-meo/`)
 

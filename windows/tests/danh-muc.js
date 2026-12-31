@@ -1,0 +1,23 @@
+// Bài thử danh mục trò (danh-muc.js) và bộ lệnh chung (dieu-khien.js): chạy trong nhà mèo với cái máy giả của nao.rs.
+// Chia phần cho chạy song song, PHAN: con3 con2 con1 (gọi từng trò khi nuôi mấy con) · cat (cắt ngang lúc đang mượn đồ) · nut (mã, công tắc, file lựa chọn cũ)
+(()=>{const{TRO,NHOM,tro,thieu,docChon}=nha.danhMuc,o=nha._opt,loi=s=>{throw Error(s)},chay=(n,f)=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f();if(f?.())return true}return false},ra=[];
+  const P=globalThis.PHAN||'nut';
+  // 1. danh mục và code phải khớp nhau hai chiều
+  const code=new Set([...nha.bay.maCo,...nha.sk.maCo]),ten=new Set;for(const q of TRO){if(ten.has(q.ma))loi('trùng mã '+q.ma);ten.add(q.ma);if(!NHOM.some(n=>n[0]==q.n))loi('nhóm lạ '+q.ma);if(!q.t||!/[.]$/.test(q.mt))loi('thiếu lời tả '+q.ma);if(!q.tu&&!code.has(q.ma))loi('danh mục có mà code không có '+q.ma);if(q.tay&&q.tu)loi('không ai làm được '+q.ma)}
+  for(const m of code)if(!ten.has(m)&&!['nhacviec','taptrung'].includes(m))loi('quên ghi vào danh mục: '+m);
+  // 2. gọi trò nào cũng diễn được, đồ mượn thì trả, xong thì sạch
+  const doCu=()=>JSON.stringify([nha.meo.map(q=>q.pet.cat.do),nha._do.map(q=>q.L.loai||q.L.ten).sort()]);chay(400);
+  for(const so of P.startsWith('con')?[+P[3]]:[]){nha.chon('so '+so);nha.chon('nhip tat');chay(300);const dau=doCu();for(const q of TRO){if(q.tu)continue;const con=thieu(q,o)?.k=='con',L0=nha.so_.L.length;may._c=[700,500,0];nha.chon('thu '+q.ma);if(con){if(nha.bay.L.length||nha.sk.dien||nha._muon)loi('thiếu mèo mà vẫn diễn '+q.ma);continue}
+      if(q.ma=='cancau'){if(!nha._can)loi('chưa cầm cần');chay(200);nha.chon('can');if(nha._can)loi('chưa cất cần');nha.bay.dung();continue}
+      const bat=()=>nha.bay.L.some(d=>d.ma==q.ma)||nha.sk.dien?.su.ma==q.ma;let co=bat();const ngan=['chayloan','leocua','nung'].includes(q.ma);if(!co&&!ngan&&!chay(600,bat))loi(`không bắt đầu ${q.ma}, ${so} con: ${nha.meo.map(m=>m.pet.cat.s+' '+m.pet.cat.on?.kind)} ${JSON.stringify(nha._muon)}`);
+      if(q.do&&!q.do.every(L=>nha.meo.some(m=>L.includes(m.pet.cat.do))))loi('chưa mượn đồ '+q.ma);let n=0;while(n++<9500&&(nha.bay.L.length||nha.bay.doi||nha.sk.dien||nha._muon)){may._c=[700+300*Math.sin(n/90),500,0];chay(1)}
+      if(n>9400)loi('không dứt '+q.ma);if(nha._muon)loi('chưa trả đồ '+q.ma);chay(30);if(doCu()!=dau)loi(`xong ${q.ma} mà đồ khác trước: ${dau} ${doCu()}`);if(may._vat.size)loi('sót đồ '+q.ma);if(!ngan&&!nha.so_.L.some(d=>d.ma==q.ma&&d.goi))loi('không ghi sổ '+q.ma);ra.push(`${q.ma} ${(n/60).toFixed(0)}s`);chay(200)}}
+  // đang mượn đồ mà bị cắt ngang, tắt mèo, đổi đồ: vẫn trả đủ
+  if(P=='cat'){nha.chon('so 3');nha.chon('nhip tat');chay(300);const goc=doCu();for(const cat of ['ngu','so 1','bay bat','mac non','tat','thu len','phim']){nha.chon('thu votbanh');chay(200);nha.chon('thu cuoi');chay(200);if(cat=='phim'){may._phu=1;nha._winAt=0;chay(200);may._phu=0;nha._winAt=0}else nha.chon(cat);if(cat=='bay bat')nha.chon(cat);if(cat=='so 1')nha.chon('so 3');if(cat=='tat')nha.chon('tat');nha.chon('mac');chay(4500);if(nha._muon||doCu()!=goc)loi(`cắt ngang bằng ${cat} mà chưa trả đồ: ${goc} ${doCu()}`)}}
+  // 3. công tắc: đụng vào là sang nếp "Theo ý bạn", bắt đầu từ những gì đang thấy
+  nha.chon('nep ngoan');nha.chon('bt trom');if(o.nep!='tuy'||o.khoa.includes('trom')||!o.khoa.includes('gat')||o.nhip!='it')loi('từ Ngoan sang Theo ý bạn sai '+JSON.stringify(o));nha.chon('nep minh');nha.chon('bt len');if(o.khoa.join()!='len'||o.nhip!='vua')loi('từ Chính mình sang sai '+o.khoa);nha.chon('btnhom la');nha.chon('btnhom la');nha.chon('bt len');if(o.khoa.length)loi('bật lại chưa đủ '+o.khoa);
+  nha.chon('bt nung');nha.chon('bt linhtinh');if(o.khoa.length)loi('trò chỉ khi gọi thì không có công tắc');const lai=docChon(JSON.parse(may.luuLai));if(lai.nep!='tuy')loi('chưa lưu nếp');
+  // 4. file lựa chọn của bản trước
+  const cu=L=>{const k=docChon({so:2,...L});return[k.nep,k.nhip,k.khoa.join('+')].join()};for(const[a,b]of[[{pha:true,chuyen:'vua',nhac:true},'minh,vua,'],[{pha:false,chuyen:'vua',nhac:true},'tuy,vua,trom+chan+gat'],[{pha:true,chuyen:'tat',nhac:false},'tuy,tat,sang+nghi+khuya+pin+cuoituan'],[{nep:'ngoan',khoa:['x','len'],nhip:7},'ngoan,vua,len'],[null,'minh,vua,']])if(cu(a)!=b)loi(`đọc bản cũ ${JSON.stringify(a)}: ${cu(a)}`);
+  for(const x of [null,7,'a',[],{so:9,mau:3,do:{},bay:'x',viec:5,dh:3,khoa:{}},{viec:[{t:1},{t:'a',g:'25:00'},{g:'7h5'}],dh:{cu:[1,['x',2]],den:'x'}}]){const k=docChon(x);if(k.so!=1||k.mau.length!=3||!Array.isArray(k.viec)||k.viec.length>1)loi('file hỏng mà đọc sai '+JSON.stringify(x))}
+  return P+' '+ra.join(', ')})()

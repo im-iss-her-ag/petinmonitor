@@ -15,16 +15,19 @@ mod chay {
     use meo_nha::{nao::Nao, ve::ve_js};
     use rquickjs::{Array, CatchResultExt, Function, Object, function::This};
     use std::{cell::Cell, time::{Duration, Instant}};
-    use windows::{Win32::{Foundation::*, Graphics::Dwm::DwmFlush, System::{Com::*, Threading::CreateMutexW}, UI::WindowsAndMessaging::*}, core::*};
+    use windows::{Win32::{Foundation::*, Graphics::Dwm::DwmFlush, System::{Com::*, DataExchange::COPYDATASTRUCT, Threading::CreateMutexW}, UI::WindowsAndMessaging::*}, core::*};
 
     thread_local! { static NAO: std::cell::OnceCell<Nao> = const { std::cell::OnceCell::new() }; static LUC: Cell<Option<Instant>> = const { Cell::new(None) }; static BAN: Cell<bool> = const { Cell::new(false) }; static XEM: Cell<Option<Instant>> = const { Cell::new(None) }; }
 
     pub fn chay() -> std::result::Result<(), String> { unsafe {
+        // meo-nha.exe nhac "Build xong": nhờ con mèo đang chạy giơ bảng. meo-nha.exe lam "thu caroi": bấm hộ một nút của bảng mèo, tên nút là `ma` trong src/bang.js và dieu-khien.js. Mèo chưa chạy thì thôi, thoát ngay để khỏi treo lệnh của người ta
+        let ts: Vec<String> = std::env::args().skip(1).collect(); if let Some(tin) = ts.first().and_then(|a| match a.as_str() { "nhac" => Some(may::TIN_NHAC), "lam" => Some(may::TIN_LAM), _ => None }) { if let Ok(h) = FindWindowW(may::LOP_CHINH, None) {
+            let s: Vec<u16> = ts[1..].join(" ").encode_utf16().take(200).collect(); let c = COPYDATASTRUCT { dwData: tin, cbData: s.len() as u32 * 2, lpData: s.as_ptr() as _ }; let _ = SendMessageTimeoutW(h, WM_COPYDATA, WPARAM(0), LPARAM(&c as *const _ as isize), SMTO_ABORTIFHUNG, 3000, None); } return Ok(()) }
         let _khoa = CreateMutexW(None, false, w!("Local\\MeoNhaPetInMonitor"));
         if GetLastError() == ERROR_ALREADY_EXISTS { if let Ok(h) = FindWindowW(may::LOP_CHINH, None) { let _ = AllowSetForegroundWindow(ASFW_ANY); let _ = PostMessageW(Some(h), may::TIN_GOI, WPARAM(0), LPARAM(0)); } return Ok(()) } // đang chạy rồi: gọi mèo ra
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let m = may::dung().map_err(|e| e.to_string())?; let nao = Nao::moi()?; nao.dung(may::gan)?; NAO.with(|n| { let _ = n.set(nao); });
-        // người dùng tự mở thì hiện bảng cài đặt, máy tự chạy lúc khởi động (/an) thì không
+        // người dùng tự mở thì hiện bảng mèo, máy tự chạy lúc khởi động (/an) thì không
         if !std::env::args().any(|a| a == "/an") && NAO.with(|n| n.get().is_some_and(|n| n.ctx.with(|c| c.eval::<bool, _>("nha._opt.hoi||nha._opt.tat").unwrap_or(true)))) { m.su.borrow_mut().push_back(Su::Bang) }
         let mut tin = MSG::default();
         while !m.thoat.get() {
@@ -62,9 +65,9 @@ mod chay {
                     if let Some(muc) = muc { BAN.set(false); let ma = m.menu(muc); BAN.set(true); if let Some(ma) = ma { goi("chon", (ma,)) } } } } }
         BAN.set(false)
     }
-    /// hỏi lại nội dung bảng cài đặt rồi cập nhật cửa sổ
+    /// hỏi lại nội dung bảng mèo rồi cập nhật cửa sổ
     fn xem_bang() { if !bang::dang_mo() { return } XEM.set(Some(Instant::now()));
-        let t = NAO.with(|n| n.get()?.ctx.with(|c| { let f = || { let nha: Object = c.globals().get("nha")?; bang::doc(nha.get::<_, Function>("bang")?.call::<_, Object>((This(nha.clone()),))?) }; f().catch(&c).map_err(|e| ghi_loi(&format!("bảng cài đặt: {e}"))).ok() })); if let Some(t) = t { bang::dat(t) } }
+        let t = NAO.with(|n| n.get()?.ctx.with(|c| { let f = || { let nha: Object = c.globals().get("nha")?; bang::doc(nha.get::<_, Function>("bang")?.call::<_, Object>((This(nha.clone()),))?) }; f().catch(&c).map_err(|e| ghi_loi(&format!("bảng mèo: {e}"))).ok() })); if let Some(t) = t { bang::dat(t) } }
     /// mỗi giây xem lại một lần; hình nhỏ thì vẽ dần, mỗi lượt vài hình cho mèo khỏi khựng. Trả về true nếu còn hình chưa vẽ
     fn cham_bang() -> bool { if !bang::dang_mo() { return false } if XEM.get().is_none_or(|t| t.elapsed() > Duration::from_secs(1)) { xem_bang() }
         let dau = Instant::now(); while let Some((k, w, h)) = bang::thieu() { if dau.elapsed() > Duration::from_millis(9) { return true }

@@ -2,24 +2,15 @@
 .meo-menu { min-width: 372px; }
 .meo-nhom { spacing: 8px; }
 .meo-hang { spacing: 6px; }
-.meo-luoi { spacing: 6px; }
 
-.meo-o { padding: 6px 2px 5px; border-radius: 14px; border: 2px solid transparent; background-color: rgba(128, 128, 128, 0.12); min-width: 82px; min-height: 114px; }
+.meo-o { padding: 6px 2px 5px; border-radius: 14px; background-color: rgba(128, 128, 128, 0.12); min-width: 82px; }
 .meo-o:hover, .meo-o:focus { background-color: rgba(128, 128, 128, 0.24); }
-.meo-o:checked { border-color: #f0b429; background-color: rgba(240, 180, 41, 0.16); }
 .meo-ten { font-weight: bold; }
 .meo-tinh { font-size: 0.88em; }
-.meo-cong { font-size: 1.9em; }
-
-.meo-mau { padding: 4px; border-radius: 12px; border: 2px solid transparent; }
-.meo-mau:hover, .meo-mau:focus { background-color: rgba(128, 128, 128, 0.2); }
-.meo-mau:checked { border-color: #f0b429; background-color: rgba(240, 180, 41, 0.16); }
-
-.meo-ao { padding: 2px 0; }
+.meo-dem { padding-left: 5px; }
 
 .meo-doan { spacing: 2px; padding: 3px; border-radius: 11px; background-color: rgba(128, 128, 128, 0.16); }
 .meo-doan-nut { padding: 4px 9px; border-radius: 8px; }
-.meo-tab { padding: 7px 6px; }
 .meo-doan-nut:hover, .meo-doan-nut:focus { background-color: rgba(128, 128, 128, 0.2); }
 .meo-doan-nut:checked { background-color: #f0b429; color: #2a2c31; font-weight: bold; }
 

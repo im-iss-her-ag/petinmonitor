@@ -1,4 +1,4 @@
-//! Bảng cài đặt: một cửa sổ Windows bình thường, dùng nút, ô chọn, danh sách có sẵn của Windows. Trang nào có ô gì là do src/bang.js quyết định; ở đây chỉ dựng ô, cập nhật và báo lại ô nào vừa được bấm.
+//! Bảng mèo: một cửa sổ Windows bình thường, dùng nút, ô chọn, danh sách có sẵn của Windows. Trang nào có ô gì là do src/bang.js quyết định; ở đây chỉ dựng ô, cập nhật và báo lại ô nào vừa được bấm.
 //! Giống may.rs: thủ tục cửa sổ không gọi JavaScript, chỉ xếp việc vào hàng.
 use crate::may::{Su, may, to_bitmap};
 use rquickjs::{Array, Object, Result as Kq};
@@ -10,11 +10,11 @@ pub const LOP_BANG: PCWSTR = w!("MeoNhaBang");
 const DAU: i32 = 36; // chỗ dành cho hàng thẻ trang ở trên cùng
 const MA0: i32 = 1000; // mã cửa sổ con của ô đầu tiên
 const MA_THE: i32 = 900;
-const THE: i32 = 92; // bề ngang một thẻ; các thẻ rộng bằng nhau
+const THE: i32 = 105; // bề ngang một thẻ; các thẻ rộng bằng nhau
 
 /// một ô trong bảng, xem chú thích đầu src/bang.js
 #[derive(Clone, Default, PartialEq)]
-pub struct O { l: String, ma: String, t: String, khoa: String, v: String, goi: String, mau: String, ds: Vec<String>, x: i32, y: i32, w: i32, h: i32, so: i32, dai: i32, lan: i32, chon: bool, tat: bool, dau: bool, giua: bool, dam: bool, nhat: bool, chinh: bool }
+pub struct O { l: String, ma: String, t: String, khoa: String, v: String, goi: String, mau: String, phu: String, ds: Vec<String>, x: i32, y: i32, w: i32, h: i32, so: i32, dai: i32, lan: i32, chon: bool, tat: bool, dau: bool, giua: bool, dam: bool, nhat: bool, chinh: bool }
 impl O {
     /// cùng dáng thì giữ nguyên ô, chỉ thay nội dung; khác dáng thì phải dựng lại
     fn cung_dang(&self, b: &O) -> bool { (&self.l, self.x, self.y, self.w, self.h, self.dau, self.giua, self.dam, self.chinh, self.dai) == (&b.l, b.x, b.y, b.w, b.h, b.dau, b.giua, b.dam, b.chinh, b.dai) }
@@ -26,13 +26,13 @@ pub fn doc(b: Object) -> Kq<To> {
     for q in b.get::<_, Array>("trang")?.iter::<Vec<String>>() { let q = q?; t.trang.push((q[0].clone(), q[1].clone())) }
     for q in b.get::<_, Array>("o")?.iter::<Object>() { let q = q?;
         let chu = |k| q.get::<_, Option<String>>(k).map(|v| v.unwrap_or_default()); let co = |k| q.get::<_, Option<bool>>(k).map(|v| v.unwrap_or(false)); let so = |k| q.get::<_, Option<f64>>(k).map(|v| v.unwrap_or(0.).round() as i32);
-        t.o.push(O { l: chu("l")?, ma: chu("ma")?, t: chu("t")?, khoa: chu("khoa")?, v: chu("v")?, goi: chu("goi")?, mau: chu("mau")?, ds: q.get::<_, Option<Vec<String>>>("ds")?.unwrap_or_default(), x: so("x")?, y: so("y")?, w: so("w")?, h: so("h")?, so: so("so")?, dai: so("dai")?, lan: so("lan")?, chon: co("chon")?, tat: co("tat")? || co("mo")?, dau: co("dau")?, giua: co("giua")?, dam: co("dam")?, nhat: co("nhat")?, chinh: co("chinh")? }) }
+        t.o.push(O { l: chu("l")?, ma: chu("ma")?, t: chu("t")?, khoa: chu("khoa")?, v: chu("v")?, goi: chu("goi")?, mau: chu("mau")?, phu: chu("phu")?, ds: q.get::<_, Option<Vec<String>>>("ds")?.unwrap_or_default(), x: so("x")?, y: so("y")?, w: so("w")?, h: so("h")?, so: so("so")?, dai: so("dai")?, lan: so("lan")?, chon: co("chon")?, tat: co("tat")? || co("mo")?, dau: co("dau")?, giua: co("giua")?, dam: co("dam")?, nhat: co("nhat")?, chinh: co("chinh")? }) }
     Ok(t)
 }
 
 struct Chu { vua: HFONT, dam: HFONT, nho: HFONT, nho_dam: HFONT }
 pub struct Bang {
-    h: HWND, k: Cell<f64>, to: RefCell<To>, con: RefCell<Vec<HWND>>, the: Cell<HWND>, chu: RefCell<Option<Chu>>, trang: HBRUSH, xam: HBRUSH, im: Cell<bool>, cam: Cell<HWND>,
+    h: HWND, k: Cell<f64>, to: RefCell<To>, con: RefCell<Vec<HWND>>, the: Cell<HWND>, chu: RefCell<Option<Chu>>, trang: HBRUSH, xam: HBRUSH, im: Cell<bool>, cam: Cell<HWND>, lan: Cell<i32>,
     hinh: RefCell<HashMap<String, Pixmap>>, cu: RefCell<HashMap<usize, String>>,
 }
 thread_local! { static BANG: RefCell<Option<Rc<Bang>>> = const { RefCell::new(None) }; static NOI: Cell<[COLORREF; 16]> = const { Cell::new([COLORREF(0xffffff); 16]) }; }
@@ -49,7 +49,7 @@ const KIEU: WINDOW_STYLE = WINDOW_STYLE(WS_OVERLAPPED.0 | WS_CAPTION.0 | WS_SYSM
 
 /// hiện bảng lên trước mặt, chưa có thì dựng
 pub fn mo() { unsafe {
-    if bang().is_none() && let Err(e) = tao() { crate::may::ghi_loi(&format!("không mở được bảng cài đặt: {e}")); return }
+    if bang().is_none() && let Err(e) = tao() { crate::may::ghi_loi(&format!("không mở được bảng mèo: {e}")); return }
     if let Some(b) = bang() { let _ = ShowWindow(b.h, if IsIconic(b.h).as_bool() { SW_RESTORE } else { SW_SHOW }); let _ = SetForegroundWindow(b.h); }
 } }
 pub fn dong() { if let Some(b) = bang() { unsafe { let _ = ShowWindow(b.h, SW_HIDE); } b.hinh.borrow_mut().clear(); b.cu.borrow_mut().clear() } }
@@ -60,7 +60,7 @@ fn tao() -> Result<()> { unsafe {
     let _ = InitCommonControlsEx(&INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_TAB_CLASSES | ICC_STANDARD_CLASSES });
     let c = WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(tt_bang), hInstance: h, lpszClassName: LOP_BANG, hCursor: LoadCursorW(None, IDC_ARROW)?, hIcon: bieu(SM_CXICON, SM_CYICON), hIconSm: bieu(SM_CXSMICON, SM_CYSMICON), ..Default::default() }; RegisterClassExW(&c);
     let q = CreateWindowExW(WS_EX_CONTROLPARENT, LOP_BANG, w!("Mèo nhà"), KIEU, CW_USEDEFAULT, CW_USEDEFAULT, 400, 300, None, None, Some(h), None)?;
-    let b = Rc::new(Bang { h: q, k: Cell::new(0.), to: Default::default(), con: Default::default(), the: Default::default(), chu: Default::default(), trang: CreateSolidBrush(COLORREF(0xffffff)), xam: CreateSolidBrush(COLORREF(0xf0f0f0)), im: Cell::new(false), cam: Default::default(), hinh: Default::default(), cu: Default::default() });
+    let b = Rc::new(Bang { h: q, k: Cell::new(0.), to: Default::default(), con: Default::default(), the: Default::default(), chu: Default::default(), trang: CreateSolidBrush(COLORREF(0xffffff)), xam: CreateSolidBrush(COLORREF(0xf0f0f0)), im: Cell::new(false), cam: Default::default(), lan: Default::default(), hinh: Default::default(), cu: Default::default() });
     BANG.with(|x| *x.borrow_mut() = Some(b)); Ok(())
 } }
 
@@ -89,7 +89,7 @@ impl Bang {
             "mau" => { kieu |= WS_TABSTOP | so(BS_PUSHBUTTON); w!("BUTTON") }
             "tron" => { kieu |= WS_TABSTOP | so(BS_AUTORADIOBUTTON); w!("BUTTON") }
             "bat" => { kieu |= WS_TABSTOP | WS_GROUP | so(BS_AUTOCHECKBOX); w!("BUTTON") }
-            "hinh" => { kieu |= WS_TABSTOP | WS_GROUP | so(BS_CHECKBOX | BS_PUSHLIKE); w!("BUTTON") }
+            "hinh" | "muc" => { kieu |= WS_TABSTOP | WS_GROUP | so(BS_CHECKBOX | BS_PUSHLIKE); w!("BUTTON") }
             "hop" => { kieu |= WS_TABSTOP | WS_GROUP | WS_VSCROLL | so(CBS_DROPDOWNLIST); h = 300; w!("COMBOBOX") }
             "go" => { kieu |= WS_TABSTOP | WS_GROUP | so(ES_AUTOHSCROLL); ex = WS_EX_CLIENTEDGE; w!("EDIT") }
             _ => return HWND::default(), // khung có tên thì vẽ thẳng lên nền
@@ -105,13 +105,13 @@ impl Bang {
         if khac(|a, b| a.tat != b.tat) { let _ = EnableWindow(q, !o.tat); }
         if cu.is_some_and(|c| c.t != o.t) { dat_chu(q, &o.t) }
         match o.l.as_str() {
-            "tron" | "bat" | "hinh" if gui(q, BM_GETCHECK, 0, 0) != o.chon as isize => { gui(q, BM_SETCHECK, o.chon as usize, 0); }
+            "tron" | "bat" | "hinh" | "muc" if gui(q, BM_GETCHECK, 0, 0) != o.chon as isize => { gui(q, BM_SETCHECK, o.chon as usize, 0); }
             "hop" => { if cu.is_some_and(|c| c.ds != o.ds) { gui(q, CB_RESETCONTENT, 0, 0); for s in &o.ds { let s = rong(s); gui(q, CB_ADDSTRING, 0, s.as_ptr() as isize); } } if gui(q, CB_GETCURSEL, 0, 0) != o.so as isize { gui(q, CB_SETCURSEL, o.so as usize, 0); } }
             // đang gõ dở thì không sửa chữ dưới tay người ta, trừ khi đã chuyển sang con khác
             "go" => { if khac(|a, b| a.goi != b.goi) { let s = rong(&o.goi); gui(q, EM_SETCUEBANNER, 1, s.as_ptr() as isize); } if (GetFocus() != q || khac(|a, b| a.lan != b.lan)) && lay_chu(q) != o.v { dat_chu(q, &o.v) } }
             _ => {}
         }
-        if matches!(o.l.as_str(), "hinh" | "mau" | "anh") && cu.is_none_or(|c| c != o) { let _ = InvalidateRect(Some(q), None, false); }
+        if matches!(o.l.as_str(), "hinh" | "muc" | "mau" | "anh") && cu.is_none_or(|c| c != o) { let _ = InvalidateRect(Some(q), None, false); }
     } }
 
     /// màu, hình của ô tự vẽ: nền trắng, viền xám; đang chọn thì viền xanh như Windows
@@ -120,7 +120,7 @@ impl Bang {
         let bgr = |c: u32| Color::from_rgba8(c as u8, (c >> 8) as u8, (c >> 16) as u8, 255); let son = |c: u32| { let mut s = Paint::default(); s.set_color(bgr(c)); s };
         let tron = |x: f32, y: f32, w: f32, h: f32, g: f32| { let mut b = PathBuilder::new(); let (r, d) = (x + w, y + h); b.move_to(x + g, y); b.line_to(r - g, y); b.quad_to(r, y, r, y + g); b.line_to(r, d - g); b.quad_to(r, d, r - g, d); b.line_to(x + g, d); b.quad_to(x, d, x, d - g); b.line_to(x, y + g); b.quad_to(x, y, x + g, y); b.close(); b.finish() };
         let (re, an) = (tt.contains(CDIS_HOT) && !o.tat, tt.contains(CDIS_SELECTED)); let day = if o.chon { 2. } else { 1. } * k.max(1.);
-        if vien && let Some(d) = tron(day / 2., day / 2., w as f32 - day, h as f32 - day, 4. * k) {
+        if vien && (o.l != "muc" || o.chon || re || an) && let Some(d) = tron(day / 2., day / 2., w as f32 - day, h as f32 - day, 4. * k) {
             p.fill_path(&d, &son(if an { 0xcce4f7 } else if o.chon { 0xe5f1fb } else if re { 0xf2f8fd } else { 0xffffff }), FillRule::Winding, Transform::identity(), None);
             p.stroke_path(&d, &son(if o.chon || an { 0x0078d4 } else if re { 0x66aee4 } else { 0xd4d4d4 }), &Stroke { width: day, ..Default::default() }, Transform::identity(), None); }
         let (cx, cy, cw, ch) = self.o_hinh(o, w, h);
@@ -131,6 +131,7 @@ impl Bang {
         let viet = |f: HFONT, c: u32, s: &str, mut r: RECT, kieu: DRAW_TEXT_FORMAT| { let cu = SelectObject(m, f.into()); SetTextColor(m, COLORREF(c)); let mut s: Vec<u16> = s.encode_utf16().collect(); DrawTextW(m, &mut s, &mut r, kieu | DT_NOPREFIX | DT_END_ELLIPSIS | DT_SINGLELINE | DT_VCENTER); SelectObject(m, cu); };
         let den = if o.tat { 0x9a9a9a } else { 0x1a1a1a };
         if o.l == "mau" { viet(vua, den, &o.t, RECT { left: self.px(34), top: 0, right: w - self.px(3), bottom: h }, DT_LEFT) }
+        else if o.l == "muc" { viet(if o.chon { nho_dam } else { vua }, den, &o.t, RECT { left: self.px(14), top: 0, right: w - self.px(50), bottom: h }, DT_LEFT); viet(nho, 0x6b6b6b, &o.phu, RECT { left: w - self.px(50), top: 0, right: w - self.px(12), bottom: h }, DT_RIGHT) }
         else if !o.t.is_empty() && o.l == "hinh" { let dong: Vec<&str> = o.t.split('\n').collect(); let c = self.px(CAO_DONG); for (j, s) in dong.iter().enumerate() { let y = h - self.px(5) - c * (dong.len() - j) as i32; viet(if dong.len() > 1 && j == 0 { nho_dam } else { nho }, if j > 0 { 0x6b6b6b } else { den }, s, RECT { left: self.px(3), top: y, right: w - self.px(3), bottom: y + c }, DT_CENTER) } }
         let _ = GdiFlush(); let _ = BitBlt(dc, r.left, r.top, w, h, Some(m), 0, 0, SRCCOPY); SelectObject(m, cu); let _ = DeleteDC(m); let _ = DeleteObject(b.into());
     } }
@@ -156,7 +157,7 @@ pub fn dat(t: To) {
     let giong = { let c = b.to.borrow(); !dau && c.o.len() == t.o.len() && c.o.iter().zip(&t.o).all(|(a, b)| a.cung_dang(b)) }; let (nay, moi) = (t.nay, t.o.clone()); let cu = b.to.replace(t);
     if dau { b.cot(true) }
     if b.the.get().is_invalid() { dung_the(&b) } if gui(b.the.get(), TCM_GETCURSEL, 0, 0) != nay as isize { gui(b.the.get(), TCM_SETCURSEL, nay as usize, 0); }
-    if giong { let con = b.con.borrow().clone(); for ((q, o), c) in con.into_iter().zip(&moi).zip(&cu.o) { if o != c || matches!(o.l.as_str(), "tron" | "bat" | "hinh" | "hop" | "go") { b.chep(q, o, Some(c)) } } }
+    if giong { let con = b.con.borrow().clone(); for ((q, o), c) in con.into_iter().zip(&moi).zip(&cu.o) { if o != c || matches!(o.l.as_str(), "tron" | "bat" | "hinh" | "muc" | "hop" | "go") { b.chep(q, o, Some(c)) } } }
     else { dung_lai(&b, &cu.o, &moi) }
     b.im.set(false)
 }
@@ -199,14 +200,15 @@ unsafe extern "system" fn tt_bang(h: HWND, tin: u32, w: WPARAM, l: LPARAM) -> LR
                 ("go", EN_CHANGE) => chon(o.ma, None, Some(lay_chu(q))),
                 ("mau", BN_CLICKED) => them(Su::Mau(o.ma, o.mau)),
                 ("nut", BN_CLICKED) if o.ma == "dong" => dong(),
-                ("nut" | "tron" | "bat" | "hinh", BN_CLICKED) => chon(o.ma, None, None),
+                ("nut" | "tron" | "bat" | "hinh" | "muc", BN_CLICKED) => chon(o.ma, None, None),
                 _ => {} } }
             LRESULT(0) }
         WM_NOTIFY => { let n = &*(l.0 as *const NMHDR);
             if n.code == TCN_SELCHANGE { let i = gui(n.hwndFrom, TCM_GETCURSEL, 0, 0); if let Some(k) = b.to.borrow().trang.get(i as usize) { chon(format!("trang {}", k.0), None, None) } return LRESULT(0) }
-            if n.code == NM_CUSTOMDRAW && let Some((i, o)) = b.o(n.hwndFrom).filter(|q| matches!(q.1.l.as_str(), "hinh" | "mau")) { let c = &*(l.0 as *const NMCUSTOMDRAW); if c.dwDrawStage == CDDS_PREPAINT { b.ve_o(c.hdc, c.rc, i, &o, c.uItemState, true); return LRESULT(CDRF_SKIPDEFAULT as isize) } return LRESULT(CDRF_DODEFAULT as isize) }
+            if n.code == NM_CUSTOMDRAW && let Some((i, o)) = b.o(n.hwndFrom).filter(|q| matches!(q.1.l.as_str(), "hinh" | "muc" | "mau")) { let c = &*(l.0 as *const NMCUSTOMDRAW); if c.dwDrawStage == CDDS_PREPAINT { b.ve_o(c.hdc, c.rc, i, &o, c.uItemState, true); return LRESULT(CDRF_SKIPDEFAULT as isize) } return LRESULT(CDRF_DODEFAULT as isize) }
             goc() }
         WM_DRAWITEM => { let d = &*(l.0 as *const DRAWITEMSTRUCT); if let Some((i, o)) = b.o(d.hwndItem) { b.ve_o(d.hDC, d.rcItem, i, &o, Default::default(), false) } LRESULT(1) }
+        WM_MOUSEWHEEL => { let v = b.lan.get() + (w.0 >> 16) as i16 as i32; if v.abs() >= 120 { b.lan.set(0); chon(if v > 0 { "to -1" } else { "to 1" }.into(), None, None) } else { b.lan.set(v) } LRESULT(0) } // lăn chuột là sang trang sau của danh sách trò
         WM_ACTIVATE => { if w.0 & 0xffff == 0 { let f = GetFocus(); if IsChild(h, f).as_bool() { b.cam.set(f) } } goc() }
         WM_SETFOCUS => { let f = b.cam.get(); let _ = SetFocus(Some(if !f.is_invalid() && IsChild(h, f).as_bool() { f } else { b.the.get() })); LRESULT(0) }
         // đang kéo cửa sổ thì Windows giữ vòng lặp chính, nhờ đồng hồ cho mèo cử động tiếp

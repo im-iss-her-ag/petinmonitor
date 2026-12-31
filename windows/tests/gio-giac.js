@@ -1,0 +1,44 @@
+// Bài thử giờ giấc (gio-giac.js) với một cái đồng hồ giả: ngồi lâu, rời máy, tối, sáng, nhắc việc, phiên tập trung, tắt mở máy.
+// Chia phần cho chạy song song, PHAN: ngoi den viec tt minh ngoan tat nhieu
+(()=>{const o=nha._opt,loi=s=>{throw Error(s)},HAI=v=>String(v).padStart(2,'0'),P=globalThis.PHAN||'ngoi';let T=new Date(2026,6,15,9,0,0).getTime(),ng=0;const dat=(d,g,p=0,th=7)=>{T=new Date(2026,th-1,d,g,p,0).getTime()},gio=()=>{const n=new Date(T);return`${n.getDate()}/${n.getHours()}:${HAI(n.getMinutes())}`};
+  Date.now=()=>T;may.gio=()=>{const n=new Date(T);return[n.getFullYear(),n.getMonth()+1,n.getDate(),n.getHours(),n.getMinutes(),n.getDay()]};may.nghi=()=>ng;may._w.clear();
+  // bài này chỉ thử giờ giấc nên bỏ những phần đã có bài khác lo cho nhanh: không vẽ, và con nào đang ngồi yên dưới sàn thì khỏi tính dáng (đặt that=true là tính đủ)
+  const C=Object.getPrototypeOf(nha.meo[0]),hoa=C.hoa,buoc=C.buoc;let that=false;C.hoa=function(){if(!this._k)return hoa.call(this);this.gia=0;this.cho=false};C.buoc=function(dt){const c=this.pet.cat;if(that||c.on?.kind!='floor'||!c.calm&&c.s!='sleep'||nha.bay.L.length||nha.sk.dien||nha.bay.doi)buoc.call(this,dt)};
+  // sống qua một quãng: giay giây, có đụng máy hay không; ghi lại mèo vừa bắt đầu trò gì
+  const S=nha.so_;let xem=0;const thay=[];S.ghi=(ma,con,goi)=>{thay.push(ma);S.L.unshift({ma,con,goi,luc:T})};const song=(giay,co=true,hz=10)=>{for(let i=0;i<giay*hz;i++){T+=1e3/hz;ng=co?i%hz/hz:ng+1/hz;nha.khung(1/hz);for(const f of may._viec.splice(0))f()}},tu=n=>thay.splice(0).filter(m=>n.includes(m)),xong=()=>{for(let i=0;i<900&&(nha.bay.L.length||nha.sk.dien);i++)song(.1)};
+  dat(15,9);song(2);thay.length=0;const h=()=>nha._opt.dh,ra=[];
+  if(P=='ngoi'){nha.chon('nhip tat');
+    song(120);if(Math.abs(h().lam-120)>6)loi('đếm sai '+h().lam);if(!tu(['sang']).length)loi('chưa chào buổi sáng');song(47*60);if(tu(['nghi']).length)loi('nhắc nghỉ sớm quá');song(4*60);if(tu(['nghi']).join()!='nghi')loi('ngồi 50 phút mà chưa rủ nghỉ');song(10*60);if(tu(['nghi']).length)loi('nhắc dồn dập');song(8*60);if(tu(['nghi']).length!=1)loi('vẫn ngồi mà không nhắc lại');
+    const hom=h().hom;song(200,false);song(5);if(h().lam<3600)loi('đi pha trà 3 phút mà đã tính là nghỉ');song(400,false);if(h().lam)loi('nghỉ rồi mà chưa tính lại '+h().lam);if(h().lan!=1)loi('chưa đếm lần nghỉ '+h().lan);if(Math.abs(h().hom-hom-205)>12)loi(`rời máy mà vẫn cộng giờ ${hom} ${h().hom}`);song(60);if(h().lam>70||h().lam<40)loi('mạch mới '+h().lam);if(h().dai<65*60||h().dai>80*60)loi('mạch dài nhất '+h().dai);
+    // qua ngày mới thì cất số cũ vào sổ, số trong ngày về không
+    const cu=Math.round(h().hom);dat(16,8);ng=5e4;song(20);if(h().ngay!='2026-07-16'||h().cu[0]?.join()!=`2026-07-15,${cu}`||h().hom>30)loi('sang ngày sai '+JSON.stringify(h()));
+    // tắt công tắc thì thôi nhắc; đổi mức thì theo mức mới; máy ngủ một mạch không tính là ngồi
+    nha.chon('bt nghi');tu([]);song(60*60);if(tu(['nghi']).length)loi('đã tắt mà vẫn nhắc');nha.chon('bt nghi');nha.chon('nghiSau 30');song(20);if(!tu(['nghi']).length)loi('bật lại chưa nhắc');xong();const l=h().lam;T+=5*36e5;song(5);if(h().lam>60||h().hom>l+120)loi('máy ngủ 5 tiếng mà tính là ngồi '+h().lam);
+    const k=JSON.parse(may.luuLai).dh;if(k.ngay!='2026-07-16'||!Number.isInteger(k.hom))loi('chưa lưu sổ');ra.push(`ngồi ${(h().hom/60).toFixed(0)} phút`)}
+  if(P=='den'){nha.chon('nhip tat');const vang=()=>may._den&&may._den<6500;
+    dat(15,18,58);song(30);if(vang())loi('chưa tối đã bật');dat(15,19,0);song(60);if(!tu(['den']).length||may._den!=3700)loi('tối mà chưa kéo đèn '+may._den);if(new Date(h().den).getHours()!=6)loi('giờ tắt '+new Date(h().den));nha.chon('denMuc 2');song(5);if(may._den!=2800)loi('đổi độ vàng '+may._den);
+    // sáng ra, chủ chưa tới thì để yên; chủ ngồi vào thì mèo tắt
+    dat(16,6,1);ng=30000;song(60,false);if(!vang())loi('chủ chưa dậy đã diễn');song(60);if(!tu(['den']).length||vang()||h().den)loi('sáng mà chưa tắt '+may._den);
+    // tối sau: chủ tự tắt thì thôi đêm đó, kể cả qua nửa đêm; hôm sau lại bật
+    dat(16,20);song(60);if(!vang())loi('tối thứ hai không bật');nha.chon('den');song(4);if(vang())loi('bấm tắt mà chưa tắt');dat(16,23,50);song(1500);if(vang()||tu([]).length)loi('đã tắt đêm nay mà mèo lại bật');dat(17,19,30);song(60);if(!vang())loi('tối thứ ba không bật');
+    nha.chon('tat');song(5);if(!vang())loi('tắt mèo thì màn hình đang vàng vẫn giữ');dat(18,6,30);song(10);if(vang())loi('mèo tắt mà sáng ra màn hình còn vàng');nha.chon('tat');song(60);
+    // công tắc, thử rồi trả lại như cũ, giờ bắt đầu nằm trong ngày
+    nha.chon('bt den');dat(18,21);song(120);if(vang())loi('đã bỏ mà vẫn bật');tu([]);nha.chon('thu den');let co=0;for(let i=0;i<40;i++){song(1);co||=vang()}xong();song(4);if(!co||vang())loi('thử đèn: '+co+' '+may._den);nha.chon('bt den');nha.chon('denTu 1');nha.chon('denDen 5');song(120);if(vang())loi('chưa tới 1 giờ sáng');dat(19,1,5);song(60);if(!vang())loi('1 giờ sáng chưa bật');nha.chon('den');song(4);
+    nha.chon('thu den');for(let i=0;i<40&&!vang();i++)song(1);if(!vang())loi('thử đèn lần hai');nha.bay.dung();song(4);if(vang())loi('phá ngang lúc thử mà đèn còn vàng');
+    dat(20,2,0);for(let i=0;i<120&&!vang();i++){song(1);if(nha.bay.L.some(d=>d.ma=='den'))nha.bay.dung()}if(!vang())loi('cứ bị phá ngang thì không bao giờ bật');ra.push('đèn ổn')}
+  if(P=='viec'){nha.chon('nhip tat');dat(15,10);
+    nha.chon('hen 5','  uống   thuốc\n ');nha.chon('viec',{t:'họp nhóm',g:'10h30'});nha.chon('viec',{t:'dậy',g:'7:00'});nha.chon('viec',{t:'sai giờ',g:'25:99'});if(o.viec.map(q=>q.t).join()!='uống thuốc,họp nhóm,dậy')loi('ghi việc '+JSON.stringify(o.viec));song(280);if(may._bao)loi('nhắc sớm');song(40);if(may._bao?.join()!='uống thuốc'||!thay.includes('nhacviec'))loi('chưa nhắc '+may._bao);xong();if(o.viec.length!=2)loi('nhắc rồi mà chưa xoá');
+    dat(15,10,30);thay.length=0;song(30);if(may._bao.at(-1)!='họp nhóm')loi('chưa nhắc họp');xong();song(1500);if(may._bao.length!=2)loi('nhắc lại nhiều lần '+may._bao);dat(16,7,0);song(30);xong();if(may._bao.at(-1)!='dậy')loi('hôm sau chưa nhắc');dat(16,10,31);song(60);xong();if(may._bao.length!=4)loi('việc mỗi ngày '+may._bao);
+    dat(17,12);song(60);if(may._bao.length!=4)loi('trễ nửa ngày mà vẫn nhắc '+may._bao);nha.chon('boviec 0');nha.chon('boviec 0');for(let i=0;i<12;i++)nha.chon('hen 60','việc '+i);if(o.viec.length!=8)loi('quá nhiều việc '+o.viec.length);for(let i=0;i<8;i++)nha.chon('boviec 0');
+    // mèo tắt vẫn có thông báo, và chỉ một lần
+    nha.chon('tat');nha.chon('hen 1','nước sôi');song(300);if(may._bao.at(-1)!='nước sôi'||may._bao.length!=5||o.viec.length)loi('tắt mèo thì mất nhắc '+may._bao);nha.chon('tat');song(20);
+    // đang xem phim: thông báo ngay, giơ bảng khi hết phim
+    may._w.set(5,{x:0,y:0,width:1600,height:900});may._phu=1;nha._winAt=0;song(3);thay.length=0;nha.chon('hen 1','xem phim');song(200);if(may._bao.length!=6||thay.includes('nhacviec'))loi('xem phim '+thay);may._phu=0;may._w.clear();nha._winAt=0;song(20);if(!thay.includes('nhacviec'))loi('hết phim chưa giơ bảng');xong();ra.push(may._bao.length+' lời nhắc')}
+  // phiên tập trung: mèo về góc nằm yên, không trò nào chen vào, hết giờ thì báo
+  if(P=='tt'){dat(15,14);nha.chon('nhip nhieu');song(30);nha.chon('tt 25');xong();that=true;song(60);thay.length=0;const g=nha._goc(0);if(!g?.yen)loi('chưa vào phiên');let xa=0,ngu=0,n=0;for(let i=0;i<30;i++){song(8);for(const m of nha.meo){n++;const c=m.pet.cat;if(c.on?.kind!='floor'||c.X<g.x0-80||c.X>g.x1+80)xa++;if(['sleep','lie'].includes(c.s))ngu++}}that=false;song(17*60);if(thay.length)loi('đang tập trung mà bày trò '+thay);if(xa>n*.04)loi(`đang tập trung mà đi lung tung ${xa}/${n}`);if(ngu<n*.6)loi(`chưa chịu nằm yên ${ngu}/${n}`);song(180);if(!thay.includes('taptrung')||h().tt!=1||nha._goc(0))loi('hết phiên '+thay+h().tt);xong();nha.chon('tt 15');song(20);nha.chon('tt 0');song(3);if(nha._goc(0)||h().tt!=1)loi('thôi giữa chừng')}
+  // nếp sống, mỗi nếp hai tiếng: chính mình thì đủ chuyện, ngoan thì không phá và thưa hẳn, chỉ khi gọi thì im
+  const NEP={minh:['nep minh',25,99],ngoan:['nep ngoan',1,30],tat:['nhip tat',0,0],nhieu:['nhip nhieu',40,160]}[P];
+  if(NEP){nha.chon(NEP[0]);dat(15,14);song(60);xong();thay.length=0;song(7200);const L=thay.splice(0).filter(m=>!['go','nghi','lacchuot','mo'].includes(m)),phut=o.nhip;ra.push(`${L.length} trò: ${L.join(' ')}`);if(L.length<NEP[1]||L.length>NEP[2])loi(`${P}: ${L.length} trò trong hai tiếng: ${L}`);if(P=='ngoan'&&L.some(m=>['trom','chan','gat'].includes(m)))loi('ngoan mà vẫn phá '+L);if(P=='minh'&&new Set(L).size<14)loi('quanh đi quẩn lại mấy trò '+L);
+    // tắt công tắc của mọi trò vừa thấy: một tiếng nữa không được thấy lại
+    if(P=='minh'){for(const m of new Set(L))nha.chon('bt '+m);xong();thay.length=0;song(3600);const con=thay.filter(m=>L.includes(m));if(con.length)loi('đã tắt công tắc mà vẫn làm '+con)}}
+  return P+' '+ra.join(', ')})()

@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@v7 # từ 6.0.3 mới đọc được repo SHA-256
         with: {fetch-depth: 0} # số phiên bản là số lần commit
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup toolchain install
+      - run: node tests/chay.mjs
       - run: cargo test --release --locked
       # giữ bảng tên hàm của đúng bản này để tra chỗ sập, rồi mới bỏ tên hàm khỏi exe
       - run: |
@@ -47,4 +48,6 @@ jobs:
       - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/2-meo.png"}
       - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/3-trang-phuc.png"}
       - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/4-nha-cua.png"}
-      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/7-dong-bang.png"}
+      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/5-tro.png"}
+      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/6-gio-giac.png"}
+      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/7-tong-quan.png"}

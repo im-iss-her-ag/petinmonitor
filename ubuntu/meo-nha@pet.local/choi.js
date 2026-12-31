@@ -363,15 +363,16 @@ export const TRO=[
 export const PHA=[{ma:'trom',t:'Cắp chuột',f:trom,it:1,nang:1.2},{ma:'chan',t:'Nằm chắn chỗ làm',f:chan,it:1,nang:1},{ma:'gat',t:'Gạt cốc xuống sàn',f:gat,it:1,nang:2}];
 
 const GOC=[...TRO,...PHA,...VOICAY,...NGHE],tatCa=o=>o.them?[...GOC,...o.them.TRO]:GOC;   // o.them: bộ trò thêm, xem vui.js
+const duoc=(o,ma)=>o.lam?.(ma)!==false;   // o.lam: có được tự làm trò này không, xem duocLam trong danh-muc.js
 const voDo=q=>VOICAY.includes(q)||q.vat,nghe=q=>NGHE.includes(q)||q.nghe;
 
 /* ======================== cả bầy ======================== */
 /* o: meo() danh sách mèo; co() cỡ; surf(on, con); san(x, y) mặt sàn chỗ đó; bien(x, y) mép màn hình {x0, x1}; chuot {x, y}; nut() có đang bấm chuột; dat(x, y) đặt con trỏ, trả về chỗ thật;
-   nghi() bao giây chưa ai đụng máy; khuat(con) đang có phim toàn màn hình; cuaSo(x, y) cửa sổ ở chỗ đó, bỏ trống là cửa sổ trên cùng; cua(w) khung cửa sổ; ban() máy đang bận diễn chuyện khác; mau(con); M() hình vẽ; vat(o) bày một món đồ; truoc(con) đưa con này lên trước mấy con kia; choi(), pha() có được phép không; cay() cây Tết đang bày (lớp Dua trong cay.js), có thể không khai; thua() nhân thêm vào quãng nghỉ giữa hai trò, có thể không khai; am(tên, to), mon(tên), them: tiếng động, đồ Tết đang bày, bộ trò thêm, có thể không khai */
+   nghi() bao giây chưa ai đụng máy; khuat(con) đang có phim toàn màn hình; cuaSo(x, y) cửa sổ ở chỗ đó, bỏ trống là cửa sổ trên cùng; cua(w) khung cửa sổ; ban() máy đang bận diễn chuyện khác; mau(con); M() hình vẽ; vat(o) bày một món đồ; truoc(con) đưa con này lên trước mấy con kia; choi() lúc này có bày trò được không (đang mở bảng chọn thì thôi); lam(ma) có được tự làm trò này không; tuBay() có tự bày trò không; ghi(ma, mấy con, gọi hay tự) vào sổ; cay() cây Tết đang bày (lớp Dua trong cay.js), có thể không khai; thua() nhân thêm vào quãng nghỉ giữa hai trò, có thể không khai; am(tên, to), mon(tên), them: tiếng động, đồ Tết đang bày, bộ trò thêm, có thể không khai */
 /* trò lẻ, một con cũng làm được, không đụng tới chuột hay cửa sổ: chỉ có khi bấm bày trò ngẫu nhiên. D: mấy con đang rảnh; trả về false là không làm được */
 const LE=[
-  {ma:'loan',it:1,l:D=>{for(const q of D){const c=q.pet.cat;c.zoom=5;c.bored=0;c.set('sit',{dur:rnd(.05,.6)})}}},                                       // cả nhà chạy loạn
-  {ma:'leo',it:1,l:(D,o)=>D.map(q=>{const w=o.noc(q);if(w)q.pet.go(w);return w}).some(w=>w)},                                                       // đua nhau leo lên cửa sổ
+  {ma:'chayloan',it:1,l:D=>{for(const q of D){const c=q.pet.cat;c.zoom=5;c.bored=0;c.set('sit',{dur:rnd(.05,.6)})}}},                                       // cả nhà chạy loạn
+  {ma:'leocua',it:1,l:(D,o)=>D.map(q=>{const w=o.noc(q);if(w)q.pet.go(w);return w}).some(w=>w)},                                                       // đua nhau leo lên cửa sổ
   {ma:'nung',it:1,l:D=>{const L=['stretch','knead','shake'].sort(()=>random()-.5);D.forEach((q,i)=>{q.pet.cat.set(L[i%3]);for(let n=0;n<3;n++)q.pet.heart()})}}];   // làm nũng, mỗi con một kiểu
 
 export class Bay {
@@ -380,34 +381,36 @@ export class Bay {
   get ban(){return this.L.length>0}
   /* con này đang rảnh, rủ được */
   ranh(con,ngu){const c=con.pet.cat;return!!c.on&&!c.hide&&!c.home&&(c.calm||['lick','itch','knead','stretch','purr'].includes(c.s)||ngu&&c.s=='sleep')&&c.joy<.1&&!this.o.khuat(con)}
-  bat(ma,tay){const o=this.o,tro=tatCa(o).find(q=>q.ma==ma);if(!tro||o.ban())return false;const thieu=D=>D.length<tro.it||tro.duoc&&!tro.duoc(D,o);const con=this.doi?.con??4;if(tay)this.dung();
+  get maCo(){return[...tatCa(this.o),...LE].map(q=>q.ma)}
+  bat(ma,tay,ts,goi=!!tay){const o=this.o,tro=tatCa(o).find(q=>q.ma==ma)||LE.find(q=>q.ma==ma);if(!tro||o.ban())return false;if(tro.l){const con=this.doi?.con??4,r=this._le(tro);if(r==null&&tay){this.doi={ma,ts,goi,con};return true}return!!r}const thieu=D=>D.length<tro.it||tro.duoc&&!tro.duoc(D,o);const con=this.doi?.con??4;if(tay)this.dung();
     // người dùng tự chọn trong menu thì con đang ngủ hay ở trong cửa sổ cũng phải ra
-    let D=o.meo().filter(q=>{const c=q.pet.cat;return this.ranh(q,ma=='chong')||tay&&c.s!='held'&&!o.khuat(q)&&!['air','climb','land','fall','roll','flip'].includes(c.s)});if(thieu(D)){if(!tay||thieu(o.meo()))return false;this.doi={ma,con};return true}   // có con đang nhảy dở: chờ nó đáp xuống, xem khung()
-    if(tay)for(const q of D){const c=q.pet.cat;if(c.home||c.hide||c.s=='nest'){q.pet.popOut();if(tro.it==1&&!tro.het)D=D.filter(p=>p!=q)}else if(c.s=='sleep'&&ma!='chong')c.set('sit',{dur:9})}
+    let D=o.meo().filter(q=>{const c=q.pet.cat;return this.ranh(q,ma=='chong')||tay&&c.s!='held'&&!o.khuat(q)&&!['air','climb','land','fall','roll','flip'].includes(c.s)});if(thieu(D)){if(!tay||thieu(o.meo()))return false;this.doi={ma,ts,goi,con};return true}   // có con đang nhảy dở: chờ nó đáp xuống, xem khung()
+    if(tay){let ra=false;for(const q of D){const c=q.pet.cat;if(c.home||c.hide||c.s=='nest'){q.pet.popOut();ra=true}else if(c.s=='sleep'&&ma!='chong')c.set('sit',{dur:9})}if(ra){this.doi={ma,ts,goi,con};return true}}   // vừa chui ra còn đang rơi: chờ nó đáp xuống đã
     const can=q=>{const n=q.pet.cat.tinh;return tro.uu?tro.uu(q):voDo(tro)?.3+n.toc*(ma=='ngugoc'?.3:1)+(ma=='ngugoc'?n.ngu*9:0):tro.it==1?.15+n.ren*n.doc*20+(ma=='gat'?n.chanh:0):.4+n.toc-n.ngu*2};
     if(ma=='gat'){D=D.filter(q=>['win','mat'].includes(q.pet.cat.on?.kind));if(!D.length){if(tay){const q=pick(o.meo()),w=o.noc(q);if(w&&q.pet.cat.on){q.pet.cat.after=null;q.pet.go(w,()=>{q.pet.cat.set('sit',{dur:3});this.bat('gat')});return true}}return false}}
-    if(!D.length)return false;D.sort((a,b)=>random()*can(b)-random()*can(a));const d=new Buoi(this,ma);d.tay=tay;const L=tro.het?D:D.slice(0,tro.it);d.moi=L;d.gen=tro.f(d,...L);this._buoc(d,0,true);return true}
+    if(!D.length)return false;D.sort((a,b)=>random()*can(b)-random()*can(a));const d=new Buoi(this,ma);d.tay=tay;d.goi=goi;d.ts=ts;const L=tro.het?D:D.slice(0,tro.it);d.moi=L;d.gen=tro.f(d,...L);this._buoc(d,0,true);return true}
   /* diễn thẳng một kịch bản với mấy con đã chọn (chuyện tình cờ gặp nhau, chuyện theo giờ: xem vui.js) */
   dien(ma,f,L){const d=new Buoi(this,ma);d.moi=L;d.gen=f(d,...L);this._buoc(d,0,true);return d}
-  /* bày một trò ngẫu nhiên. Trò theo đồ đang mặc và trò với cây thường ra trước. Bốc từ một túi đã xáo, hết túi mới xáo lại, nên bấm liên tiếp không bị trùng. pha: có cho phá không */
+  /* bày một trò ngẫu nhiên trong những trò mèo đang được phép làm. Trò theo đồ đang mặc và trò với cây thường ra trước. Bốc từ một túi đã xáo, hết túi mới xáo lại, nên bấm liên tiếp không bị trùng */
   thay(){this.tui=null}   // vừa đổi đồ hay đổi cây: xáo lại túi để trò mới ra trước
-  ngau(pha=true,con=4){const o=this.o,n=o.meo().length,hop=q=>!q.tay&&q.it<=n&&(pha||!PHA.includes(q))&&(!q.duoc||q.duoc(o.meo(),o));if(o.ban())return false;
-    for(let v=0;v<2;v++){if(v||!this.tui?.some(hop)){const L=[...tatCa(o),...LE].map(q=>[random()*(nghe(q)?.3:voDo(q)?.6:1),q]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);this.tui=[...L.filter(q=>q!=this.vua),...L.filter(q=>q==this.vua)]}
+  ngau(con=4){const o=this.o,n=o.meo().length,hop=q=>!q.tay&&q.it<=n&&duoc(o,q.ma)&&(!q.duoc||q.duoc(o.meo(),o));if(o.ban())return false;
+    for(let v=0;v<2;v++){if(v||!this.tui?.some(hop)){const L=[...tatCa(o),...LE,...o.them?.NGOAI||[]].map(q=>[random()*(nghe(q)?.3:voDo(q)?.6:1),q]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);this.tui=[...L.filter(q=>q!=this.vua),...L.filter(q=>q==this.vua)]}
       for(const q of this.tui.filter(hop))if(q.l?this._le(q):this.bat(q.ma,true)){this.tui=this.tui.filter(p=>p!=q);this.vua=q;return q.ma}}
-    this.doi={pha,con};return true}   // con nào cũng đang nhảy dở: chờ một chút, xem khung()
-  _le(q){this.dung();const D=this.o.meo().filter(p=>{const c=p.pet.cat;return c.on&&!c.home&&!c.hide&&!this.o.khuat(p)&&!['held','air','aim','climb','land','fall','scare','nest'].includes(c.s)});if(!D.length)return false;for(const p of D){const c=p.pet.cat;c.q=c.after=c.cut=null;c.joy=0}return q.l(D,this.o)!==false}
-  _buoc(d,dt,dau){if(dau)this.L.push(d);d.t+=dt;let r;try{r=dau?d.gen.next():d.gen.next(dt)}catch(e){this.thoi(d);throw e}if(r.done||d.t>150)this.thoi(d)}
+    this.doi={con};return true}   // con nào cũng đang nhảy dở: chờ một chút, xem khung()
+  _le(q){this.dung();if(q.ngoai)return q.l();const D=this.o.meo().filter(p=>{const c=p.pet.cat;return c.on&&!c.home&&!c.hide&&!this.o.khuat(p)&&!['held','air','aim','climb','land','fall','scare','nest'].includes(c.s)});if(!D.length)return null;for(const p of D){const c=p.pet.cat;c.q=c.after=c.cut=null;c.joy=0}if(q.l(D,this.o)===false)return false;this.o.ghi?.(q.ma,D,true);return true}
+  _buoc(d,dt,dau){if(dau){this.L.push(d);this.o.ghi?.(d.ma,d.moi||[],!!d.goi)}d.t+=dt;let r;try{r=dau?d.gen.next():d.gen.next(dt)}catch(e){this.thoi(d);throw e}if(r.done||d.t>150)this.thoi(d)}
   /* dừng một trò: dọn đồ, trả mèo */
   thoi(d){const i=this.L.indexOf(d);if(i<0)return;this.L.splice(i,1);try{d.gen.return()}catch{}for(const v of d.vatDs)v.bo();d.vatDs.clear();for(const con of[...d.muonDs])d.tha(con)}
   dung(){this.doi=null;for(const d of[...this.L])this.thoi(d)}
 
   khung(dt){this.gio+=dt;const o=this.o;this._go(dt);
-    const c=this.doi;if(c){if((c.con-=dt)<0||o.ban())this.doi=null;else if(c.ma)this.bat(c.ma,true);else this.ngau(c.pha,c.con)}
-    for(const d of[...this.L]){let song=!o.ban();const M=o.meo();for(const con of d.muonDs){const c=con.pet.cat;if(!M.includes(con)||!d.giu(con)||o.khuat(con))song=false;else if((c.cham||0)!=d.cham.get(con)&&!['chong','chan'].includes(d.ma)){song=false;this.thoi(d);if(c.on)c.set('meow')}}   // bấm vào mèo: thôi chơi, quay ra kêu với chủ
-      if(!song){this.thoi(d);continue}this._buoc(d,dt);for(const v of d.vatDs)v.cap(dt)}
-    if(this.L.length||o.ban()||o.nghi()>150)return;if(o.choi()&&o.them?.xet(this,dt))return;
-    if((this.hen-=dt)<0){this.hen=rnd(5,12);if(o.choi()){let L=tatCa(o).filter(q=>!q.tay&&!PHA.includes(q)&&!this.gan.includes(q.ma)&&q.it<=o.meo().length&&(!q.duoc||q.duoc(o.meo(),o))),t=random()*L.reduce((a,q)=>a+q.nang,0);for(const q of L)if((t-=q.nang)<0){if(this.bat(q.ma)){this.gan=[q.ma,...this.gan].slice(0,2);this.hen=rnd(45,110)*(o.thua?.()||1)}break}}}
-    if((this.henPha-=dt)<0){this.henPha=rnd(8,20);if(o.pha()&&!o.nut()){const im=o.nghi(),q=pick(PHA);   // cắp chuột thì chờ lúc tay vừa rời chuột, không phải lúc đang gõ
+    const c=this.doi;if(c){if((c.con-=dt)<0||o.ban())this.doi=null;else if(c.ma)this.bat(c.ma,true,c.ts,c.goi);else this.ngau(c.con)}
+    for(const d of[...this.L]){let song=!o.ban(),lai=false;const M=o.meo();for(const con of d.muonDs){const c=con.pet.cat;if(!M.includes(con)||!d.giu(con)||o.khuat(con)){song=false;lai||=d.tay&&d.t<3&&c.s=='air'&&!(this.laiAt>this.gio)}else if((c.cham||0)!=d.cham.get(con)&&!['chong','chan'].includes(d.ma)){song=false;this.thoi(d);if(c.on)c.set('meow')}}   // bấm vào mèo: thôi chơi, quay ra kêu với chủ
+      if(!song){this.thoi(d);if(lai&&!o.ban()){this.laiAt=this.gio+20;this.doi={ma:d.ma,ts:d.ts,goi:d.goi,con:4}}continue}   // vừa bắt đầu mà hụt chân (dòng chữ dưới chân trôi mất): đứng dậy diễn lại một lần
+      this._buoc(d,dt);for(const v of d.vatDs)v.cap(dt)}
+    if(this.L.length||o.ban()||o.nghi()>150)return;if(!o.choi())return;if(o.them?.xet(this,dt))return;if(o.tuBay?.()===false)return;
+    if((this.hen-=dt)<0){this.hen=rnd(5,12);{let L=tatCa(o).filter(q=>!q.tay&&!PHA.includes(q)&&duoc(o,q.ma)&&!this.gan.includes(q.ma)&&q.it<=o.meo().length&&(!q.duoc||q.duoc(o.meo(),o))),t=random()*L.reduce((a,q)=>a+q.nang,0);for(const q of L)if((t-=q.nang)<0){if(this.bat(q.ma)){this.gan=[q.ma,...this.gan].slice(0,3);this.hen=rnd(80,180)*(o.thua?.()||1)}break}}}
+    if((this.henPha-=dt)<0){this.henPha=rnd(8,20);const P=PHA.filter(q=>duoc(o,q.ma));if(P.length&&!o.nut()){const im=o.nghi(),q=pick(P);   // cắp chuột thì chờ lúc tay vừa rời chuột, không phải lúc đang gõ
         if(q.ma!='trom'&&q.ma!='chan'||im>1.5&&im<40&&this.go.im>8)if(this.bat(q.ma))this.henPha=rnd(240,540)*(o.thua?.()||1)}}}
 
   /* nghe nhịp gõ: máy vừa có động mà chuột không nhúc nhích, không bấm nút thì là phím. Gõ phím thì lúc nhanh lúc chậm, còn cuộn trang hay giữ một phím thì đều đặn không hở, bỏ qua.
@@ -415,6 +418,6 @@ export class Bay {
   _go(dt){const g=this.go,o=this.o,m=o.chuot,im=o.nghi(),luc=this.gio-im,nut=!!o.nut(),di=hypot(m.x-(g.mx??m.x),m.y-(g.my??m.y)),dong=g.cu!=null&&luc>g.cu+.02,L=g.L;g.im+=dt;this.mvx=mix(this.mvx,di/max(dt,.004),1-exp(-10*dt));
     if(di>.5||nut!=!!g.nut)g.chuot=.2;g.mx=m.x;g.my=m.y;g.nut=nut;g.chuot=(g.chuot||0)-dt;if(dong||g.cu==null)g.cu=luc;g.lien=im>.055?0:(g.lien||0)+dt;
     if(im>.8||g.lien>.7||g.chuot>0)L.length=0;while(L.length&&L[0]<this.gio-3)L.shift();if(!dong||g.chuot>0||g.lien>.7||dt>.06)return;L.push(this.gio);g.dem++;g.im=0;
-    if(L.length>=9&&this.gio-L[0]>1.6&&!o.ban()&&!this.L.length){const D=o.meo().filter(q=>this.ranh(q));if(D.length){const d=new Buoi(this,'go');d.gen=go(d,...D);this._buoc(d,0,true)}}}
+    if(L.length>=9&&this.gio-L[0]>1.6&&!o.ban()&&!this.L.length&&duoc(o,'go')){const D=o.meo().filter(q=>this.ranh(q));if(D.length){const d=new Buoi(this,'go');d.moi=D;d.gen=go(d,...D);this._buoc(d,0,true)}}}
 }
 export{same,clamp,mix,em,rnd,pick,chance,TOI,TRANG,son,bau,gap,hop,to,net,dan,dauMeo,nghieng,LIEM,SUA,VO,toiCay,NGAM,mac,MAUTAY,banTay,omTay,banThap,OMBAN,traiTim,thoiVang,GIAY,veGiay,coDo};

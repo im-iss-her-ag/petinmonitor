@@ -6,8 +6,8 @@ const MEO2D: &str = include_str!("../../hai-meo/meo2d.js");
 macro_rules! chung { ($($f:literal),*) => { &[$(($f, include_str!(concat!("../../ubuntu/meo-nha@pet.local/", $f)))),*] } }
 macro_rules! rieng { ($($f:literal),*) => { &[$(($f, include_str!($f))),*] } }
 /// nạp theo thứ tự này: file nào cần file khác thì đứng sau. Nhóm đầu dùng chung với bản Ubuntu.
-const CHUNG: &[(&str, &str)] = chung!("meo.js", "hinh2d.js", "long.js", "choi.js", "cay.js", "tet.js", "vui.js", "nhacua.js");
-const RIENG: &[(&str, &str)] = rieng!("ten.js", "do-vat.js", "su-kien.js", "bay-do.js", "loa.js");
+const CHUNG: &[(&str, &str)] = chung!("danh-muc.js", "meo.js", "hinh2d.js", "long.js", "choi.js", "cay.js", "tet.js", "vui.js", "nhacua.js", "do-vat.js", "gio-giac.js", "dieu-khien.js", "su-kien.js", "ve-nho.js");
+const RIENG: &[(&str, &str)] = rieng!("bay-do.js", "loa.js");
 const NHA: [(&str, &str); 2] = [("bang.js", include_str!("bang.js")), ("nha.js", include_str!("nha.js"))];
 
 pub struct Nao { pub ctx: Context, _rt: Runtime }
