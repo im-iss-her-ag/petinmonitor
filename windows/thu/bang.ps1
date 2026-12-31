@@ -7,7 +7,7 @@ function Luu { Get-Content $luu -Raw -Encoding UTF8 | ConvertFrom-Json }
 function Bang { [U]::Tim("MeoNhaBang", $true) }
 # bấm vào chỗ x, y của bảng, tính như trong src/bang.js (mức 100%). Có con mèo đi ngang che mất thì đưa bảng ra trước rồi bấm lại
 function Bam-Bang($x, $y) { $r = [U]::Trong((Bang)); $b = ($r.Rt - $r.L) / 640; [U]::Toi([int]($r.L + $x * $b), [int]($r.T + $y * $b)); Ngu .15; [U]::Nut(2); Ngu .05; [U]::Nut(4); Ngu .35 }
-function Trang($i) { Bam-Bang (45, 125, 210, 285, 355)[$i] 22; Ngu 1.2 }
+function Trang($i) { Bam-Bang (56 + 92 * $i) 22; Ngu 1.2 }
 function Yen { [U]::Toi(5, 5); Ngu .3 }
 
 Set-Content $luu '{"chuyen":"tat","nhac":false,"mu":"khong"}'; $p = Start-Process $Exe -PassThru; $null = $p.Handle
@@ -30,7 +30,7 @@ Trang 4; Bam-Bang 40 335; Bao "bật tự chạy" (Cho 2 { (Get-ItemProperty $kh
 # kéo bảng đi: mèo vẫn cử động, cả nhà vẫn trả lời
 $o = [U]::O((Bang)); [U]::Toi([int](($o.L + $o.Rt) / 2), [int]($o.T + 14 * $k)); Ngu .2; [U]::Nut(2); for ($i = 1; $i -le 12; $i++) { [U]::Toi([int](($o.L + $o.Rt) / 2 - $i * 8), [int]($o.T + 14 * $k + $i * 2)); Ngu .04 }; [U]::Nut(4); Ngu .4; $o2 = [U]::O((Bang)); Bao "kéo bảng đi được" ($o2.L -lt $o.L - 60) "$(Mo $o) -> $(Mo $o2)"
 # lật trang nhiều lần không rò cửa sổ hay hình
-$h = $p.Handle.ToInt64(); foreach ($i in 0..4) { Trang $i }; $g0 = [U]::Gdi($h); $u0 = [U]::User($h); 1..8 | ForEach-Object { foreach ($i in 0..4) { Bam-Bang (45, 125, 210, 285, 355)[$i] 22 } }; Ngu 2; $g1 = [U]::Gdi($h); $u1 = [U]::User($h); Bao "lật trang 40 lần không rò" ($g1 -lt $g0 + 25 -and $u1 -lt $u0 + 15) "GDI $g0 -> $g1, cửa sổ $u0 -> $u1"
+$h = $p.Handle.ToInt64(); foreach ($i in 0..4) { Trang $i }; $g0 = [U]::Gdi($h); $u0 = [U]::User($h); 1..8 | ForEach-Object { foreach ($i in 0..4) { Bam-Bang (56 + 92 * $i) 22 } }; Ngu 2; $g1 = [U]::Gdi($h); $u1 = [U]::User($h); Bao "lật trang 40 lần không rò" ($g1 -lt $g0 + 25 -and $u1 -lt $u0 + 15) "GDI $g0 -> $g1, cửa sổ $u0 -> $u1"
 
 [U]::Phim(27); Bao "Esc đóng bảng, mèo vẫn ở lại" ((Cho 2 { (Bang) -eq 0 }) -and [U]::DemMeo() -eq 3); Ngu 4; Chup "7-dong-bang"
 $chinh = [U]::Tim("MeoNhaChinh", $false); [U]::Gui($chinh, 0x8002, 0x202); Bao "bấm hình mèo ở khay thì bảng mở lại" (Cho 3 { (Bang) -ne 0 }); [U]::Gui((Bang), 0x10, 0); [void](Cho 2 { (Bang) -eq 0 })

@@ -43,3 +43,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: "anh-${{matrix.bai}}${{matrix.phan}}-${{matrix.tile}}", path: anh}
+      # lời commit có [xem ảnh] thì in ảnh nhỏ ra ghi chú của lần chạy, đọc được mà không cần đăng nhập; mỗi bước chỉ in được mười ghi chú
+      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/2-meo.png"}
+      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/3-trang-phuc.png"}
+      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/4-nha-cua.png"}
+      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/7-dong-bang.png"}

@@ -20,10 +20,12 @@ Bao "cho ngủ" (Bam-Menu "Đi ngủ"); Ngu 7; Chup "3-ngu"; $p.Refresh(); $c0 =
 $chinh = [U]::Tim("MeoNhaChinh", $false); Bao "có ở khay" ([U]::CoKhay($chinh)); Get-Process explorer | Stop-Process -Force; Ngu 4; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
 Bao "Explorer chạy lại, mèo vẫn ở khay" (Cho 30 { [U]::CoKhay($chinh) }); Bao "Explorer chạy lại, mèo còn đủ" (-not $p.HasExited -and [U]::DemMeo() -eq 3); Ngu 3; Chup "4-explorer"
 
-# đổi độ phân giải
+# đổi độ phân giải. Cho cả nhà quây quần ở góc trước, kẻo có con đang mải đứng trên cửa sổ nào đó
+[void](Bam-Menu "Quây quần"); Ngu 3
 Write-Host "các cỡ màn hình: $([U]::CacCo())"; foreach ($q in @(1280, 720), @(800, 600), @(1024, 768)) { $e = [U]::DoiCo($q[0], $q[1]); Ngu 2; $l = [U]::Lam(); if ($e -ne 0) { Write-Host "::warning::không đổi được sang $($q -join 'x'): $e"; continue }
   Bao "đổi màn hình $($q -join 'x'), mèo xuống sàn mới" (Cho 12 { $n = 0; 0..2 | ForEach-Object { $o = [U]::O((Meo $_)); if ((Dung-Tren ($l.B - 3) $_) -and $o.Rt -gt 0 -and $o.L -lt $l.Rt) { $n++ } }; $n -ge 2 }) "sàn $($l.B), đáy $(Chan 0) $(Chan 1) $(Chan 2)"; Chup "5-$($q[0])" }
 
+[void](Bam-Menu "Quây quần")
 Bao "Thoát trong menu" ((Bam-Menu "Thoát") -and $p.WaitForExit(5000) -and $p.ExitCode -eq 0)
 # dời sang thư mục có dấu, còn tự chạy trỏ chỗ cũ: mở lên phải tự sửa
 $moi = "$env:TEMP\Mèo của tôi"; New-Item -ItemType Directory -Force $moi | Out-Null; Copy-Item $Exe "$moi\mèo nhà.exe"; Set-ItemProperty $khoa MeoNha '"C:\cho cu\meo-nha.exe"'; $script:Exe = "$moi\mèo nhà.exe"; $p = Nuoi; Ngu 2

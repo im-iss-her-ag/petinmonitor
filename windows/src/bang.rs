@@ -10,6 +10,7 @@ pub const LOP_BANG: PCWSTR = w!("MeoNhaBang");
 const DAU: i32 = 36; // chỗ dành cho hàng thẻ trang ở trên cùng
 const MA0: i32 = 1000; // mã cửa sổ con của ô đầu tiên
 const MA_THE: i32 = 900;
+const THE: i32 = 92; // bề ngang một thẻ; các thẻ rộng bằng nhau
 
 /// một ô trong bảng, xem chú thích đầu src/bang.js
 #[derive(Clone, Default, PartialEq)]
@@ -160,8 +161,8 @@ pub fn dat(t: To) {
     b.im.set(false)
 }
 fn dung_the(b: &Bang) { unsafe {
-    let (vua, ..) = b.phong(); let Ok(q) = CreateWindowExW(WINDOW_EX_STYLE(0), WC_TABCONTROLW, w!(""), WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_GROUP | WS_CLIPSIBLINGS, b.px(10), b.px(8), b.px(b.to.borrow().rong - 20), b.px(DAU - 8), Some(b.h), Some(HMENU(MA_THE as usize as _)), None, None) else { return }; b.the.set(q);
-    gui(q, WM_SETFONT, vua.0 as usize, 0); gui(q, TCM_SETPADDING, 0, (b.px(14) | b.px(5) << 16) as isize); let ten: Vec<String> = b.to.borrow().trang.iter().map(|q| q.1.clone()).collect();
+    let (vua, ..) = b.phong(); let Ok(q) = CreateWindowExW(WINDOW_EX_STYLE(0), WC_TABCONTROLW, w!(""), WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_GROUP | WS_CLIPSIBLINGS | WINDOW_STYLE(TCS_FIXEDWIDTH), b.px(10), b.px(8), b.px(b.to.borrow().rong - 20), b.px(DAU - 8), Some(b.h), Some(HMENU(MA_THE as usize as _)), None, None) else { return }; b.the.set(q);
+    gui(q, WM_SETFONT, vua.0 as usize, 0); gui(q, TCM_SETITEMSIZE, 0, (b.px(THE) | b.px(DAU - 10) << 16) as isize); let ten: Vec<String> = b.to.borrow().trang.iter().map(|q| q.1.clone()).collect();
     for (i, t) in ten.iter().enumerate() { let mut t = rong(t); let v = TCITEMW { mask: TCIF_TEXT, pszText: PWSTR(t.as_mut_ptr()), ..Default::default() }; gui(q, TCM_INSERTITEMW, i, &v as *const _ as isize); }
 } }
 fn dung_lai(b: &Bang, cu: &[O], moi: &[O]) { unsafe {
