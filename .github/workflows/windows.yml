@@ -44,10 +44,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: "anh-${{matrix.bai}}${{matrix.phan}}-${{matrix.tile}}", path: anh}
+      # bài nào hỏng thì in ảnh màn hình lúc hỏng lần đầu
+      - {if: "failure()", run: "powershell -File windows/thu/in-anh.ps1 anh/hong-1.png"}
       # lời commit có [xem ảnh] thì in ảnh nhỏ ra ghi chú của lần chạy, đọc được mà không cần đăng nhập; mỗi bước chỉ in được mười ghi chú
       - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/2-meo.png"}
       - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/3-tu-do.png"}
       - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/4-nha-cua.png"}
       - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/5-cai-dat.png"}
-      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/6-nen-toi.png"}
+      - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/3-may-hinh.png"}
       - {if: "always() && matrix.bai == 'bang' && contains(github.event.head_commit.message, '[xem ảnh]')", run: "powershell -File windows/thu/in-anh.ps1 anh/1-bang.png"}

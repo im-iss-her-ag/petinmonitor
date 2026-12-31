@@ -18,7 +18,7 @@ Set-Content $luu "{$yen}"; $p = Start-Process $Exe -PassThru; $null = $p.Handle
 Bao "mở exe là thấy bảng mèo" (Cho 8 { (Bang) -ne 0 }); Ngu 2.5; Yen; Chup "1-bang"; $r = [U]::Trong((Bang)); $o = [U]::O((Bang))
 Bao "bảng đúng cỡ và nằm gọn trong màn hình" ([math]::Abs($r.Rt - $r.L - 920 * $k) -le 2 -and ($r.B - $r.T -ge 689 * $k -or $o.B - $o.T -gt ($lam.B - $lam.T) * .97) -and $o.T -ge 0 -and $o.B -le $lam.B + 1) "$(Mo $o) trong $(Mo $lam), phần trong $(Mo $r)"
 Bao "mèo cũng ra" (Cho 5 { [U]::DemMeo() -eq 1 })
-Bam 460 416; Bao "bấm Chuột đồ chơi là chuột chạy ra" (Cho 8 { [U]::Do($false).Count -gt 0 }) "$([U]::Do($false).Count) món đồ"; Ngu 1.5; Chup "1-chuot-do-choi"; Lam 'goi'; Ngu 1
+$cao = ($r.B - $r.T) / $k; Bam 460 (96 + [math]::Max(236, [math]::Min(360, $cao - 370))); Bao "bấm Chuột đồ chơi là chuột chạy ra" (Cho 8 { [U]::Do($false).Count -gt 0 }) "$([U]::Do($false).Count) món đồ"; Ngu 1.5; Chup "1-chuot-do-choi"; Lam 'goi'; Ngu 1
 
 # trang Mèo: nuôi thêm, đặt tên, kéo màu lông, kéo cỡ, kéo đồ vào mèo rồi kéo ra
 Trang 1; Bam 548 53; Bam 783 53; Bao "nuôi đủ 3 con" (Cho 4 { [U]::DemMeo() -eq 3 -and (Luu).so -eq 3 }) "$([U]::DemMeo()) con"; Bam 548 53
@@ -61,7 +61,8 @@ Bao "ảnh nằm trong bộ nhớ tạm" ([Windows.Forms.Clipboard]::ContainsIma
 $o = [U]::O((Bang)); [U]::Toi([int](($o.L + $o.Rt) / 2), [int]($o.T + 14 * $k)); Ngu .2; [U]::Nut(2); for ($i = 1; $i -le 12; $i++) { [U]::Toi([int](($o.L + $o.Rt) / 2 - $i * 8), [int]($o.T + 14 * $k + $i * 2)); Ngu .04 }; [U]::Nut(4); Ngu .4; $o2 = [U]::O((Bang)); Bao "kéo bảng đi được" ($o2.L -lt $o.L - 60) "$(Mo $o) -> $(Mo $o2)"
 [U]::Dat((Bang), 10, 10, 300, 200); Ngu .8; $r = [U]::Trong((Bang)); Bao "thu nhỏ thì dừng ở cỡ nhỏ nhất" ([math]::Abs($r.Rt - $r.L - 800 * $k) -le 2 -and [math]::Abs($r.B - $r.T - 480 * $k) -le 2) (Mo $r); foreach ($t in 1, 2) { Trang $t; Yen; Chup "7-nho-$t" }; [U]::Dat((Bang), $o.L, $o.T, $o.Rt - $o.L, $o.B - $o.T); Ngu .5
 function Nang($giay) { $p.Refresh(); $c = $p.TotalProcessorTime.TotalSeconds; Ngu $giay; $p.Refresh(); ($p.TotalProcessorTime.TotalSeconds - $c) / $giay * 100 }
-Lam 'ngu'; Ngu 9; Trang 3; $n3 = Nang 5; Trang 0; $n0 = Nang 5; Bao "để yên bảng thì nhẹ máy" ($n3 -lt 40 -and $n0 -lt 60) ("Cài đặt {0:n0}%, Tổng quan {1:n0}% của một nhân" -f $n3, $n0)
+# mèo và đồ ngoài màn hình cũng tốn máy, nên so với lúc đóng bảng
+Lam 'ngu'; [U]::Gui((Bang), 0x10, 0); Ngu 9; $n = Nang 5; Lam 'bang chinh'; [void](Cho 3 { (Bang) -ne 0 }); Ngu 2; $n3 = Nang 5; Trang 0 2; $n0 = Nang 5; Bao "để yên bảng thì nhẹ máy" ($n -lt 70 -and $n3 - $n -lt 15 -and $n0 - $n -lt 35) ("đóng bảng {0:n0}%, Cài đặt {1:n0}%, Tổng quan {2:n0}% của một nhân" -f $n, $n3, $n0)
 $h = $p.Handle.ToInt64(); 0..3 | ForEach-Object { Trang $_ .2 }; $g0 = [U]::Gdi($h); $u0 = [U]::User($h); 1..6 | ForEach-Object { 0..3 | ForEach-Object { Trang $_ 0 } }; Ngu 1.5; $g1 = [U]::Gdi($h); $u1 = [U]::User($h); Bao "lật trang 24 lần không rò" ($g1 -lt $g0 + 25 -and $u1 -lt $u0 + 15) "GDI $g0 -> $g1, cửa sổ $u0 -> $u1"
 
 [U]::Phim(27); Bao "Esc đóng bảng, mèo vẫn ở lại" ((Cho 2 { (Bang) -eq 0 }) -and [U]::DemMeo() -eq 3); Ngu 2; Chup "8-dong-bang"
