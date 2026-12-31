@@ -22,11 +22,14 @@ hoi | grep -q "'state': <1.0>" || hong 'bật tắt liên tục thì tiện ích
 # bảng mèo: mở lần hai thì cửa sổ phải hiện; ra lệnh qua D-Bus thì mèo phải nghe
 co(){ gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.freedesktop.DBus.NameHasOwner "$1" | grep -q true; }; lam(){ gdbus call --session -d io.github.petinmonitor.Nha -o /io/github/petinmonitor/Nha -m io.github.petinmonitor.Nha."$@"; }
 co io.github.petinmonitor.MeoNha || hong 'bảng mèo không mở'; co io.github.petinmonitor.Nha || hong 'mèo không nghe lệnh qua D-Bus'
-lam Lam 'nep ngoan' null | grep -q '"nep":"ngoan"' || hong 'đổi nếp sống không ăn'; lam Lam 'thu thap' null > /dev/null; for _ in $(seq 12); do sleep .5; lam Lay | grep -q '"ma":"thap","con":' && break; done; lam Lay | grep -q '"ma":"thap","con":' || hong 'bảo mèo diễn mà không diễn'; sleep 2   # con nào đang nhảy dở thì chờ nó đáp xuống
-meo-nha nhac 'Xong "việc" rồi' || hong 'meo-nha nhac báo lỗi'; lam Lay | grep -q 'Xong .*việc' || hong 'lời nhắc không tới nơi'; sleep 6
-lam Lam 'tat 1' null | grep -q '"dang":\[\]' || hong 'tắt mèo mà mèo còn'; sleep 1; meo-nha ra; sleep 2; lam Lay | grep -q '"dang":\["' || hong 'gọi lại mà mèo không ra'
+# máy chậm thì mèo nạp hình lâu, con đang nhảy dở phải đáp xuống đã: chờ tối đa bấy nhiêu nửa giây
+cho(){ for _ in $(seq "$2"); do lam Lay | grep -q "$1" && return; sleep .5; done; return 1; }
+cho '"dang":\["' 40 || hong 'bật tắt liên tục rồi mèo không ra'
+lam Lam 'nep ngoan' null | grep -q '"nep":"ngoan"' || hong 'đổi nếp sống không ăn'; lam Lam 'thu thap' null > /dev/null; cho '"ma":"thap","con":' 20 || hong 'bảo mèo diễn mà không diễn'; sleep 2
+meo-nha nhac 'Xong "việc" rồi' || hong 'meo-nha nhac báo lỗi'; cho 'Xong .*việc' 6 || hong 'lời nhắc không tới nơi'; sleep 6
+lam Lam 'tat 1' null | grep -q '"dang":\[\]' || hong 'tắt mèo mà mèo còn'; sleep 1; meo-nha ra; cho '"dang":\["' 20 || hong 'gọi lại mà mèo không ra'
 # như vừa cài đè bản mới lúc đang tắt mèo: phải nạp lại và mèo ra
-lam Lam 'tat 1' null > /dev/null; echo cu > "$XDG_RUNTIME_DIR/meo-nha-dang-chay"; meo-nha ra | grep -q 'Mèo ra rồi' || hong 'cài đè mà không nạp lại'; for _ in $(seq 20); do sleep .5; lam Lay | grep -q '"dang":\["' && break; done; lam Lay | grep -q '"dang":\["' || hong 'đang tắt mà cài đè thì mèo không ra'
+lam Lam 'tat 1' null > /dev/null; echo cu > "$XDG_RUNTIME_DIR/meo-nha-dang-chay"; meo-nha ra | grep -q 'Mèo ra rồi' || hong 'cài đè mà không nạp lại'; cho '"dang":\["' 40 || hong 'đang tắt mà cài đè thì mèo không ra'
 kill -0 $P || hong 'GNOME Shell sập'
 grep -A6 'Mèo nhà:\|JS ERROR.*meo-nha\|Bảng mèo:\|meo-nha@pet.local.*rror' "$LOG" > "$HOME/3" && { cat "$HOME/3"; hong "có lỗi trong nhật ký: $(head -2 "$HOME/3" | tr '\n' ' ' | cut -c1-400)"; }
 kill $P; wait $P 2>/dev/null; [ $sai = 0 ] && echo 'Đạt.'; exit $sai

@@ -11,7 +11,9 @@ C="${XDG_CONFIG_HOME:-$HOME/.config}/meo-nha.json"
 noi(){ echo "$1. $2"; notify-send -a "Mèo nhà" -i io.github.petinmonitor.MeoNha "${@:3}" "$1" "$2" 2>/dev/null; true; }
 hoi(){ gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Extensions.GetExtensionInfo "$ID" 2>/dev/null; }   # state 1 là đang chạy
 meo(){ gdbus call --session -d io.github.petinmonitor.Nha -o /io/github/petinmonitor/Nha -m io.github.petinmonitor.Nha."$@"; }
-# lỡ đang "Tắt mèo" thì bật lại. Gọi thêm lần nữa sau khi bản cũ dừng, vì lúc dừng nó ghi lại lựa chọn. Phải đọc đúng kiểu JSON: trong bộ lông tự pha cũng có một mục tên "tat" (đôi tất)
+# lỡ đang "Tắt mèo" thì bật lại. Phải đọc đúng kiểu JSON: trong bộ lông tự pha cũng có một mục tên "tat" (đôi tất)
+# bản cũ lúc dừng có thể ghi lại là đang tắt, nên khi bản mới chạy rồi thì bảo thẳng nó thêm một câu
+dayme(){ for _ in $(seq 20); do meo Lam 'tat 0' null >/dev/null 2>&1 && return; sleep .3; done; }
 batlai(){ [ ! -f "$C" ] || gjs -c 'const{GLib}=imports.gi;try{const f=ARGV[0],o=JSON.parse(new TextDecoder().decode(GLib.file_get_contents(f)[1]));if(o.tat){o.tat=false;GLib.file_set_contents(f,JSON.stringify(o))}}catch(e){}' "$C"; }
 bang(){ [ "$LAM" = ra ] || setsid -f gjs -m "$GOC/ma/$V/bang-meo.js" >/dev/null 2>&1; exit 0; }
 LAM=$1
@@ -37,7 +39,7 @@ X=$(gsettings get org.gnome.shell disabled-extensions)
 case "$X" in *"'$ID'"*) X=$(sed "s/, '$ID'//; s/'$ID', //; s/'$ID'//" <<<"$X"); [ "$X" = "[]" ] && X="@as []"; gsettings set org.gnome.shell disabled-extensions "$X";; esac
 # mới cài lần đầu thì GNOME chưa biết tới mèo, phải đăng nhập lại nó mới thấy
 if hoi | grep -q "'uuid'"; then
-  rm -f "$DAU"; gnome-extensions disable $ID 2>/dev/null; sleep 1; batlai; gnome-extensions enable $ID 2>/dev/null
-  for _ in $(seq 16); do sleep .5; [ "$(cat "$DAU" 2>/dev/null)" = "$V" ] && { noi "Mèo ra rồi đó" "Bấm hình mèo ở thanh trên cùng, hoặc mở lại ứng dụng Mèo nhà để vào bảng mèo."; bang; }; done
+  rm -f "$DAU"; gnome-extensions disable $ID 2>/dev/null; sleep 1; gnome-extensions enable $ID 2>/dev/null
+  for _ in $(seq 16); do sleep .5; [ "$(cat "$DAU" 2>/dev/null)" = "$V" ] && { dayme; noi "Mèo ra rồi đó" "Bấm hình mèo ở thanh trên cùng, hoặc mở lại ứng dụng Mèo nhà để vào bảng mèo."; bang; }; done
 fi
 noi "Đã cài xong, còn một bước" "Đăng xuất rồi đăng nhập lại một lần, mèo sẽ tự ra." -u critical

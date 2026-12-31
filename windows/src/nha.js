@@ -240,7 +240,7 @@ class Nha {
 
   /* ---------- menu ở khay đồng hồ: t chữ, ma mã gửi lại khi bấm, chon có dấu, anh màu mèo, con menu con; null là vạch ngang. Chỉ để những việc hay làm, chỉnh sửa thì vào bảng mèo ---------- */
   menu(){const o=this._opt,mo={t:'Mở bảng mèo',ma:'bang',dam:true},con=o.dh.ttDen-Date.now(),den=o.dh.den?1:0;if(o.tat)return[mo,{t:'Bật mèo',ma:'tat'},null,{t:'Thoát',ma:'thoat'}];return[mo,null,{t:'Bảo mèo làm trò',ma:'ngau'},
-    {t:'Bảo mèo làm',con:NHOM.map(([n,t])=>({t,con:trongNhom(n).filter(q=>!q.tu&&thieu(q,o)?.k!='con').map(q=>({t:q.t,ma:`thu ${q.ma}`}))})).filter(q=>q.con.length)},
+    {t:'Chọn trò cho mèo',con:NHOM.map(([n,t])=>({t,con:trongNhom(n).filter(q=>!q.tu&&thieu(q,o)?.k!='con').map(q=>({t:q.t,ma:`thu ${q.ma}`}))})).filter(q=>q.con.length)},
     {t:'Gọi mèo ra đây',ma:'goi'},{t:'Đi ngủ',ma:'ngu'},{t:'Lắc hộp hạt',ma:'hat'},{t:this._can?'Cất cần câu':'Cần câu lông vũ',ma:'can'},{t:'Chụp ảnh cả nhà',ma:'chup'},null,
     {t:'Nếp sống',con:NEP.map(([k,t])=>({t,ma:`nep ${k}`,chon:o.nep==k}))},
     con>0?{t:`Thôi tập trung (còn ${conLai(con)})`,ma:'tt 0'}:{t:'Phiên tập trung',con:PHIEN.map(p=>({t:`${p} phút`,ma:`tt ${p}`}))},

@@ -13,7 +13,7 @@ $cao = { $o = [U]::O((Meo 0)); $o.B - $o.T }; Ngu 1; $h0 = & $cao; Lam 'co 2'; B
 Lam 'vien'; Bao "bỏ viền" ((Luu).rim -eq $false)
 Lam 'tuchay'; Bao "bật tự chạy" ((Get-ItemProperty $khoa).MeoNha -eq "`"$Exe`" /an") (Get-ItemProperty $khoa).MeoNha; Lam 'tuchay'; Bao "tắt tự chạy" (-not (Get-ItemProperty $khoa).MeoNha)
 # menu ở khay: ba tầng, đánh dấu nếp đang chọn, nhắc từ dòng lệnh
-Bao "menu ba tầng: bảo mèo làm một trò" ((Bam-Menu "Bảo mèo làm" "Đồ chơi" "Cuộn len") -and (Cho 4 { [U]::Do($false).Count -gt 0 })) "$([U]::Do($false).Count) món đồ"; Lam 'goi'; Ngu 2
+Bao "menu ba tầng: bảo mèo làm một trò" ((Bam-Menu "Chọn trò" "Đồ chơi" "Cuộn len") -and (Cho 4 { [U]::Do($false).Count -gt 0 })) "$([U]::Do($false).Count) món đồ"; Lam 'goi'; Ngu 2
 Start-Process $Exe -ArgumentList 'nhac', '"Build xong"' -Wait; Bao "nhắc từ dòng lệnh: mèo giơ bảng" (Cho 6 { [U]::Do($true).Count -gt 0 }); Ngu 1.5; Chup "2-nhac"; $q = [U]::Do($true); if ($q.Count) { $o = [U]::O($q[0]); [U]::Toi([int](($o.L + $o.Rt) / 2), [int]($o.T + ($o.B - $o.T) * .3)); Ngu .1; [U]::Nut(2); [U]::Nut(4); Bao "bấm vào bảng thì mèo cất" (Cho 4 { [U]::Do($false).Count -eq 0 }) }
 Bao "gọi mèo" ((Bam-Menu "Gọi mèo") -and (Cho 1.5 { -not (Dung-Tren $san 0) -or -not (Dung-Tren $san 1) })); [void](Cho 8 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) })
 Bao "cho ngủ" (Bam-Menu "Đi ngủ"); Ngu 7; Chup "3-ngu"; $p.Refresh(); $c0 = $p.TotalProcessorTime.TotalSeconds; Ngu 10; $p.Refresh(); $cpu = ($p.TotalProcessorTime.TotalSeconds - $c0) * 10; Bao "ba con ngủ thì nhẹ máy" ($cpu -lt 25) ("{0:n0}% của một nhân" -f $cpu)
