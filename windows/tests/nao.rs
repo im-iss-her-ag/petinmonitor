@@ -62,7 +62,7 @@ fn ca_nha_song_lau() {
 
 /// mọi sự kiện diễn trọn, mọi cỡ, ngày và đêm: không lỗi, có kết thúc, trả lại mèo, không sót đồ
 fn dien_tron(co: &str) {
-    thu("may.doc=()=>'{\"so\":3}'", &r#"(()=>{im();const ra=[],chay=()=>{nha.khung(1/60);for(const f of may._viec.splice(0))f()},ma=nha.sk.maCo,meoMeo=()=>{for(const q of nha.meo)for(const f of q.pet.fx())if(f.t=='b'&&!/^[MEÉO!?… ]+$/.test(f.s))throw Error('mèo nói tiếng người: '+f.s)};if(ma.length<20)throw Error('thiếu sự kiện '+ma);
+    thu("may.doc=()=>'{\"so\":3}'", &r#"(()=>{im();nha.chon('nhac den');const ra=[],chay=()=>{nha.khung(1/60);for(const f of may._viec.splice(0))f()},ma=nha.sk.maCo,meoMeo=()=>{for(const q of nha.meo)for(const f of q.pet.fx())if(f.t=='b'&&!/^[MEÉO!?… ]+$/.test(f.s))throw Error('mèo nói tiếng người: '+f.s)};if(ma.length<20)throw Error('thiếu sự kiện '+ma);
         let vong=0;for(const co of [@CO])for(const so of [3,1]){nha.chon('so '+so);doiCo(co);may._gio=[2026,7,15,vong%2?21:9,5,3];vong++;for(let i=0;i<240;i++)chay();
           for(const m of ma){nha.sk.bat(m,true);if(!nha.sk.dien){if(so==1&&['dualon','thap'].includes(m))continue;throw Error('không bắt đầu được: '+m)}let i=0,bam=0;for(;nha.sk.dien;i++){meoMeo();may._c=[800+500*Math.sin(i/70),600+200*Math.cos(i/43),0];chay();if(nha.sk.dien?.t>70)throw Error('không dứt: '+m);
               for(const q of nha.meo){const c=q.pet.cat;if(![c.X,c.Y].every(Number.isFinite))throw Error('toạ độ hỏng '+m);if(c.X<-120||c.X>1720)throw Error(`lạc ra ngoài ${m} ${c.X}`)}if(i%200==150&&vong%2==0&&nha.sk.dien)for(const v of [...nha.sk.dien.vatDs])if(v.bam){v.bam();bam++}}

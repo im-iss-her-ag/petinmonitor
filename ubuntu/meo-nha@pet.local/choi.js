@@ -176,6 +176,9 @@ function*chan(d,a){
     if((keu-=dt)<0){keu=rnd(5,9);d.noi(a,pick(['MEO…','MEO?']))}if(!ngu&&t>lau*.6&&d.tinh(a).ngu>.02){ngu=1;d.dang(a,'ngu',{goc:.6,nhin:null,nhip:1})}}
   c.dien.nhip=0;d.dang(a,'ngoi',{nhin:null});yield*d.cho(.5);d.tha(a,'air',{vx:pick([-1,1])*rnd(120,220),vy:330,leap:1})
 }
+/* đứng ở `on` thì gạt cốc được không: đủ rộng, đủ cao, có một mép cho cốc rơi */
+const gatDuoc=(o,q,on=q.pet.cat.on)=>{const c=q.pet.cat,S=c.co||o.co(),f=['win','mat'].includes(on?.kind)&&o.surf(on,q),s=f&&o.surf(o.san(c.X,c.Y),q);if(!f||!s||f.x1-f.x0<230*S||s.y-f.y<130*S)return false;const b=o.bien(clamp(c.X,f.x0,f.x1),f.y);return f.x1+30*S<b.x1||f.x0-30*S>b.x0};
+const timNoc=(o,q)=>{for(let i=0;i<6;i++){const w=o.noc(q);if(!w)return null;if(gatDuoc(o,q,w))return w}return null};
 /* gạt cái cốc từ nóc cửa sổ xuống, vừa gạt vừa nhìn chủ */
 function*gat(d,a){
   const c=d.c(a),S=d.S,on={...c.on};let f=d.nen(a);const s=d.san(a);if(!f||on.kind=='floor'||f.x1-f.x0<230*S||s.y-f.y<130*S)return;d.muon(a,'ngoi',{});const b=d.o.bien(c.X,c.Y),duoc=h=>h>0?f.x1+30*S<b.x1:f.x0-30*S>b.x0;let h=f.x1-c.X<c.X-f.x0?1:-1;if(!duoc(h))h=-h;if(!duoc(h))return;
@@ -389,8 +392,11 @@ export class Bay {
     let D=o.meo().filter(q=>{const c=q.pet.cat;return this.ranh(q,ma=='chong')||tay&&c.s!='held'&&!o.khuat(q)&&!['air','climb','land','fall','roll','flip'].includes(c.s)});if(thieu(D)){if(!tay||thieu(o.meo()))return false;this.doi={ma,ts,goi,con};return true}   // có con đang nhảy dở: chờ nó đáp xuống, xem khung()
     if(tay){let ra=false;for(const q of D){const c=q.pet.cat;if(c.home||c.hide||c.s=='nest'){q.pet.popOut();ra=true}else if(c.s=='sleep'&&ma!='chong')c.set('sit',{dur:9})}if(ra){this.doi={ma,ts,goi,con};return true}}   // vừa chui ra còn đang rơi: chờ nó đáp xuống đã
     const can=q=>tro.uu?tro.uu(q):.05+hopTinh(ma,o.tinh?.(q));   // con nào hợp tính với trò này thì hay được chọn hơn
-    if(ma=='gat'){D=D.filter(q=>['win','mat'].includes(q.pet.cat.on?.kind));if(!D.length){if(tay){const q=pick(o.meo()),w=o.noc(q);if(w&&q.pet.cat.on){q.pet.cat.after=null;q.pet.go(w,()=>{q.pet.cat.set('sit',{dur:3});this.bat('gat',false,ts,goi)});return true}}return false}}
+    if(ma=='gat'){const M=D;D=D.filter(q=>gatDuoc(o,q));if(!D.length){if(!tay)return false;const L=M.map(q=>({q,w:timNoc(o,q)})).filter(k=>k.w);if(!L.length)return false;this.doi={ma,ts,goi,con:18,leo:{...pick(L),cho:0}};return true}}   // chưa con nào ở trên cao: cử một con leo lên, xem _leo()
     if(!D.length)return false;D.sort((a,b)=>random()*can(b)-random()*can(a));const d=new Buoi(this,ma);d.tay=tay;d.goi=goi;d.ts=ts;const L=tro.het?D:D.slice(0,tro.it);d.moi=L;d.gen=tro.f(d,...L);this._buoc(d,0,true);return true}
+  /* con được cử đang leo lên cửa sổ: tới nơi thì gạt cốc, giữa đường mà lơ đãng ngồi lại thì nhắc nó đi tiếp */
+  _leo(d,dt){const o=this.o,k=d.leo,c=k.q.pet.cat;if(!o.meo().includes(k.q)||c.s=='held'||o.khuat(k.q)){this.doi=null;return}if(gatDuoc(o,k.q)&&this.ranh(k.q)){this.doi=null;this.bat('gat',false,d.ts,d.goi);return}
+    if((k.cho-=dt)>0||!this.ranh(k.q,true)||['walk','run'].includes(c.s))return;if(!gatDuoc(o,k.q,k.w)&&!(k.w=timNoc(o,k.q))){this.doi=null;return}k.cho=1;c.q=c.after=null;k.q.pet.go(k.w,()=>c.set('sit',{dur:3}))}
   /* diễn thẳng một kịch bản với mấy con đã chọn (chuyện tình cờ gặp nhau, chuyện theo giờ: xem vui.js) */
   dien(ma,f,L){const d=new Buoi(this,ma);d.moi=L;d.gen=f(d,...L);this._buoc(d,0,true);return d}
   /* vừa thay đồ hay vừa bày món mới: lát nữa diễn một trò của nhóm đó cho người ta xem */
@@ -410,11 +416,11 @@ export class Bay {
   dung(){this.doi=null;for(const d of[...this.L])this.thoi(d)}
 
   khung(dt){this.gio+=dt;const o=this.o;this._go(dt);
-    const c=this.doi;if(c){if((c.con-=dt)<0||o.ban())this.doi=null;else if(c.ma)this.bat(c.ma,true,c.ts,c.goi);else this.ngau(c.con)}
+    const c=this.doi;if(c){if((c.con-=dt)<0||o.ban())this.doi=null;else if(c.leo)this._leo(c,dt);else if(c.ma)this.bat(c.ma,true,c.ts,c.goi);else this.ngau(c.con)}
     for(const d of[...this.L]){let song=!o.ban(),lai=false;const M=o.meo();for(const con of d.muonDs){const c=con.pet.cat;if(!M.includes(con)||!d.giu(con)||o.khuat(con)){song=false;lai||=d.tay&&d.t<3&&c.s=='air'&&!(this.laiAt>this.gio)}else if((c.cham||0)!=d.cham.get(con)&&!['chong','chan'].includes(d.ma)){song=false;this.thoi(d);if(c.on)c.set('meow')}}   // bấm vào mèo: thôi chơi, quay ra kêu với chủ
       if(!song){this.thoi(d);if(lai&&!o.ban()){this.laiAt=this.gio+20;this.doi={ma:d.ma,ts:d.ts,goi:d.goi,con:4}}continue}   // vừa bắt đầu mà hụt chân (dòng chữ dưới chân trôi mất): đứng dậy diễn lại một lần
       this._buoc(d,dt);for(const v of d.vatDs)v.cap(dt)}
-    if(this.L.length||o.ban()||o.nghi()>150)return;if(!o.choi())return;if(o.them?.xet(this,dt))return;if(o.tuBay?.()===false)return;
+    if(this.L.length||this.doi||o.ban()||o.nghi()>150)return;if(!o.choi())return;if(o.them?.xet(this,dt))return;if(o.tuBay?.()===false)return;
     if((this.hen-=dt)>0)return;this.hen=rnd(5,12);const D=o.meo().filter(q=>this.ranh(q));let L=this._hop(D);if(this.sap){const K=L.filter(q=>muc(q.ma).n==this.sap);if(K.length)L=K;this.sap=null}
     if(D.length&&this._lay(L,D.map(q=>o.tinh?.(q)),q=>q.l?q.ngoai?q.l(false):this._le(q,D):this.bat(q.ma)))this.hen=rnd(120,260)*(o.thua?.()||1)}
 
