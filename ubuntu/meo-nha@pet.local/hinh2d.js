@@ -5,18 +5,22 @@ const clamp=(x,a,b)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0
 // ti: đơn vị hình -> đơn vị mèo; gay: chỗ bị xách; di: nhân tốc độ; buoc, chay: quãng đi một vòng chân
 export const CON={beo:{ti:.29,gay:500,tay:450,di:.62,buoc:142,chay:142},gay:{ti:.235,gay:405,tay:372,di:1.08,buoc:147,chay:322}};
 export function tao(M,ch){
-  const K=CON[ch],beo=ch=='beo',D=(a,t,u)=>M.C[ch].dt[a](t,u),B=M.blend;let cu=null,tu=null,luc=0,dai=.2,s0='',mat=1,ph=0,X0=null,lac=[0,0],vl=[0,0],T=0,moi=null,lat=1,lung=0,bu=null;const Q=beo?M.C.beo.them:null;
+  const K=CON[ch],beo=ch=='beo',D=(a,t,u)=>M.C[ch].dt[a](t,u),B=M.blend;let cu=null,tu=null,luc=0,dai=.2,s0='',k0=0,mat=1,ph=0,X0=null,lac=[0,0],vl=[0,0],T=0,moi=null,lat=1,lung=0,bu=null;const Q=beo?M.C.beo.them:null;
   const nhin=(p,c,z,m,k=1)=>{if(!m.on)return p;const dx=(m.x-c.X)*(mat<0?-1:1)/z,dy=(m.y-c.Y)/z-p.dau.y,x=(dx-p.dau.x)/420,d=hypot(x,dy/420)||1,q=min(1,d*1.6)/d;return{...p,mat:{...p.mat,nx:mix(p.mat.nx,x*q*(1-lung),k),ny:mix(p.mat.ny,dy/420*q*.8,k)},dau:{...p.dau,x:p.dau.x+x*q*7*k,r:p.dau.r+x*q*.05*k}}};
   const lacDau=(p,x,r,y=0)=>({...p,dau:{...p.dau,x:p.dau.x+x,y:p.dau.y+y,r:p.dau.r+r}});
   function dang(c,S,z,m){if(c.s=='dien')return dien(c.dien,c,z,m);const s=c.s,t=c.t,u=clamp(t/(c.dur||1),0,1),up=max(0,c.p.up||0)*S/z;
     if(s=='walk')return D('di',ph*M.CHU_KY[ch].di);
     if(s=='run')return D(beo?'di':'chay',ph*M.CHU_KY[ch][beo?'di':'chay']);
-    if(s=='sit'||s=='box'||s=='both'||s=='hop'||s=='eat'){const p=nhin(D('ngoi',T),c,z,m);p.dy=-up;return p}
+    if(s=='sit'||s=='box'||s=='both'||s=='hop'||s=='eat'){const p=nhin(beo&&s=='sit'&&c.gon&&!c.sau?Q.GON(T):D('ngoi',T),c,z,m);p.dy=-up;return p}
     if(s=='lie')return nhin(D(beo?'bep':'nam',T),c,z,m,.8);
-    if(s=='sleep')return D('ngu',T);
+    if(s=='sleep')return beo&&c.cuon?Q.CUON(T):D('ngu',T);
+    if(s=='knead'&&beo)return Q.NHOI(sin(T*5.4),T);
     if(s=='stretch'||s=='knead')return beo?M.guong(D('vuon',T)):D('vuon',T);
+    if(s=='ngap')return D(beo?'ngap':'ngoi',.5+u*1.9);
     if(s=='wake')return beo?D('ngap',.5+u*1.9):D('vuon',T);
-    if(s=='meow'){if(beo)return D('ngap',.5+u*1.9);const p=D('dung',T),o=ease((u-.08)/.12)*(1-ease((u-.7)/.12));return{...lacDau(p,4*o,-.14*o,-10*o),mat:{...p.mat,mieng:o,vui:-1,mo:1-o}}}
+    if(s=='meow'){if(beo)return nhin(Q.KEU(ease((u-.04)/.16)*(1-ease((u-.62)/.25)),T),c,z,m,.7);const p=D('dung',T),o=ease((u-.08)/.12)*(1-ease((u-.7)/.12));return{...lacDau(p,4*o,-.14*o,-10*o),mat:{...p.mat,mieng:o,vui:-1,mo:1-o}}}
+    // liếm tay cho ướt, vuốt mặt mấy vòng qua tai, rồi liếm lại
+    if(s=='lick'&&beo){const a=.34,b=.86,v=(b-a)*c.dur/1.15;return u<a||u>b?Q.LIEM_TAY(sin(T*9),T):Q.RUA((u-a)/(b-a)*max(1,Math.round(v))%1,T)}
     if(s=='lick'){const w=sin(T*9),p=D('ngoi',T);return{...p,tp:{n:[[24,-128,beo?36:20],[beo?62:44,-166,beo?26:15],[beo?34:22,(beo?-206:-206)+w*4,beo?20:13]],s:1},dau:{...p.dau,x:p.dau.x+6,y:p.dau.y+6+w*5,r:p.dau.r+.12},mat:{...p.mat,mo:0,vui:1}}}
     if(s=='itch'){const w=sin(t*34),p=D('ngoi',T);return{...p,sp:{n:[[beo?92:50,-70,beo?52:30],[beo?142:86,-150,beo?30:16],[(beo?112:78)+w*4,(beo?-226:-214)+w*7,beo?20:12]],s:0},dau:{...p.dau,x:p.dau.x+12,r:p.dau.r+.24+w*.02},mat:{...p.mat,mo:0,vui:1}}}
     if(s=='shake'){const a=1-u,w=sin(t*46);const p=D('dung',T);return{...lacDau(p,w*9*a,w*.26*a),than:p.than.map((q,i)=>[q[0],q[1]+sin(t*46-i*.9)*5*a,q[2]]),mat:{...p.mat,mo:0,vui:1},tai:{l:-w*.5*a,r:-w*.5*a},ria:w*6*a}}
@@ -50,7 +54,7 @@ export function tao(M,ch){
       if(c.s=='walk'||c.s=='run'||ten=='dien di'){const b=(c.s=='run'?K.chay:K.buoc)*z,v=abs(dx)/b;ph=(ph+(c.shift?min(v,.06):min(v,3.6*dt)))%2}   // chân bước đúng quãng đường đi được, ph chạy 2 vòng để chớp mắt đủ nhịp
       const th=c.s=='held'?-c.ang:0;const g=c.s=='held'?clamp(-(c.vx||0)/520,-1.6,1.6)*(mat<0?-1:1):0,n=max(1,Math.ceil(dt*200)),h=dt/n;   // người đu trễ theo tay kéo, nửa dưới trễ hơn nữa
       for(let k=0;k<n;k++)[14,8].forEach((w,i)=>{vl[i]=(vl[i]+w*w*h*((i?lac[0]:g)-lac[i]))/(1+2*.32*w*h);lac[i]+=vl[i]*h});
-      if(ten!=s0){tu=cu;luc=T;const nhanh=['air','land','held','pounce','scare','dien vot','dien nem','dien xoai'];dai=nhanh.includes(ten)||nhanh.includes(s0)?.11:.24;s0=ten}
+      const kieu=c.s=='sit'&&c.gon?1:c.s=='sleep'&&c.cuon?2:0;if(ten!=s0||kieu!=k0){k0=kieu;tu=cu;luc=T;const nhanh=['air','land','held','pounce','scare','dien vot','dien nem','dien xoai'];dai=nhanh.includes(ten)||nhanh.includes(s0)?.11:.24;s0=ten}
       // góc quay người: đứng thì đứng chéo, đi thì nhìn ngang; đổi hướng thì quay qua mặt chính diện chứ không lật như tờ giấy
       const goc=!beo?1:s0=='idle'?.62:s0=='lie'||s0=='sleep'?.86:c.s=='dien'?c.dien.goc??1:1,dich=(c.dir>0?1:-1)*goc;mat+=clamp(dich-mat,-dt*(beo?8:11),dt*(beo?8:11));if(beo&&abs(mat)>.02)lat=mat<0?-1:1;lung+=clamp((c.sau&&s0=='sit'?1:0)-lung,-dt*3.2,dt*3.2);
       let p=dang(c,S,z,m);const mi=c.tinh?.mi??1;if(mi!=1&&p.mat.mo>.3)p={...p,mat:{...p.mat,mo:p.mat.mo*mi}};if(c.chop>0&&p.mat.mo>.2)p={...p,mat:{...p.mat,mo:p.mat.mo*(1-c.chop),vui:-1}};const k=tu?(T-luc)/dai:1;if(k<1)p=B(tu,p,ease(k));else tu=null;cu=p;
@@ -65,6 +69,6 @@ export function tao(M,ch){
       const f=beo?lat:abs(mat)<.14?.14*(mat<0?-1:1):mat;c.top=max(26,(-(p.dau.y+p.dy)+(beo?c.do?150:96:112))*z);c.mid=[p.dau.x*f*z,-(p.dau.y+p.dy)*z];const N=[...p.than.map(n=>[n[0]-n[2]*.8,n[0]+n[2]*.8]),[p.dau.x-90,p.dau.x+90]],a=min(...N.map(n=>n[0])),b=max(...N.map(n=>n[1]));   // bề ngang để bấm chuột
       // khung vẽ ôm hết người kể cả khi văng ngang, tính theo mọi khúc thân, chân, đuôi và cái đầu
       const cr=cos(xoay),sr=sin(xoay),bx=[1e9,1e9,-1e9,-1e9],om=(x,y,r)=>{x*=f;y+=p.dy-tam;const X=x*cr-y*sr,Y=tam+x*sr+y*cr;if(X-r<bx[0])bx[0]=X-r;if(Y-r<bx[1])bx[1]=Y-r;if(X+r>bx[2])bx[2]=X+r;if(Y+r>bx[3])bx[3]=Y+r},du=p.xu>.5?26:14;
-      for(const n of p.than)om(n[0],n[1],n[2]+(c.do?64:du));for(const n of p.bung||[])om(n[0],n[1],n[2]+du);for(const n of p.duoi)om(n[0],n[1],n[2]+du);for(const k of ['tt','tp','st','sp'])for(const n of p[k].n)om(n[0],n[1],n[2]+du);om(p.dau.x,p.dau.y,c.do?224:178);for(const q of[...c.phu||[],...c.mon||[]])q.om(p,om);   // mũ áo, đồ cầm tay
+      for(const n of p.than)om(n[0],n[1],n[2]+(c.do?64:du));for(const n of p.bung||[])om(n[0],n[1],n[2]+du);for(const n of p.duoi)om(n[0],n[1],n[2]+du);for(const k of['tay','vong'])if(p[k].s>.35)for(const n of p[k].n)om(n[0],n[1],n[2]+du);for(const k of ['tt','tp','st','sp'])for(const n of p[k].n)om(n[0],n[1],n[2]+du);om(p.dau.x,p.dau.y,c.do?224:178);for(const q of[...c.phu||[],...c.mon||[]])q.om(p,om);   // mũ áo, đồ cầm tay
       moi={p,z,b:bx.map(q=>q*z),rot:xoay,tam,lat:f,x0:(f>0?a:-b)*z,x1:(f>0?b:-a)*z};return moi},
     get cuoi(){return moi}}}

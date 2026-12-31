@@ -7,8 +7,10 @@ const {min,max,PI}=Math;
 
 /* một món đồ bày, cỡ s */
 export const lamDo=(t,s)=>['dao','mai','quat'].includes(t)?new CAY.Dua(t,0,0,s):DOI[t]?new DOI[t](0,0,s):new TET[t].L(0,0,s);
-export function veMon(cr,W,H,t){const L=lamDo(t,1),rong={neu:150,noi:190,bat:120,thung:180}[t]||L.rong*2,cao={bat:92,thung:120}[t]||L.cao,z=min(H/cao,W/rong)*.96,T=i=>{const{cha,goc:[x,y]}=L.lop[i],t=L.tt[i];if(cha>=0)T(cha);cr.translate(t.x+x,t.y+y);cr.rotate(t.g);cr.scale(t.kx,t.ky);cr.translate(-x,-y)};
-  cr.save();cr.translate(W/2-({neu:36,noi:-18}[t]||0)*z,H-(H-cao*z)/2-4*z);cr.scale(z,z);L.lop.forEach((q,i)=>{if(!q.ve||L.tt[i].an)return;cr.save();T(i);q.ve(cr,L.tt[i]);cr.restore()});cr.restore()}
+/* vẽ cả món, chân món đứng ở gốc toạ độ */
+export function veCaMon(cr,L){const T=i=>{const{cha,goc:[x,y]}=L.lop[i],t=L.tt[i];if(cha>=0)T(cha);cr.translate(t.x+x,t.y+y);cr.rotate(t.g);cr.scale(t.kx,t.ky);cr.translate(-x,-y)};L.lop.forEach((q,i)=>{if(!q.ve||L.tt[i].an)return;cr.save();T(i);q.ve(cr,L.tt[i]);cr.restore()})}
+export function veMon(cr,W,H,t){const L=lamDo(t,1),rong={neu:150,noi:190,bat:120,thung:180}[t]||L.rong*2,cao={bat:92,thung:120}[t]||L.cao,z=min(H/cao,W/rong)*.96;
+  cr.save();cr.translate(W/2-({neu:36,noi:-18}[t]||0)*z,H-(H-cao*z)/2-4*z);cr.scale(z,z);veCaMon(cr,L);cr.restore()}
 /* con mèo đang ngồi (hay dáng khác); mat: chỉ lấy cái đầu */
 export function veMeoNho(M,cr,W,H,mau,ao,{mat=false,a='ngoi',t=.6}={}){if(!M.MAU[mau])return;const p=M.dang('beo',a,t),thap=!mat&&['ngu','bep','di','rinh','vuon'].includes(a);const dai=!mat&&['ngu','bep'].includes(a);let z=min(H/(mat?372:ao?540:500),W/(mat?330:dai?760:thap?640:480));if(mat){p.mat.nx=p.dau.x=p.dau.r=0;p.duoi=p.duoi.map(()=>[0,-90,10])}
   cr.save();cr.translate(W/2-(mat?0:dai?-62*z:thap?20*z:40*z),mat?(H+372*z)/2+110*z:H-10*z);cr.scale(z,z);M.cairo(cr,'beo',p,{mau,do:ao||'',lat:1,vien:max(3,1.6/z),net:max(2.6,.85/z),h:z>.4?6:9});cr.restore()}

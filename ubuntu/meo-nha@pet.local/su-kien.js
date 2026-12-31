@@ -3,7 +3,7 @@
 // Người dùng nhấc mèo giữa chừng, mở phim toàn màn hình hay đổi cỡ thì buổi diễn dừng ngay và cũng dọn sạch.
 import * as V from './do-vat.js';
 import {clamp,mix,em,MU} from './do-vat.js';
-import {duoc,tuBay,nghiGiua} from './dieu-khien.js';
+import {duoc,tuBay} from './dieu-khien.js';
 
 const {sin,cos,abs,min,max,PI,floor,ceil,round,sign,hypot,sqrt,random}=Math,TAU=2*PI;
 const rnd=(a,b)=>a+random()*(b-a),pick=a=>a[random()*a.length|0],chance=p=>random()<p;
@@ -28,13 +28,13 @@ export class Vat {
 /* ======================== một buổi diễn ======================== */
 class Dien {
   constructor(sk,su,con){this.sk=sk;this.su=su;this.con=con;this.muonDs=new Set;this.vatDs=new Set;this.t=0}
-  get S(){return this.sk.S}get nha(){return this.sk.nha}
+  get S(){const L=this.ds;return L?.length?L.reduce((a,q)=>a+q.pet.S,0)/L.length:this.con?.pet.S||this.sk.S}get nha(){return this.sk.nha}
   c(con=this.con){return con.pet.cat}
   /* ---- mượn mèo, bảo nó làm dáng ---- */
   muon(con,k='ngoi',o){const c=con.pet.cat;c.cut=null;c.q=c.after=null;c.set('dien',{dien:{k,...o}});this.muonDs.add(con);return c}
   dang(con,k,o){const c=con.pet.cat;if(c.dien?.k!=k)c.t=0;c.dien={k,...o};return c}
   tha(con,s,o){this.muonDs.delete(con);const c=con.pet.cat;c.phu2=null;if(c.s=='dien'){if(s)c.set(s,o);else if(c.on)c.set('sit',{dur:rnd(1.5,3)});else{c.Y=min(c.Y,this.san(con).y-4);c.set('air',{vx:0,vy:0,...o})}}}   // đang rơi qua cổng mà bị cắt ngang thì đừng để kẹt dưới sàn
-  vat(o){const v=new Vat(this.sk,o);this.vatDs.add(v);return v}
+  vat(o){const v=new Vat(this.sk,{s:this.S,...o});this.vatDs.add(v);return v}
   bo(...L){for(const v of L)if(this.vatDs.delete(v)&&v.co)may.vatBo(v.id)}
   noi(con,s,giay=1.5){con.pet.say(s,giay)}
   phu(con,...L){this.c(con).phu2=L.length?L.map(k=>MU[k]):null}
@@ -83,7 +83,7 @@ function*len(d){
 }
 
 function*thung(d){
-  const{con,S}=d,c=d.c(),f=d.san(),nhan=pick(['HÀNG DỄ CƯNG','XE CỦA MÈO','CẤM MỞ','MÈO TƯƠI']),b={x:clamp(c.X+pick([-1,1])*rnd(150,240)*S,f.x0+95*S,f.x1-95*S),y:f.y-480*S,g:0,vx:0};if(abs(b.x-c.X)<100*S)b.x=c.X<(f.x0+f.x1)/2?c.X+170*S:c.X-170*S;
+  const{con,S}=d,c=d.c(),f=d.san(),nhan=pick(['MEO','MEO MEO','MEO!','MEO?']),b={x:clamp(c.X+pick([-1,1])*rnd(150,240)*S,f.x0+95*S,f.x1-95*S),y:f.y-480*S,g:0,vx:0};if(abs(b.x-c.X)<100*S)b.x=c.X<(f.x0+f.x1)/2?c.X+170*S:c.X-170*S;
   let bep=0,mo=1;const o=[-90,-92,90,14],sau=d.vat({o,ve:cr=>{cr.scale(1+bep*.1,1-bep*.2);V.thungSau(cr,mo)}}).dat(con,false),truoc=d.vat({o,cham:[-60,-58,60,0],xuyen:false,ve:cr=>{cr.scale(1+bep*.1,1-bep*.2);V.thungTruoc(cr,nhan)},bam(){rung=1}}).dat(con,true);let rung=0;
   const xep=()=>{for(const v of [sau,truoc]){v.x=b.x+(rung>0?sin(rung*60)*4*S:0);v.y=b.y;v.g=b.g;v.ban=true}};xep();
   let vy=0,nay=0;d.dang(con,'ngoi',{});while(nay<3){const dt=yield;vy+=1900*S*dt;b.y+=vy*dt;if(b.y>f.y){b.y=f.y;nay++;if(nay==1){d.noi(con,'!?',.9);d.bui(con,8,b.x)}bep=.9/nay;vy=-vy*.32}bep*=Math.exp(-9*dt);c.dien.nhin=[b.x,b.y-40*S];c.dir=sign(b.x-c.X);xep()}
@@ -163,7 +163,7 @@ function*diaBay(d){
   d.dang(con,'rinh',{a:.3,w:1.2,nhin:null});yield*d.cho(.7,(u,dt)=>{bay(dt,c.X,tren);k=em(u)});d.noi(con,'MÉOOOO!!!',1.6);
   // bị hút lên
   c.on=null;d.dang(con,'nem');yield*d.cho(2.6,(u,dt)=>{bay(dt,b.x,tren);c.X=mix(c.X,tau.x,1-Math.exp(-5*dt));c.Y=mix(f.y,tren+44*S,em(u));c.dien.xoay=em(u)*TAU*1.5;c.dien.co=mix(1,.16,em((u-.35)/.65))});
-  c.dien.an=true;khach=mau;yield*d.cho(.5,(u,dt)=>{bay(dt,b.x,tren);k=1-em(u)});for(const s of ['BÍP BÚP','ZZZT!']){lac=.6;const v=d.vat({x:b.x,y:b.y-66*S,o:[-60,-16,60,8],ve:cr=>V.chu(cr,s,0,0,14,'#3aa657',V.TRANG)});yield*d.cho(.9,(u,dt)=>{bay(dt,b.x,tren);v.x=tau.x;v.y=tau.y-(62+u*10)*S});d.bo(v)}
+  c.dien.an=true;khach=mau;yield*d.cho(.5,(u,dt)=>{bay(dt,b.x,tren);k=1-em(u)});for(const s of ['MEO?','MEO!!']){lac=.6;const v=d.vat({x:b.x,y:b.y-66*S,o:[-60,-16,60,8],ve:cr=>V.chu(cr,s,0,0,14,'#3aa657',V.TRANG)});yield*d.cho(.9,(u,dt)=>{bay(dt,b.x,tren);v.x=tau.x;v.y=tau.y-(62+u*10)*S});d.bo(v)}
   // vọt sang chỗ khác rồi thả xuống
   const x2=clamp(b.x<(f.x0+f.x1)/2?f.x1-rnd(140,320)*S:f.x0+rnd(140,320)*S,f.x0+90*S,f.x1-90*S);yield*d.cho(1.5,(u,dt)=>bay(dt,x2,tren-sin(u*PI)*40*S,4));yield*d.cho(.5,(u,dt)=>{bay(dt,x2,tren);k=em(u)});
   c.X=tau.x;khach=null;d.phu(con,'angTen');d.dang(con,'xach',{co:.16,nhin:null});yield*d.cho(2.2,(u,dt)=>{bay(dt,x2,tren);c.X=tau.x;c.Y=mix(tren+44*S,f.y,em(u));c.dien.co=mix(.16,1,em(u*1.8));c.dien.xoay=sin(u*9)*.12});
@@ -184,13 +184,13 @@ function*congThan(d){
 
 function*caMap(d){
   const{con,S}=d,c=d.c(),f=d.san(),h=c.X<(f.x0+f.x1)/2?-1:1,s={x:h>0?f.x1-30*S:f.x0+30*S,len:0,dir:-h},v=d.vat({x:s.x,y:f.y+2*S,hz:26,o:[-56,-48,56,4],ve:(cr,t)=>{cr.scale(s.dir,1);V.vay(cr,t,s.len)}}).dat(con,true);let nhip=0,i=0;
-  const troi=(dt,x,toc)=>{const a=x-s.x;if(abs(a)>2)s.dir=sign(a);s.x+=sign(a)*min(abs(a),toc*S*dt);v.x=s.x;if((nhip-=dt)<0){nhip=clamp(abs(s.x-c.X)/S/520,.28,.8);const q=d.vat({x:s.x,y:f.y-54*S,o:[-36,-16,36,8],ve:cr=>V.chu(cr,i++%2?'TÙNG':'tùng',0,0,12+min(6,i*.6),'#3b4a5c',V.TRANG)});q.het=.4}return abs(x-s.x)<3};
+  const troi=(dt,x,toc)=>{const a=x-s.x;if(abs(a)>2)s.dir=sign(a);s.x+=sign(a)*min(abs(a),toc*S*dt);v.x=s.x;if((nhip-=dt)<0){nhip=clamp(abs(s.x-c.X)/S/520,.28,.8);const q=d.vat({x:s.x,y:f.y-54*S,o:[-36,-16,36,8],ve:cr=>V.chu(cr,i++%2?'MEO':'meo',0,0,12+min(6,i*.6),'#3b4a5c',V.TRANG)});q.het=.4}return abs(x-s.x)<3};
   d.dang(con,'ngoi',{nhin:null});c.dir=-h;yield*d.cho(.8,(u,dt)=>{s.len=em(u);troi(dt,s.x-h*20*S,40)});
   while(!troi(yield,c.X+h*210*S,190));c.dir=h;d.dang(con,'dung',{nhin:[s.x,f.y]});d.noi(con,'?',.8);yield*d.cho(.7,(u,dt)=>troi(dt,s.x-h*9*S,30));d.dang(con,'rinh',{a:.2,w:1.6,sua:p=>({...p,mat:{...p.mat,mo:1.2},tai:{l:-.7,r:.7}})});d.noi(con,'MÉOOO!!!',1.3);yield*d.cho(1,(u,dt)=>troi(dt,c.X+h*90*S,90));
   yield*d.nhay(con,clamp(c.X+h*250*S,f.x0+50*S,f.x1-50*S),f.y,{cao:170,giay:.85,san:true,f:(u,dt)=>troi(dt,c.X,170)});d.bui(con);c.dir=sign(s.x-c.X)||1;const luon=function*(){d.dang(con,'rinh',{a:.2,w:1.6});for(let n=0;n<6;n+=.016){const dt=yield;if(troi(dt,c.X-c.dir*-86*S,210))break}};yield*luon();yield*d.cho(.5);
   // hoá ra…
   yield*d.cho(.35,u=>{s.len=1-em(u)});d.bo(v);const ca=d.vat({x:s.x,y:f.y+40*S,hz:26,o:[-36,-50,30,12],xuyen:false,bam(){d.noi(con,'MEO!',1)},ve:(cr,t)=>V.caVang(cr,t)}).dat(con,true);const ho=d.vat({x:s.x,y:f.y,hz:20,o:[-50,-12,50,12],ve:(cr,t)=>V.hoNuoc(cr,t,.72)}).dat(con,false);
-  yield*d.cho(.5,u=>{ca.y=f.y+mix(40,-3,em(u))*S;ca.s=S*em(u*1.6);ho.ban=true});const n=d.vat({x:s.x,y:f.y-62*S,o:[-40,-16,40,8],ve:cr=>V.chu(cr,'Blúp.',0,0,14,'#e07a1c',V.TRANG)});d.dang(con,'ngoi',{nhin:[s.x,f.y-10*S],sua:p=>({...p,mat:{...p.mat,mo:1.2}})});yield*d.cho(1.6);d.bo(n);d.noi(con,'…',1);yield*d.cho(.9);
+  yield*d.cho(.5,u=>{ca.y=f.y+mix(40,-3,em(u))*S;ca.s=S*em(u*1.6);ho.ban=true});const n=d.vat({x:s.x,y:f.y-62*S,o:[-40,-16,40,8],ve:cr=>V.chu(cr,'meo.',0,0,14,'#e07a1c',V.TRANG)});d.dang(con,'ngoi',{nhin:[s.x,f.y-10*S],sua:p=>({...p,mat:{...p.mat,mo:1.2}})});yield*d.cho(1.6);d.bo(n);d.noi(con,'…',1);yield*d.cho(.9);
   yield*d.cho(.8,u=>{ca.x=s.x;ca.y=f.y-3*S-4*u*(1-u)*90*S;ca.g=mix(-.7,.9,u);ca.s=S*(1-em((u-.8)*5));ca.ban=true});yield*d.cho(.3,u=>{ho.s=S*(1-em(u));ho.ban=true});d.bo(ca,ho);d.dang(con,'xoai',{});d.noi(con,'MEO…',1.4);yield*d.cho(2.2)
 }
 
@@ -272,7 +272,7 @@ function*chupAnh(d){
   yield*d.cho(.8);const dang={k:'ngoi',nhin:null,sua:kieu};d.dang(con,'ngoi',dang);const n=d.vat({x,y:y-76*S,o:[-20,-22,20,6],ve:cr=>V.chu(cr,String(so),0,0,20,'#e5484d',V.TRANG)});let so=3;for(;so>0;so--){n.ban=true;yield*d.cho(.6)}d.bo(n);
   sang=1;m.ban=true;const l=d.vat({x,y:y-44*S,hz:60,o:[-200,-200,200,200],ve:(cr,t)=>V.loe(cr,min(1,t/.35))});d.noi(con,'MEO!',.7);yield*d.cho(.36);d.bo(l);sang=0;m.ban=true;const[nam,th,ng]=may.gio(),hai=v=>String(v).padStart(2,'0'),o=d.nha._opt,p0=kieu(V2.dang('beo','ngoi',.6)),xoay=rnd(-.10,.10);
   // tấm ảnh lấy liền, trong ảnh đúng là con mèo này
-  const X=c.X+h*20*S,a=d.vat({x,y:y-80*S,s:S*.2,o:[-66,-76,66,76],xuyen:false,bam(){xong=true;d.noi(con,'MEO!',1.2)},ve:cr=>V.khungAnh(cr,`${hai(ng)}.${hai(th)}.${nam}`,cr=>{cr.translate(0,34);cr.scale(.235,.235);V2.cairo(cr,'beo',p0,{mau:d.nha._ma(con.i),lat:h,vien:o.rim?5:0,net:4,h:9})})});let xong=false;a.dat(con,true);
+  const X=c.X+h*20*S,a=d.vat({x,y:y-80*S,s:S*.2,o:[-66,-76,66,76],xuyen:false,bam(){xong=true;d.noi(con,'MEO!',1.2)},ve:cr=>V.khungAnh(cr,cr=>{cr.translate(0,34);cr.scale(.235,.235);V2.cairo(cr,'beo',p0,{mau:d.nha._ma(con.i),lat:h,vien:o.rim?5:0,net:4,h:9})})});let xong=false;a.dat(con,true);
   yield*d.cho(.6,u=>{a.s=S*mix(.2,1.05,em(u));a.x=mix(x,X+h*30*S,em(u));a.y=y-mix(60,212,em(u))*S;a.g=(1-u)*2*h+xoay;a.ban=true});d.dang(con,'ngoi',{nhin:[a.x,a.y]});yield*d.cho(.7);d.noi(con,pick(['MEO!','MEO MEO!']),1.8);for(let t=0;t<6&&!xong;t+=yield){a.y=y-212*S+sin(t*1.6)*5*S}
   yield*d.cho(.6,u=>{a.y=y-212*S-em(u)*260*S;a.s=S*1.05*(1-em(u)*.7);a.g=xoay+u*u*h*1.5;a.ban=true;m.s=S*(1-em(u));m.ban=true})
 }
@@ -332,8 +332,8 @@ export const SU=[
   {ma:'diabay',t:'Đĩa bay',f:diaBay,san:1,nang:1.6},{ma:'cong',t:'Cổng thần kỳ',f:congThan,san:1,nang:1.6},{ma:'sieu',t:'Siêu mèo',f:sieuMeo,san:1,nang:1.6},{ma:'camap',t:'Cá mập?!',f:caMap,san:1,nang:2},{ma:'dua',t:'Quả dưa chuột',f:duaChuot,san:1,nang:2},null,
   {ma:'mua',t:'Đám mây khó tính',f:mayMua,cao:250,nang:2.5},{ma:'buom',t:'Bướm, tối thì đom đóm',f:buom,cao:250,nang:3},{ma:'nhac',t:'Nhảy theo nhạc',f:nhac,het:1,nang:1.5},{ma:'mo',t:'Nằm mơ',f:giacMo,cao:210,nang:0},{ma:'du',t:'Nhảy dù',f:nhayDu,het:1,nang:0},{ma:'phao',t:'Pháo hoa',f:phaoHoa,san:1,het:1,nang:.5},null,
   {ma:'dualon',t:'Đua mèo (từ 2 con)',f:duaMeo,san:1,het:1,it:2,nang:3},{ma:'thap',t:'Tháp mèo (từ 2 con)',f:thapMeo,san:1,het:1,it:2,nang:3}];
-/* đưa cho túi trò ngẫu nhiên của choi.js, xem ngau() bên đó */
-export const NGOAI=sk=>SU.filter(q=>q&&q.nang>0).map(q=>({ma:q.ma,it:q.it||1,ngoai:1,l:()=>sk.bat(q.ma,true)}));
+/* đưa cho bộ chọn trò của choi.js, xem _hop() bên đó. Chuyện tự xảy ra đều do bên đó bốc, để tỷ lệ tính chung một chỗ */
+export const NGOAI=sk=>SU.filter(q=>q&&q.nang>0).map(q=>({ma:q.ma,it:q.it||1,ngoai:1,l:tay=>sk.bat(q.ma,tay)}));
 // mùng một Tết theo lịch Việt Nam
 const TET={2027:[2,6],2028:[1,26],2029:[2,13],2030:[2,2],2031:[1,23],2032:[2,11],2033:[1,31],2034:[2,19],2035:[2,8]};
 export function muaLe([nam,th,ng]){const n=(t,g)=>t*31+g,h=n(th,ng),T=TET[nam];if(T&&h>=n(...T)-3&&h<=n(...T)+5)return'nonLa';if(th==12&&ng>=30||th==1&&ng<=2)return'muTiec';if(th==12&&ng>=18&&ng<=26)return'muNoel';if(th==10&&ng>=28)return'muPhuThuy';return null}
@@ -341,7 +341,7 @@ export function muaLe([nam,th,ng]){const n=(t,g)=>t*31+g,h=n(th,ng),T=TET[nam];i
 let V2=null;
 /* ======================== người bày trò ======================== */
 export class SuKien {
-  constructor(nha){this.nha=nha;V2=nha.M;this.so=1;this.dien=null;this.hen=rnd(50,100);this.gan=[];this.deoDs=[];this.nhacAt=0;this.nhacLau=0;this.phutAt=0;this.daPhao=''}
+  constructor(nha){this.nha=nha;V2=nha.M;this.so=1;this.dien=null;this.deoDs=[];this.nhacAt=0;this.nhacLau=0;this.phutAt=0;this.daPhao=''}
   get S(){return this.nha._opt.size}
   /* các trò của choi.js: hai bên không diễn cùng lúc */
   get bay(){return this.nha.bay}
@@ -389,9 +389,7 @@ export class SuKien {
     if((this.nhacAt-=dt)<=0){this.nhacAt=.5;this.nhacLau=may.tieng()>.03?this.nhacLau+.5:max(0,this.nhacLau-1);if(this.nhacNghi>0)this.nhacNghi-=.5;else if(this.nhacLau>14&&duoc(o,'nhac')&&this.bat({...SU.find(q=>q?.ma=='nhac'),nghe:1})){this.nhacLau=0;this.nhacNghi=rnd(240,480);return}}
     // con nào ngủ say thì có lúc mơ
     if((this.moAt=(this.moAt??25)-dt)<=0){this.moAt=rnd(40,110);if(duoc(o,'mo')&&this.nha.meo.some(q=>q.pet.cat.s=='sleep'&&q.pet.cat.t>6)&&this.bat('mo'))return}
-    if((this.hen-=dt)>0)return;if(may.nghi()>240){this.hen=20;return}
-    const L=SU.filter(q=>q&&q.nang>0&&duoc(o,q.ma)&&!this.gan.includes(q.ma)&&(q.it||1)<=this.nha.meo.length);if(!L.length){this.hen=30;return}let t=random()*L.reduce((a,q)=>a+q.nang,0),su=L.at(-1);for(const q of L)if((t-=q.nang)<0){su=q;break}
-    if(this.bat(su)){this.gan=[su.ma,...this.gan].slice(0,9);this.hen=rnd(150,360)*nghiGiua(o)}else this.hen=rnd(6,14)}
+    }
 
   /* nhìn đồng hồ: đang mùa lễ nào thì đội mũ đó; giao thừa thì gọi cả nhà dậy đốt pháo hoa, mỗi năm mới một lần. Nhắc nghỉ, nhắc ngủ, pin yếu nằm ở gio-giac.js */
   _moiPhut(){const T=may.gio(),[nam,th,ng,g]=T,ngay=`${nam}-${th}-${ng}`,L=this._mua=muaLe(T),tet=TET[nam]&&th==TET[nam][0]&&ng==TET[nam][1],nha=this.nha;if(!duoc(nha._opt,'phao')||this.dien||this.bay?.ban||may.nghi()>90||this.daPhao==ngay)return;

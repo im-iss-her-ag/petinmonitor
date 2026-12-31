@@ -64,7 +64,9 @@ const W1='#ffffff',MAU={
  xam:{ten:'Xám tro',than:'#868d97',net:'#f4f6f8',vien:W1,mat:'#f3b03c',hong:'#d99aa4'}};
 
 /* dáng: than (4 nút), chân tt/tp/st/sp (3 nút, kèm độ rõ nét trắng), duoi (6 nút), dau, mat */
-const D0={dau:{x:0,y:-200,r:0,sx:1,sy:1},mat:{mo:1,vui:0,nx:0,ny:0,mieng:0,gian:0,hoa:0,quay:0},tai:{l:0,r:0},xu:0,dy:0,dat:1,ria:0,duoiTruoc:0,huong:1};
+const D0={dau:{x:0,y:-200,r:0,sx:1,sy:1},mat:{mo:1,vui:0,nx:0,ny:0,mieng:0,luoi:0,gian:0,hoa:0,quay:0},tai:{l:0,r:0},xu:0,dy:0,dat:1,ria:0,duoiTruoc:0,huong:1,
+ // vẽ đè lên trước mặt: tay đưa lên mặt, đuôi vòng ra trước. s dưới .35 thì chưa hiện
+ tay:{n:[[40,-120,34],[44,-60,24],[38,-19,19]],s:0},vong:{n:[[150,-24,20],[128,-20,20],[96,-16,21],[70,-16,22]],s:0}};
 const leg=(x0,y0,x1,y1,r0,r1,b=0,s=1)=>({n:[[x0,y0,r0],[mix(x0,x1,.55)+b,mix(y0,y1,.55),mix(r0,r1,.62)],[x1,y1-r1,r1]],s});
 // bung: khối bụng mỡ (2 nút, lắc theo lò xo) · ngan: hai nếp ngấn mỡ · huong: 1 = dáng nhìn ngang, 0 = dáng nhìn thẳng
 const KHONG=[0,1].map(()=>({n:[[0,-100],[0,-100],[0,-100]],s:0}));
@@ -124,7 +126,23 @@ const NEM=t=>{const f=(o,a=26)=>sin(t*19+o)*a,g=(o,a=22)=>cos(t*19+o)*a;return m
 const XOAI=(n,t)=>{const w=t*TAU/1.5,l=sin(w),h=cos(w),d=sin(t*TAU/.5)*3;return mk({huong:0,bung:[[-48+l*5,-66+n*14,88+n*10],[48+l*5,-66+n*14,88+n*10]],ngan:[{n:[[-126,-106+n*16],[-104,-93+n*16],[-70,-100+n*16]],s:1},{n:[[126,-106+n*16],[104,-93+n*16],[70,-100+n*16]],s:1}],than:[[l*13,-206+n*34,64],[l*8,-152+n*26,102+n*8],[l*3,-100+n*12,134+n*10],[0,-86+n*6,138+n*14]],
   tt:{n:[[-66+l*6,-140+n*18,34],[-118+l*4,-122+n*10,25],[-150-n*16,-112-n*22+d*2,20]],s:.8},tp:{n:[[66+l*6,-140+n*18,34],[118+l*4,-122+n*10,25],[150+n*16,-112-n*22-d*2,20]],s:.8},st:{n:[[-62,-44,44],[-92-n*8,-30,33],[-116-n*14,-31,28]],s:0},sp:{n:[[62,-44,44],[92+n*8,-30,33],[116+n*14,-31,28]],s:0},
   duoi:wave([[104,-34,22],[160,-24,19],[206,-26,22],[238,-52,27],[238,-90,31],[232,-102,31]],t,16,TAU/.9),dau:{x:l*22,y:-240+n*36+h*5,r:l*.15,sx:1.02+n*.05,sy:.98-n*.07},mat:{mo:1,hoa:1,quay:t*7,nx:l*.18,ny:.05,mieng:.34},tai:{l:-.34+l*.12,r:.34+l*.12}})};
-C.beo.them={RINH,VOT,NEM,XOAI};
+/* mấy dáng thường ngày của mèo thật, mỗi việc một dáng riêng để không việc nào trông giống việc nào */
+// nhồi bột: ngồi chồm về trước, hai tay thay nhau nhấc lên ấn xuống; w từ -1 đến 1 là tay nào đang nhấc
+const CO=(p,k)=>({...p,[k]:{n:p[k].n.map((q,i)=>[q[0]*.9,-130+i*22,q[2]]),s:0}});   // giấu một tay vào người
+const NHOI=(w,t)=>{const p=B.ngoi(t),L=max(0,w),R=max(0,-w);return{...p,than:[[w*8,-196,66],[w*6,-146,104],[w*2,-104,130],[0,-92,134]],tt:leg(-42,-112,-50,-L*46,37,21,-6),tp:leg(42,-112,50,-R*46,37,21,6),dau:{...p.dau,x:w*13,y:-226+abs(w)*3,r:w*.09},mat:{...p.mat,mo:0,vui:1,nx:w*.2,ny:.5},tai:{l:-.08,r:.08}}};
+// liếm tay: tay đưa lên sát miệng, đầu cúi xuống liếm; w từ -1 đến 1 là nhịp lưỡi
+const LIEM_TAY=(w,t)=>{const p=B.ngoi(t);return{...CO(p,'tp'),tay:{n:[[58,-104,35],[74,-150,28],[30,-190+w*3,23]],s:1},dau:{...p.dau,x:p.dau.x+7,y:p.dau.y+16+w*5,r:.13+w*.03},mat:{...p.mat,mo:0,vui:1,ny:.25,nx:.12,luoi:max(0,w)}}};
+// rửa mặt: tay vòng qua sau tai rồi vuốt xuống má. u từ 0 đến 1 là một vòng
+const RUA=(u,t)=>{const p=B.ngoi(t),k=sin(u*PI),x=mix(34,86,k),y=mix(-196,-330,k);return{...CO(p,'tp'),tay:{n:[[60,-104,35],[108+k*14,-168-k*42,29],[x,y,24]],s:1},dau:{...p.dau,x:p.dau.x+8,y:p.dau.y+14-k*8,r:.06+.18*k},mat:{...p.mat,mo:0,vui:1,ny:.15},tai:{l:0,r:.75*k}}};
+// cuộn tròn ngủ: lưng khum, đầu gối lên đuôi, đuôi vòng ra che cằm
+const CUON=t=>{const b=sin(t*TAU/4),p=B.ngu(0);return{...p,bung:[[24,-70-b*2,88+b*3],[-44,-70-b*2,92+b*3]],ngan:[{n:[[-112,-110],[-90,-66],[-104,-28]],s:.8},{n:[[0,0],[0,0],[0,0]],s:0}],than:[[58,-82-b*2,88],[6,-102-b*6,108+b*4],[-52,-100-b*6,110+b*4],[-88,-76-b*3,96+b*2]],
+  tt:{n:[[40,-60,30],[30,-40,24],[20,-24,18]],s:0},tp:{n:[[50,-60,30],[40,-40,24],[30,-24,18]],s:0},duoi:[[-60,-60,4],[-58,-60,4],[-56,-60,4],[-54,-60,4],[-52,-60,4],[-50,-60,4]],vong:{n:[[-128,-36,24],[-66,-20,22],[6,-19,23],[72,-24,26],[122,-40,29],[134,-52,28]],s:1},
+  dau:{x:66,y:-106+b*2.5,sx:1.03,sy:.93-b*.012,r:.14},mat:{...p.mat,mo:0,vui:-1,nx:.15,ny:.35},tai:{l:-.12,r:.22}}};
+// kêu: ngẩng đầu, miệng mở nhỏ, mắt vẫn nhìn; o: há tới đâu
+const KEU=(o,t)=>{const p=B.ngoi(t);return{...p,dau:{...p.dau,y:p.dau.y-10*o,r:p.dau.r-.05*o},mat:{...p.mat,mo:1-.25*o,ny:-.3*o,mieng:.55*o},tai:{l:-.10*o,r:.10*o}}};
+// ngồi gọn, đuôi quấn quanh hai chân trước
+const GON=t=>{const p=B.ngoi(t),w=max(0,sin(t*TAU/3.4));return{...p,duoi:[[96,-34,22],[90,-30,20],[84,-28,20],[78,-28,20],[72,-28,20],[70,-28,20]],vong:{n:[[112,-34,24],[126,-22,21],[72,-15,21],[6,-15,23],[-46,-17-w*5,26],[-60,-20-w*16,26]],s:1}}};
+C.beo.them={RINH,VOT,NEM,XOAI,NHOI,LIEM_TAY,RUA,CUON,KEU,GON};
 
 /* ---- GẦY ---- */
 const gait=(t,T,off,x,y,A,H,r0,r1,b=0,s=1,D=.6)=>{const u=((t/T+off)%1+1)%1,fx=u<D?mix(A,-A,u/D):mix(-A,A,ease((u-D)/(1-D))),q=u<D?0:sin(PI*(u-D)/(1-D));return leg(x,y,x+fx,-q*H,r0,r1,b-q*b*2,s)};
@@ -194,7 +212,7 @@ const khuc2=(P,a,b,k=1.04)=>{const m=P.length-1,N=[];for(let i=0;i<4;i++){const 
 const canh=(x,y,r,n,k=.62,g0=0,z=1)=>Array.from({length:n*8},(_,i)=>{const a=i/(n*8)*TAU+g0,q=r*(k+(1-k)*abs(cos(a*n/2-g0*n/2)));return[x+cos(a)*q*z,y+sin(a)*q]});   // bông hoa n cánh
 const VANG='#f6c445',THO=(g,x,y,r,z=1)=>{g(VANG,ell(x,y,r*z,r,0,20));g(null,ell(x,y,r*.74*z,r*.74,0,18));for(const[a,b,w,h]of[[0,0,.13,1.1],[0,-.30,.8,.12],[0,.02,1.0,.12],[0,.33,.8,.12]])g(VANG,[[x+(a-w/2)*r*z,y+(b-h/2)*r],[x+(a+w/2)*r*z,y+(b-h/2)*r],[x+(a+w/2)*r*z,y+(b+h/2)*r],[x+(a-w/2)*r*z,y+(b+h/2)*r]])};
 const HOA5=(g,x,y,r,m,n='#ffd84d',z=1)=>{g(m,canh(x,y,r,5,.55,-PI/2,z));g(n,ell(x,y,r*.27*z,r*.27,0,10))};
-const rau=(g,m)=>{if(g.sau)return;m=['#000000','#868d97','#b19878'].includes(g.A.than)?'#f1ece0':m;for(const d of [-1,1])g.mat(m,brush(qc([d*5,41],[d*26,40],[d*44,58],8),7,8,2));g.mat(m,blob([[-15,74],[0,70],[15,74],[12,96],[3,122],[-3,122],[-12,96]],3))};
+const rau=(g,m)=>{if(g.sau)return;m=g.A.sang?'#ffffff':['#000000','#868d97'].includes(g.A.than)?'#f1ece0':m;const F=(x,y)=>{const e=g.cau(x,y);return[e[0],e[1]]},c=g.cau(0,66),k=max(.45,c[2]);for(const d of [-1,1])if(g.cau(d*26,48)[2]>.12)g.mat(m,brush(qc(F(d*5,41),F(d*26,40),F(d*44,58),8),7,8,2));g.mat(m,blob([[-15,74],[0,70],[15,74],[12,96],[3,122],[-3,122],[-12,96]].map(q=>[c[0]*(1-max(0,q[1]-74)*.0035)+q[0]*k,c[1]+q[1]-66]),3))};
 const kheMu=(g,m,m2)=>{const x=g.x;for(let i=0;i<3;i++)g.dau(i%2?m2:m,blob([[x-72+i*5,-78-i*13],[x-40,-94-i*14],[x,-99-i*14],[x+40,-94-i*14],[x+72-i*5,-78-i*13],[x+66-i*5,-100-i*13],[x+36,-118-i*13],[x,-123-i*13],[x-36,-118-i*13],[x-66+i*5,-100-i*13]],3))};
 const DO={
  thayboi:{bo:'tet',ten:'Thầy bói',ao:{m:'#cf2432',v:VANG,t:.94,tay:.62,co:VANG},
@@ -286,7 +304,7 @@ Object.assign(DO,{
   sauThan:g=>{const n=g.p.than[3],k=g.h>=.5,a=k?[n[0]-40,n[1]-50]:[-96,-60];[['#2f7fb5',-1.05],['#2f9e63',-.6],['#d9363e',-.15]].forEach(([m,u],i)=>g.ngoai(m,brush(qc(a,[a[0]-70,a[1]-60+u*46],[a[0]-86+i*2,a[1]+18+u*66],12),20,30,8)))},
   than:g=>{if(g.h<.5)return rai(g,[[.36,-.8],[.36,.8],[.72,-.9],[.72,.9],[1.02,-.8],[1.02,.8]],[],(x,y)=>g.than('#ffd257',blob([[x-14,y-10],[x+14,y-10],[x,y+16]],4)));const q=tren(g.W,.42,-.1);g.than('#c8611a',blob([[q[0]+62,q[1]-20],[q[0]+20,q[1]-44],[q[0]-50,q[1]-34],[q[0]-84,q[1]+2],[q[0]-58,q[1]+10],[q[0]-66,q[1]+30],[q[0]-34,q[1]+28],[q[0]-30,q[1]+48],[q[0]+24,q[1]+36]],4));g.than('#ffd257',brush(qc([q[0]+40,q[1]],[q[0],q[1]+14],[q[0]-40,q[1]],8),4,7,3))},
   trum:g=>{const x=g.x;g.dau('#e0322f',blob([[x-46,-104],[x-58,-146],[x-30,-150],[x-22,-168],[x+4,-178],[x+18,-156],[x+44,-162],[x+56,-134],[x+44,-104]],5));const ok=TRUM(g,'#ef8a2c','#ffe7b0',.06);if(!ok)return;const u=g.x*2;for(const d of [-1,1]){g.dau('#ffffff',tron(u+d*42,-94,14),0);g.dau('#1d1a17',tron(u+d*41,-93,8),0);g.dau('#ffffff',tron(u+d*41-2,-96,2.6),0)}g.dau('#ffc22e',blob([[u-24,-84],[u,-98],[u+24,-84],[u+8,-60],[u,-50],[u-8,-60]],4),0);g.dau('#d9901a',brush([[u-20,-80],[u,-76],[u+20,-80]],3,5,3),0)},
-  mat:g=>{if(g.sau)return;const e=g.cau(0,92);g.mat('#e0322f',blob([[e[0]-16,86],[e[0],80],[e[0]+16,86],[e[0]+15,112],[e[0]+5,122],[e[0],106],[e[0]-5,122],[e[0]-15,112]],4))}},
+  mat:g=>{if(g.sau)return;const e=g.cau(0,72);g.mat('#e0322f',blob([[-16,14],[0,8],[16,14],[15,40],[5,50],[0,34],[-5,50],[-15,40]].map(q=>[e[0]+q[0],e[1]+q[1]]),4))}},
  tuat:{bo:'giap',ten:'Tuất',ao:{m:'#e2ab6c',v:'#fff3df',t:.95,tay:.62,co:'#3f7fc1'},than:g=>{rai(g,[[.98,-.84,30]],[[.30,-.66,36],[.74,-.52,30]],(x,y,r)=>g.than('#9a6236',ell(x,y,r,r*.8,.3,22)));bungSang(g,'#fff3df')},
   sauDau:g=>{if(g.sau)return;const[a,b]=g.C;g.than('#fffdf6',[[a-17,b-6],[a+17,b-6],[a+17,b+6],[a-17,b+6]]);for(const u of [-1,1])for(const v of [-1,1])g.than('#fffdf6',tron(a+u*18,b+v*6,8))},
   trum:g=>{const ok=TRUM(g,'#e2ab6c','#fff3df');doi(g,(d,f)=>f('#9a6236',[[56,-116],[98,-124],[140,-84],[150,-22],[126,8],[104,-22],[86,-72]]));if(ok){const x=g.x*2;g.dau('#2a211c',blob([[x-15,-90],[x,-96],[x+15,-90],[x+9,-78],[x,-73],[x-9,-78]],4),0);for(const d of [-1,1])g.dau('#7d4c28',ell(x+d*36,-100,9,6,d*.3,14),0)}}},
@@ -405,9 +423,9 @@ function build(ch,p,o={}){
   const sk=blob(K.dau,nho?4:7),eL=beo?rpoly(ear(K.tai.l,'l'),K.tai.bo):blob(ear(K.tai.l,'l'),nho?3:6),eR=beo?rpoly(ear(K.tai.r,'r'),K.tai.bo):blob(ear(K.tai.r,'r'),nho?3:6);
   const hs=[],hp=[[eL,[sk]],[eR,[sk]],[sk,[eL,eR]]];
   // ria mèo gầy: nét đen vươn ra ngoài
-  if(!beo){const R=[[[-84,42],[-108,52],[-132,64]],[[-74,50],[-96,70],[-114,92]],[[-60,55],[-74,78],[-86,98]],[[84,28],[112,26],[142,30]],[[84,38],[110,42],[138,54]],[[80,46],[100,56],[122,76]]];R.forEach((q,i)=>{const e=[q[2][0],q[2][1]+(p.ria||0)*2.5];parts.push({m:K.den,p:brush(qc(q[0],q[1],e).map(X),6.5,i==3?3.4:5,2),v:.55})})}
+  if(!beo){const R=[[[-84,42],[-108,52],[-132,64]],[[-74,50],[-96,70],[-114,92]],[[-60,55],[-74,78],[-86,98]],[[84,28],[112,26],[142,30]],[[84,38],[110,42],[138,54]],[[80,46],[100,56],[122,76]]];R.forEach((q,i)=>{const dx=p.mat.nx*5,dy=p.mat.ny*6,e=[q[2][0]+dx*.6,q[2][1]+dy*.6+(p.ria||0)*2.5];parts.push({m:K.den,p:brush(qc([q[0][0]+dx,q[0][1]+dy],[q[1][0]+dx*.8,q[1][1]+dy*.8],e).map(X),6.5,i==3?3.4:5,2),v:.55})})}
   for(const[ii,[P,O]]of hp.entries()){if(ii<2&&mac&&mac.trum)continue;const w=P.map(X);for(const q of seps(w.map((v,i)=>[v[0],v[1],O.some(z=>inside(P[i],z))?0:1]),q=>q[2]))hs.push(q);parts.push({m:ii<2&&beo&&A.tai2?A.tai2[(ii==1)==(lm>0)?'r':'l']:K.den,p:w,v:1});
-    if(ii==2&&beo){const k=[w],sau=cq<0,tq=sau?quay-PI*(quay>0?1:-1):quay,C3=q=>X(cau(q[0]*lm*(sau?-1:1),q[1],tq));for(const[m,q]of A.dau||[])parts.push({m,p:blob(q,4).map(C3),k});if(A.sang&&cq>.1)parts.push({m:A.sang,p:ell(-2,58,46,36,0,20).map(q=>X(cau(...q))),k});for(const[q,b]of A.soc||[])parts.push({m:A.vanMau,p:brush(qc(...q,6),b,b*.9,b*.15).map(C3),k})}}
+    if(ii==2&&beo){const k=[w],sau=cq<0,tq=sau?quay-PI*(quay>0?1:-1):quay,ly=p.mat.ny*15*(sau?0:1),C3=q=>{const e=cau(q[0]*lm*(sau?-1:1),q[1],tq);return X([e[0],e[1]+ly*.6])};for(const[m,q]of A.dau||[])parts.push({m,p:blob(q,4).map(C3),k});if(A.sang&&cq>.1)parts.push({m:A.sang,p:ell(-2,58,46,36,0,20).map(q=>{const e=cau(...q);return X([e[0],e[1]+ly])}),k});for(const[q,b]of A.soc||[])parts.push({m:A.vanMau,p:brush(qc(...q,6),b,b*.9,b*.15).map(C3),k})}}
   for(const q of hs)parts.push({m:NET,p:q});
   const put=(m,Q)=>parts.push({m,p:Q.map(X)}),M=p.mat,vang1=K.vang;
   if(mac){Object.assign(g,{x:114*sq*.3,cq:max(.05,cq),sau:cq<.12,cau,X,dau:(m,q,v=1)=>parts.push({m,p:q.map(X),v}),mat:put,net:(m,q,w)=>put(m,brush(q,w*.7,w,w*.7))});if(mac.trum)mac.trum(g)}
@@ -420,7 +438,12 @@ function build(ch,p,o={}){
       else{const ry=20.5*min(1.12,M.mo),rx=17*(M.mo>1?1.05:1)*hep;if(A.nham)put(A.nham,ell(...e,rx+2.4,ry+2.4,tilt+.12));put(vang,ell(...e,rx,ry,tilt+.12));put(NGUOI,ell(e[0]+sq*2,e[1],max(2,rx-5.6),max(2,ry-5.6),tilt+.12));if(M.mo>.4)put('#ffffff',ell(e[0]+5+M.nx*1.5,e[1]-6.5*min(1,M.mo),3.3,4.6,.3,16))}}
     const n=cau(-1,27),m=cau(-1,58),k=.95;n[1]+=fy;m[1]+=fy*1.1;n[0]*=1.06;if(cq>.2){put(K.hong,blob([[0,-3],[6,-6],[11,-3],[8,3],[2,8],[-2,8],[-8,3],[-11,-3],[-6,-6]].map(q=>[n[0]+q[0]*k*cq,n[1]+q[1]*k]),4));
     if(M.mieng>.05){put('#8d3d52',ell(m[0],m[1],17,24*M.mieng));put('#e08a9d',ell(m[0],m[1]+9*M.mieng,11,12*M.mieng));put('#ffffff',[[m[0]-10,m[1]-17*M.mieng],[m[0]-4,m[1]-20*M.mieng],[m[0]-6,m[1]-8*M.mieng]]);put('#ffffff',[[m[0]+10,m[1]-17*M.mieng],[m[0]+4,m[1]-20*M.mieng],[m[0]+6,m[1]-8*M.mieng]])}}
-    if(mac){mac.mat&&mac.mat(g);mac.mu&&mac.mu(g)}
+    if(M.luoi>.1&&cq>.2){const d=M.luoi,x=m[0],y=m[1]-9;put(NET,blob([[x-12,y],[x+12,y],[x+13,y+17*d],[x,y+31*d],[x-13,y+17*d]],4));put('#ff8fa3',blob([[x-9,y+1],[x+9,y+1],[x+10,y+15*d],[x,y+27*d],[x-10,y+15*d]],4))}
+    if(mac){if(mac.mat){g.cau=(x,y)=>{const e=cau(x,y);return[e[0],e[1]+fy,e[2]]};mac.mat(g);g.cau=cau}mac.mu&&mac.mu(g)}
+    // tay đưa lên mặt, đuôi vòng ra trước: vẽ sau cùng, có nét viền riêng cho tách khỏi mặt
+    if(cq>0)for(const kk_ of ['vong','tay']){const l=p[kk_];if(!(l.s>.35))continue;const T=tube(l.n,{k:kk}),k=[T.pts],m=(m,q)=>parts.push({m,p:q,k}),D=T.disc,e=l.n.at(-1),b=l.n.at(-2),h=hypot(e[0]-b[0],e[1]-b[1])||1,ux=(e[0]-b[0])/h,uy=(e[1]-b[1])/h;parts.push({m:A.than,p:T.pts,v:1});
+      if(kk_=='vong'){if(hoa)hoaDuoi(A,D,m)}else{if(hoa)hoaChan(A,D,m);if(ao&&ao.m){m(ao.m,khuc2(D,-.02,.40,1.08));m(ao.v,bang(D,.34,.44,-1.15,1.15))}}{const n=T.pts.length,i0=T.pts.findIndex((q,i)=>(q[2]??1)>.2&&!((T.pts[(i+n-1)%n][2]??1)>.2)),L=[];for(let i=0;i<n;i++){const q=T.pts[(i0+i)%n];if(!((q[2]??1)>.2))break;L.push([q[0],q[1],ease(((q[2]??1)-.2)/.25)])}if(L.length>3)parts.push({m:NET,p:brush(L,net*.4,net*1.15,net*.4)})}
+      if(kk_=='tay'){for(const d of[-1,1]){const x=e[0]-uy*d*8,y=e[1]+ux*d*8;parts.push({m:NET,p:brush([[x+ux*e[2]*.9,y+uy*e[2]*.9],[x+ux*e[2]*.35,y+uy*e[2]*.35]],net*.9,net*.9,net*.4)})}}}
     // hai bàn chân sau chìa ra trước, thấy đệm thịt hồng
     if(choang)for(const k of ['st','sp']){const q=p[k].n[2],d=k=='st'?-1:1,g=d*.22,F=(x,y)=>[q[0]+x*cos(g)-y*sin(g),q[1]+x*sin(g)+y*cos(g)],vong=(x,y,a,b)=>ell(0,0,a,b,0,18).map(e=>F(x+e[0],y+e[1]));parts.push({m:NET,p:vong(0,0,29+net*.8,31+net*.8)},{m:K.den,p:vong(0,0,29,31)},{m:K.hong,p:vong(0,8,13,10)});for(const e of [-1,0,1])parts.push({m:K.hong,p:vong(e*13,e?-8:-14,5.4,6.4)})}
     if(choang)for(let i=0;i<4;i++){const a=M.quay*.55+i*TAU/4,sau=sin(a),x=cos(a)*112,y=-138+sau*22,q=15+sau*4,Q=[];for(let j=0;j<10;j++){const g=j*PI/5-PI/2+a*.6,e=j%2?q*.48:q;Q.push([x+cos(g)*e,y+sin(g)*e])}parts.push({m:i%2?'#ffe08a':'#ffc22e',p:Q.map(X),v:.8})}
@@ -436,9 +459,9 @@ function paint(ctx,ch,p,o={}){const{parts,vien,mv}=build(ch,p,o),path=(q,c,noi)=
   let g=null;for(const q of parts){if(q.k!=g){if(g)ctx.restore();g=q.k;if(g){ctx.save();ctx.beginPath();for(const w of g)path(w,1,1);ctx.clip()}}if(!q.m){if(q.anh&&ANH[q.anh]){ctx.save();for(const[t,x,y]of q.T)t=='t'?ctx.translate(x,y):t=='s'?ctx.scale(x,y):ctx.rotate(x);ctx.drawImage(ANH[q.anh],-.5,-.5,1,1);ctx.restore()}continue}ctx.fillStyle=q.m;path(q.p,q.c);ctx.fill()}if(g)ctx.restore()}
 // xoay cả người quanh trục đứng: m=1 nhìn ngang, 0 quay mặt thẳng ra ngoài. Mỗi khúc có chiều sâu riêng nên quay như vật có khối
 function xoayNguoi(p,m){const k=min(1,abs(m));if(k>.995)return p;const n=sqrt(1-k*k),h=p.huong,X=(q,d)=>{const x=q[0],y=q[1],a=h*n;return[mix(x,x*k+d*n,h),min(y,y+a*(x-110)*.12),q[2]*(1+a*x*.0005)]},L=(l,d)=>({n:l.n.map(q=>X(q,d)),s:max(l.s,d&&abs(d)<55?h*n:0)}),D=q=>[q[0]*mix(k*.9+.1,k,h),q[1]-h*n*14,q[2]];
-  return{...p,than:p.than.map(q=>X(q,0)),bung:p.bung.map(q=>X(q,0)),tt:L(p.tt,-52),tp:L(p.tp,52),st:L(p.st,-72),sp:L(p.sp,72),duoi:p.duoi.map(D),ngan:p.ngan.map(g=>({n:g.n,s:g.s*(h?ease((k-.6)/.4):1)})),dau:{...p.dau,x:mix(p.dau.x,p.dau.x*k,h),y:p.dau.y+h*n*20,r:p.dau.r*mix(1,k,h)},mat:{...p.mat,nx:p.mat.nx*mix(1,k,h)}}}
+  return{...p,than:p.than.map(q=>X(q,0)),bung:p.bung.map(q=>X(q,0)),tt:L(p.tt,-52),tp:L(p.tp,52),tay:{n:p.tay.n.map(q=>X(q,40)),s:p.tay.s},vong:{n:p.vong.n.map(q=>X(q,40)),s:p.vong.s},st:L(p.st,-72),sp:L(p.sp,72),duoi:p.duoi.map(D),ngan:p.ngan.map(g=>({n:g.n,s:g.s*(h?ease((k-.6)/.4):1)})),dau:{...p.dau,x:mix(p.dau.x,p.dau.x*k,h),y:p.dau.y+h*n*20,r:p.dau.r*mix(1,k,h)},mat:{...p.mat,nx:p.mat.nx*mix(1,k,h)}}}
 // soi gương một dáng
-function guong(p){const N=L=>L.map(q=>[-q[0],q[1],q[2]]),g=k=>({n:N(p[k].n),s:p[k].s});return{...p,than:N(p.than),duoi:N(p.duoi),bung:N(p.bung),ngan:p.ngan.map(g=>({n:g.n.map(q=>[-q[0],q[1]]),s:g.s})),tt:g('tt'),tp:g('tp'),st:g('st'),sp:g('sp'),dau:{...p.dau,x:-p.dau.x,r:-p.dau.r},mat:{...p.mat,nx:-p.mat.nx},tai:{l:-p.tai.r,r:-p.tai.l}}}
+function guong(p){const N=L=>L.map(q=>[-q[0],q[1],q[2]]),g=k=>({n:N(p[k].n),s:p[k].s});return{...p,than:N(p.than),duoi:N(p.duoi),bung:N(p.bung),ngan:p.ngan.map(g=>({n:g.n.map(q=>[-q[0],q[1]]),s:g.s})),tt:g('tt'),tp:g('tp'),st:g('st'),sp:g('sp'),tay:g('tay'),vong:g('vong'),dau:{...p.dau,x:-p.dau.x,r:-p.dau.r},mat:{...p.mat,nx:-p.mat.nx},tai:{l:-p.tai.r,r:-p.tai.l}}}
 const RGB={};function cairo(cr,ch,p,o={}){const{parts,vien,mv}=build(ch,p,o),mau=m=>{const c=RGB[m]??=[1,3,5].map(i=>parseInt(m.slice(i,i+2),16)/255);cr.setSourceRGB(...c)},path=(q,c,noi)=>{const n=q.length;if(!noi)cr.newPath();if(c){let ax=(q[n-1][0]+q[0][0])/2,ay=(q[n-1][1]+q[0][1])/2;cr.moveTo(ax,ay);for(let i=0;i<n;i++){const a=q[i],d=q[(i+1)%n],bx=(a[0]+d[0])/2,by=(a[1]+d[1])/2;cr.curveTo(ax+(a[0]-ax)*.6667,ay+(a[1]-ay)*.6667,bx+(a[0]-bx)*.6667,by+(a[1]-by)*.6667,bx,by);ax=bx;ay=by}}else{cr.moveTo(q[0][0],q[0][1]);for(let i=1;i<n;i++)cr.lineTo(q[i][0],q[i][1])}cr.closePath()};
   cr.setLineJoin(1);if(vien>0){mau(mv);for(const q of parts)if(q.v){cr.setLineWidth(vien*2*q.v);path(q.p,q.c);cr.stroke()}}
   let l='',g=null;for(const q of parts){if(q.p.length<3)continue;if(q.k!=g){if(g){cr.restore();l=''}g=q.k;if(g){cr.save();cr.newPath();for(const w of g)path(w,1,1);cr.clip()}}if(!q.m){const s=q.anh&&ANH[q.anh];if(s){cr.save();for(const[t,x,y]of q.T)t=='t'?cr.translate(x,y):t=='s'?cr.scale(x,y):cr.rotate(x);cr.scale(1/s.getWidth(),1/s.getHeight());cr.setSourceSurface(s,-s.getWidth()/2,-s.getHeight()/2);cr.paint();cr.restore();l=''}continue}if(q.m!=l)mau(l=q.m);path(q.p,q.c);cr.fill()}if(g)cr.restore()}

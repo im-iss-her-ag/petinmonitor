@@ -22,7 +22,7 @@ fn net_khop_ban_javascript() {
 const MAY_GIA: &str = include_str!("may-gia.js");
 
 fn but<'js>(c: Ctx<'js>, w: u32, h: u32, f: Function<'js>) -> rquickjs::Result<()> { ve_js(c, w, h, None, f).map(|_| ()) }
-fn phong() -> Option<Rc<Chu>> { Chu::doc(&["C:/Windows/Fonts/seguisb.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].map(Into::into), &["C:/Windows/Fonts/timesbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"].map(Into::into)) }
+fn phong() -> Option<Rc<Chu>> { Chu::doc(&["C:/Windows/Fonts/seguisb.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].map(Into::into), &["C:/Windows/Fonts/segoeui.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"].map(Into::into), &["C:/Windows/Fonts/timesbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"].map(Into::into)) }
 // mấy món đồ bày: ghép lớp bằng đúng mã của bản Windows
 #[derive(Default)] struct MonThu { mon: Mon, ra: Option<Ra>, cho: (i32, i32), an: bool }
 thread_local! { static MON: RefCell<BTreeMap<i32, MonThu>> = const { RefCell::new(BTreeMap::new()) }; }
@@ -55,15 +55,15 @@ fn ca_nha_song_lau() {
           if(k==700)W.get(11).x=200+Math.random()*300;if(k==900)W.delete(12);if(k==1100)W.set(12,{x:900,y:250,width:500,height:500});if(i%4000==3999)nha.chon('goi');if(i%5000==4999)nha.chon('ngu')}
         const thieu=['walk','sit','air','land','held','sleep'].filter(s=>!thay.has(s));if(thieu.length)throw Error('chưa thấy '+thieu);for(const k of ['floor','win'])if(!cho.has(k))throw Error('chưa đứng trên '+k);
         may._phu=1;for(let i=0;i<120;i++)nha.khung(1/60);if(may._an.size!=3)throw Error('toàn màn hình mà mèo chưa trốn');
-        const t=JSON.stringify(nha.menu());if(!t.includes('Mở bảng mèo'))throw Error('menu thiếu');nha.chon('so 1');nha.chon('mau 0 trang');nha.chon('co 2');nha.chon('vien');
-        const L=JSON.parse(may.luuLai);for(const[k,v]of Object.entries({size:1.15,rim:false,so:1,mau:['trang','trang','xam'],nep:'minh',nhip:'vua',khoa:[],nghiSau:50,denTu:19,viec:[],mu:'mua',cay:'',tat:false,goc:false,tieng:1,hoi:true}))if(JSON.stringify(L[k])!=JSON.stringify(v))throw Error(k+' '+may.luuLai);if('di'in L)throw Error('lưu thừa');if(nha.meo.length!=1)throw Error('số mèo');nha.chon('thoat');if(!may.daThoat)throw Error('không thoát');
+        const t=JSON.stringify(nha.menu());if(!t.includes('Mở bảng mèo'))throw Error('menu thiếu');nha.chon('so 1');nha.chon('mau 0 trang');doiCo(2);nha.chon('vien');for(let i=0;i<60;i++)nha.khung(1/60);
+        const L=JSON.parse(may.luuLai);for(const[k,v]of Object.entries({size:1.15,co:[1.15,1.15,1.15],rim:false,so:1,mau:['trang','trang','xam'],tinh:['nghich','quan','luoi'],uu:['meo','nhau','do','tet','la'],vach:4,pha:true,nhip:'vua',nhac:{nghi:true,den:true,khuya:true,pin:true},nghiSau:50,denTu:19,viec:[],mu:'mua',cay:'',tat:false,goc:false,tieng:1,hoi:true}))if(JSON.stringify(L[k])!=JSON.stringify(v))throw Error(k+' '+may.luuLai);if('di'in L)throw Error('lưu thừa');if(nha.meo.length!=1)throw Error('số mèo');nha.chon('thoat');if(!may.daThoat)throw Error('không thoát');
         return[...thay].join(' ')+' | '+[...cho].join(' ')+' | '+JSON.stringify(may.dem)})()"#);
 }
 
 /// mọi sự kiện diễn trọn, mọi cỡ, ngày và đêm: không lỗi, có kết thúc, trả lại mèo, không sót đồ
 fn dien_tron(co: &str) {
-    thu("may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\"}'", &r#"(()=>{const ra=[],chay=()=>{nha.khung(1/60);for(const f of may._viec.splice(0))f()},ma=nha.sk.maCo,meoMeo=()=>{for(const q of nha.meo)for(const f of q.pet.fx())if(f.t=='b'&&!/^[MEÉO!?… ]+$/.test(f.s))throw Error('mèo nói tiếng người: '+f.s)};if(ma.length<20)throw Error('thiếu sự kiện '+ma);
-        let vong=0;for(const co of [@CO])for(const so of [3,1]){nha.chon('so '+so);nha.chon('co '+co);may._gio=[2026,7,15,vong%2?21:9,5,3];vong++;for(let i=0;i<240;i++)chay();
+    thu("may.doc=()=>'{\"so\":3}'", &r#"(()=>{im();const ra=[],chay=()=>{nha.khung(1/60);for(const f of may._viec.splice(0))f()},ma=nha.sk.maCo,meoMeo=()=>{for(const q of nha.meo)for(const f of q.pet.fx())if(f.t=='b'&&!/^[MEÉO!?… ]+$/.test(f.s))throw Error('mèo nói tiếng người: '+f.s)};if(ma.length<20)throw Error('thiếu sự kiện '+ma);
+        let vong=0;for(const co of [@CO])for(const so of [3,1]){nha.chon('so '+so);doiCo(co);may._gio=[2026,7,15,vong%2?21:9,5,3];vong++;for(let i=0;i<240;i++)chay();
           for(const m of ma){nha.sk.bat(m,true);if(!nha.sk.dien){if(so==1&&['dualon','thap'].includes(m))continue;throw Error('không bắt đầu được: '+m)}let i=0,bam=0;for(;nha.sk.dien;i++){meoMeo();may._c=[800+500*Math.sin(i/70),600+200*Math.cos(i/43),0];chay();if(nha.sk.dien?.t>70)throw Error('không dứt: '+m);
               for(const q of nha.meo){const c=q.pet.cat;if(![c.X,c.Y].every(Number.isFinite))throw Error('toạ độ hỏng '+m);if(c.X<-120||c.X>1720)throw Error(`lạc ra ngoài ${m} ${c.X}`)}if(i%200==150&&vong%2==0&&nha.sk.dien)for(const v of [...nha.sk.dien.vatDs])if(v.bam){v.bam();bam++}}
             if(may._vat.size)throw Error('còn sót đồ: '+m);if(nha.meo.some(q=>q.pet.cat.s=='dien'))throw Error('chưa trả mèo: '+m);if(vong==1)ra.push(`${m} ${(i/60).toFixed(0)}s`);
@@ -74,14 +74,14 @@ fn dien_tron(co: &str) {
 #[test] fn dien_tron_co_vua() { dien_tron("1") }
 #[test] fn dien_tron_co_to() { dien_tron("2") }
 
-/// đang diễn mà nhấc mèo lên, mở phim, đổi cỡ, bớt mèo: dừng ngay, dọn sạch
+/// đang diễn mà nhấc mèo lên, mở phim, bớt mèo: dừng ngay, dọn sạch; đổi cỡ thì vẫn diễn tiếp được
 fn cat_ngang(kieu: &str) {
-    thu("may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\"}'", &r#"(()=>{const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}},ma=nha.sk.maCo;let n=0;chay(200);
+    thu("may.doc=()=>'{\"so\":3}'", &r#"(()=>{im();const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}},ma=nha.sk.maCo;let n=0;chay(200);
         for(const m of ma)for(const kieu of ['@KIEU'])for(const luc of (m=='cong'?[40,260,310,340,365,390,620]:[40,260,620])){nha.chon('so 3');chay(90);nha.sk.bat(m,true);chay(luc);const d=nha.sk.dien;if(!d)continue;n++;const q=[...d.muonDs][0]||d.con;
           if(kieu=='nhấc'){const c=q.pet.cat;nha.nhan(q.i,c.X,c.Y-30);nha.luot(q.i,c.X+30,c.Y-60);if(c.s!='held')throw Error('không nhấc được '+m);chay(3);if(d.muonDs.size||nha.sk.dien==d&&d.t>9.5)throw Error('nhấc mèo mà chưa dừng '+m+' '+luc)}
-          else if(kieu=='phim'){may._phu=1;nha._winAt=0;chay(3)}else if(kieu=='cỡ')nha.chon('co 0');else if(kieu=='bớt')nha.chon('so 1');else{const cu=nha.sk.dien;nha.sk.bat('len',true);if(nha.sk.dien==cu)throw Error('chưa đổi')}
-          if(kieu!='nhấc'&&kieu!='chồng'){if(nha.sk.dien)throw Error(`${kieu} mà chưa dừng ${m} ${luc}`);if(may._vat.size)throw Error(`sót đồ ${m} ${kieu}`)}
-          nha.sk.dung();may._phu=0;nha._winAt=0;if(kieu=='nhấc')nha.tha(q.i,700,500);nha.chon('co 1');chay(120);if(may._vat.size||nha.meo.some(q=>q.pet.cat.phu2||q.pet.cat.s=='dien'))throw Error('chưa sạch '+m);for(const q of nha.meo){const c=q.pet.cat;if(c.s!='held'&&c.Y>870)throw Error(`kẹt dưới sàn ${m} ${kieu} ${luc} ${c.s} ${c.Y}`)}}
+          else if(kieu=='phim'){may._phu=1;nha._winAt=0;chay(3)}else if(kieu=='cỡ'){doiCo(0);chay(300)}else if(kieu=='bớt')nha.chon('so 1');else{const cu=nha.sk.dien;nha.sk.bat('len',true);if(nha.sk.dien==cu)throw Error('chưa đổi')}
+          if(kieu!='nhấc'&&kieu!='chồng'&&kieu!='cỡ'){if(nha.sk.dien)throw Error(`${kieu} mà chưa dừng ${m} ${luc}`);if(may._vat.size)throw Error(`sót đồ ${m} ${kieu}`)}
+          nha.sk.dung();may._phu=0;nha._winAt=0;if(kieu=='nhấc')nha.tha(q.i,700,500);doiCo(1);chay(120);if(may._vat.size||nha.meo.some(q=>q.pet.cat.phu2||q.pet.cat.s=='dien'))throw Error('chưa sạch '+m);for(const q of nha.meo){const c=q.pet.cat;if(c.s!='held'&&c.Y>870)throw Error(`kẹt dưới sàn ${m} ${kieu} ${luc} ${c.s} ${c.Y}`)}}
         return n+' lần cắt ngang'})()"#.replace("@KIEU", kieu));
 }
 #[test] fn cat_ngang_nhac_meo() { cat_ngang("nhấc") }
@@ -93,27 +93,27 @@ fn cat_ngang(kieu: &str) {
 /// chơi với nhau và phá: diễn trọn mọi cỡ, rồi bị cắt ngang đủ kiểu; chỉ kêu meo, không sót đồ, không giữ chuột quá lâu, tự rơi về sàn
 #[test]
 fn choi_va_pha() {
-    thu("may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\"}'", r#"(()=>{const kiem=()=>{for(const q of nha.meo){const c=q.pet.cat;if(![c.X,c.Y].every(Number.isFinite))throw Error('toạ độ hỏng '+c.s);if(c.Y>870)throw Error('lọt sàn '+c.s);for(const f of q.pet.fx())if(f.t=='b'&&!/^[MEÉO!?… ]+$/.test(f.s))throw Error('mèo nói tiếng người: '+f.s)}};
+    thu("may.doc=()=>'{\"so\":3}'", r#"(()=>{im();const kiem=()=>{for(const q of nha.meo){const c=q.pet.cat;if(![c.X,c.Y].every(Number.isFinite))throw Error('toạ độ hỏng '+c.s);if(c.Y>870)throw Error('lọt sàn '+c.s);for(const f of q.pet.fx())if(f.t=='b'&&!/^[MEÉO!?… ]+$/.test(f.s))throw Error('mèo nói tiếng người: '+f.s)}};
         const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f();kiem()}},ma=['liem','chong','gianh','vat','duoi','trom','chan','gat'],ra=[];chay(200);
         const sach=t=>{if(may._vat.size)throw Error('sót đồ '+t);for(const q of nha.meo)if(q.pet.cat.s=='dien'||q.pet.cat.mon)throw Error('chưa trả mèo '+t)};
-        for(const co of [0,1,2]){nha.chon('co '+co);chay(60);for(const m of ma){may._c=[600,560,0];nha.sk.dung(),nha.bay.bat(m,true);let n=0,co=0;const d0=may.dem.datChuot||0;for(;n<9000&&(nha.bay.L.length||!co&&n<900);n++){chay(1);if(nha.bay.L.length)co=1}if(!co&&m!='gat')throw Error('không bắt đầu '+m);if(nha.bay.L.length)throw Error('không dứt '+m);if((may.dem.datChuot||0)-d0>330)throw Error('giữ chuột lâu quá');ra.push(m+' '+(n/60|0)+'s');sach(m);chay(100)}}
-        nha.chon('co 1');for(const m of ma)for(const kieu of ['nhấc','phim','cỡ','bớt','chuyện','bấm']){nha.chon('so 3');may._c=[600,560,0];chay(120);nha.sk.dung(),nha.bay.bat(m,true);chay(60+Math.random()*500|0);const d=nha.bay.L[0],q=d&&[...d.muonDs][0]||nha.meo[0],c=q.pet.cat;
-          if(kieu=='nhấc'){nha.nhan(q.i,c.X,c.Y-30);nha.luot(q.i,c.X+30,c.Y-60);chay(3);nha.tha(q.i,700,500)}else if(kieu=='phim'){may._phu=1;nha._winAt=0;chay(3);if(nha.bay.L.some(d=>d.muonDs.size))throw Error('mở phim mà còn chơi '+m);may._phu=0;nha._winAt=0}else if(kieu=='cỡ')nha.chon('co 1');else if(kieu=='bớt')nha.chon('so 1');else if(kieu=='chuyện')nha.sk.bat('len',true);else q.pet.poke();
-          if(['cỡ','bớt','chuyện'].includes(kieu)&&nha.bay.L.length)throw Error(kieu+' mà còn chơi '+m);nha.sk.dung();nha.bay.dung();sach(m+' '+kieu);chay(150)}
-        nha.chon('so 1');if(JSON.stringify(nha.menu()).includes('thu liem'))throw Error('một con mà vẫn mời chơi với nhau');return ra.join(', ')})()"#);
+        for(const co of [0,1,2]){doiCo(co);chay(60);for(const m of ma){may._c=[600,560,0];nha.sk.dung(),nha.bay.bat(m,true);let n=0,co=0;const d0=may.dem.datChuot||0;for(;n<9000&&(nha.bay.L.length||!co&&n<900);n++){chay(1);if(nha.bay.L.length)co=1}if(!co&&m!='gat')throw Error('không bắt đầu '+m);if(nha.bay.L.length)throw Error('không dứt '+m);if((may.dem.datChuot||0)-d0>330)throw Error('giữ chuột lâu quá');ra.push(m+' '+(n/60|0)+'s');sach(m);chay(100)}}
+        doiCo(1);for(const m of ma)for(const kieu of ['nhấc','phim','cỡ','bớt','chuyện','bấm']){nha.chon('so 3');may._c=[600,560,0];chay(120);nha.sk.dung(),nha.bay.bat(m,true);chay(60+Math.random()*500|0);const d=nha.bay.L[0],q=d&&[...d.muonDs][0]||nha.meo[0],c=q.pet.cat;
+          if(kieu=='nhấc'){nha.nhan(q.i,c.X,c.Y-30);nha.luot(q.i,c.X+30,c.Y-60);chay(3);nha.tha(q.i,700,500)}else if(kieu=='phim'){may._phu=1;nha._winAt=0;chay(3);if(nha.bay.L.some(d=>d.muonDs.size))throw Error('mở phim mà còn chơi '+m);may._phu=0;nha._winAt=0}else if(kieu=='cỡ'){doiCo(0);chay(60);doiCo(1)}else if(kieu=='bớt')nha.chon('so 1');else if(kieu=='chuyện')nha.sk.bat('len',true);else q.pet.poke();
+          if(['bớt','chuyện'].includes(kieu)&&nha.bay.L.length)throw Error(kieu+' mà còn chơi '+m);nha.sk.dung();nha.bay.dung();sach(m+' '+kieu);chay(150)}
+        return ra.join(', ')})()"#);
 }
 
 /// chủ gõ phím thì mèo ra gõ cùng, ngừng gõ thì cất; cuộn trang, rê chuột thì không
 #[test]
 fn go_phim_cung_chu() {
-    thu("may._ng=5;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\"}'", r#"(()=>{const chay=(giay,phim,re)=>{let co=0;for(let i=0;i<giay*60;i++){if(phim(i))may._ng=0;else may._ng+=1/60;if(re)may._c=[600+i%200,300,0];nha.khung(1/60);for(const f of may._viec.splice(0))f();if(nha.meo.some(q=>q.pet.cat.mon))co=1}return co};
+    thu("may._ng=5;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":3}'", r#"(()=>{im();const chay=(giay,phim,re)=>{let co=0;for(let i=0;i<giay*60;i++){if(phim(i))may._ng=0;else may._ng+=1/60;if(re)may._c=[600+i%200,300,0];nha.khung(1/60);for(const f of may._viec.splice(0))f();if(nha.meo.some(q=>q.pet.cat.mon))co=1}return co};
         chay(6,()=>false);if(chay(12,()=>true))throw Error('cuộn trang mà mèo gõ phím');chay(3,()=>false);if(chay(12,i=>i%5==0,true))throw Error('rê chuột mà mèo gõ phím');chay(3,()=>false);if(!chay(12,i=>i%7==0||i%11==0))throw Error('gõ phím mà mèo không gõ cùng');chay(6,()=>false);if(nha.meo.some(q=>q.pet.cat.mon||q.pet.cat.s=='dien'))throw Error('ngừng gõ mà chưa cất bàn phím');return 'ổn'})()"#);
 }
 
 /// kéo mèo từ nóc cửa sổ thẳng xuống lòng cửa sổ: vào trong, không bám lại nóc
 #[test]
 fn keo_tu_noc_xuong_long_cua_so() {
-    thu("may.doc=()=>'{\"chuyen\":\"tat\"}'", r#"(()=>{const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};chay(200);const c=nha.meo[0].pet.cat;c.on={kind:'win',win:11};c.home=c.inside=null;c.X=600;c.set('sit',{dur:99});chay(10);if(Math.abs(c.Y-404)>1)throw Error('chưa ở nóc '+c.Y);
+    thu("may.doc=()=>'{}'", r#"(()=>{im();const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};chay(200);const c=nha.meo[0].pet.cat;c.on={kind:'win',win:11};c.home=c.inside=null;c.X=600;c.set('sit',{dur:99});chay(10);if(Math.abs(c.Y-404)>1)throw Error('chưa ở nóc '+c.Y);
         may._c=[600,350,1];nha.nhan(0,600,350);nha.luot(0,602,358);for(let y=358;y<610;y+=6){may._c=[602,y,1];chay(1)}chay(30);if(!c.hold?.up)throw Error('còn bám nóc');nha.tha(0,602,606);may._c=[602,606,0];chay(100);if(c.on?.kind=='win'||c.on?.win!=11)throw Error('không vào trong '+JSON.stringify(c.on));
         may._c=[600,350,0];c.home=null;c.on={kind:'win',win:11};c.set('sit',{dur:99});chay(5);nha.nhan(0,600,350);nha.luot(0,602,358);may._c=[602,362,1];chay(20);nha.tha(0,602,362);chay(30);if(c.on?.kind!='win')throw Error('nhích nhẹ mà rời nóc');return 'ổn'})()"#);
 }
@@ -121,14 +121,14 @@ fn keo_tu_noc_xuong_long_cua_so() {
 /// mèo ngồi trên cửa sổ sát mép trên màn hình: trò cần chỗ trống phía trên thì phải xuống sàn mới diễn
 #[test]
 fn tro_can_cho_trong_tren_dau() {
-    thu("may.doc=()=>'{\"chuyen\":\"tat\"}';may._w.get(11).y=110", r#"(()=>{const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};chay(200);const c=nha.meo[0].pet.cat;for(const m of ['mua','buom','anh','mo']){nha.sk.dung();c.inside=c.home=null;c.on={kind:'win',win:11};c.X=600;c.set('sit',{dur:99});chay(10);if(c.on?.kind!='win')throw Error('chưa ở nóc');nha.sk.bat(m,true);chay(180);if(c.s!='dien'||c.on?.kind!='floor')throw Error(m+' diễn ở '+JSON.stringify(c.on)+c.s);
+    thu("may.doc=()=>'{}';may._w.get(11).y=110", r#"(()=>{im();const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};chay(200);const c=nha.meo[0].pet.cat;for(const m of ['mua','buom','anh','mo']){nha.sk.dung();c.inside=c.home=null;c.on={kind:'win',win:11};c.X=600;c.set('sit',{dur:99});chay(10);if(c.on?.kind!='win')throw Error('chưa ở nóc');nha.sk.bat(m,true);chay(180);if(c.s!='dien'||c.on?.kind!='floor')throw Error(m+' diễn ở '+JSON.stringify(c.on)+c.s);
           for(const v of may._vat.values())if(v.y+v.h<0)throw Error(m+' bày đồ ngoài màn hình')}return 'ổn'})()"#);
 }
 
 /// bày cây, bày đồ, mặc đồ, góc cây, cần câu, hộp hạt, tắt bật: chạy lâu không lỗi, không sót món nào
 #[test]
 fn nha_cua_ngay_tet() {
-    thu("may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\"}'", r#"(()=>{const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f();for(const q of nha.meo){const c=q.pet.cat;if(![c.X,c.Y].every(Number.isFinite)||c.Y>880)throw Error('lạc '+c.s+' '+c.Y)}}},DO=Object.keys(MEO2D.DO);if(DO.length<30)throw Error('thiếu trang phục '+DO.length);chay(200);
+    thu("may.doc=()=>'{\"so\":3}'", r#"(()=>{im();const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f();for(const q of nha.meo){const c=q.pet.cat;if(![c.X,c.Y].every(Number.isFinite)||c.Y>880)throw Error('lạc '+c.s+' '+c.Y)}}},DO=Object.keys(MEO2D.DO);if(DO.length<30)throw Error('thiếu trang phục '+DO.length);chay(200);
         if(may.monDem())throw Error('chưa chọn mà đã bày');for(const cay of ['dao','mai','quat']){nha.chon('cay '+cay);chay(200);if(may.monDem()<1)throw Error('không thấy cây '+cay);const q=nha._do[0],y=q.L.y-150*q.s;for(let i=0;i<40;i++){may._c=[q.L.x-200+i*10,y,0];chay(1)}may._c=[q.L.x-5,y,0];chay(9);may._c[2]=1;nha.bam(q.id);chay(4);may._c[2]=0;chay(90)}
         for(const t of ['noi','neu','doi','bat','thung'])nha.chon('bay '+t);chay(300);if(nha._do.length!=6||may.monDem()<6)throw Error('thiếu món '+nha._do.map(q=>q.L.ten)+' '+may.monDem());
         {const q=nha._do.find(q=>q.L.ten=='bat'),x=q.L.x;may._c=[x,q.L.y-8,0];chay(2);may._c[2]=1;nha.bam(q.id);for(let i=0;i<30;i++){may._c=[x+i*8,q.L.y-8,1];chay(1)}may._c[2]=0;chay(5);if(!(q.L.x>x+150)||!(nha._opt.doX.bat>0))throw Error('kéo bát không đi '+x+' '+q.L.x)}
@@ -141,15 +141,16 @@ fn nha_cua_ngay_tet() {
 
 /// mấy bài thử viết hẳn bằng JavaScript, chạy đủ các phần thì dùng `node windows/tests/chay.mjs`; ở đây chạy lại những phần nhẹ để chắc là QuickJS cũng cho kết quả như vậy
 fn bai(ma: &str, phan: &str) -> String { thu("may.doc=()=>'{\"so\":3}'", &format!("globalThis.PHAN='{phan}';{ma}")) }
-#[test] fn bang_meo() { bai(include_str!("bang.js"), ""); }
+#[test] fn bang_meo_keo_tha() { bai(include_str!("bang.js"), "keo"); }
+#[test] fn bang_meo_go_chu() { bai(include_str!("bang.js"), "go"); }
 #[test] fn danh_muc() { bai(include_str!("danh-muc.js"), "nut"); }
 #[test] fn gio_giac_ngoi_lau() { bai(include_str!("gio-giac.js"), "ngoi"); }
 #[test] fn gio_giac_den_vang() { bai(include_str!("gio-giac.js"), "den"); }
 
-/// mở máy thì nhảy dù; chủ đi vắng thì để dành chuyện, có nhạc thì nhảy
+/// bật nhóm Chuyện lạ rồi mở máy thì nhảy dù; chủ đi vắng thì để dành chuyện, có nhạc thì nhảy
 #[test]
 fn su_kien_theo_may() {
-    thu("may._ng=1;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":2,\"chuyen\":\"nhieu\"}'", r#"(()=>{const thay=[];let cu=null;const chay=(giay)=>{for(let i=0;i<giay*30;i++){nha.khung(1/30);for(const f of may._viec.splice(0))f();const m=nha.sk.dien?.su;if(m&&m!=cu)thay.push(m.ma);cu=m}};
+    thu("may._ng=1;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":2,\"nhip\":\"nhieu\",\"uu\":[\"meo\",\"nhau\",\"do\",\"tet\",\"la\"],\"vach\":5}'", r#"(()=>{const thay=[];let cu=null;const chay=(giay)=>{for(let i=0;i<giay*30;i++){nha.khung(1/30);for(const f of may._viec.splice(0))f();const m=nha.sk.dien?.su;if(m&&m!=cu)thay.push(m.ma);cu=m}};
         if(nha.sk.dien?.su.ma!='du')throw Error('mở máy mà không nhảy dù');chay(60);
         may._ng=9999;chay(300);const k=thay.length;chay(1200);if(thay.slice(k).some(m=>m!='mo'))throw Error('chủ đi vắng mà vẫn diễn '+thay.slice(k));
         may._ng=1;may._tieng=.3;let n0=thay.length;chay(120);if(!thay.slice(n0).includes('nhac'))throw Error('có nhạc mà không nhảy '+thay.slice(n0));may._tieng=0;
@@ -158,10 +159,10 @@ return ''})()"#);
 }
 #[test]
 fn su_kien_giao_thua() {
-    thu("may._ng=1;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":2,\"chuyen\":\"nhieu\"}'", r#"(()=>{const thay=[];let cu=null;const chay=(giay)=>{for(let i=0;i<giay*30;i++){nha.khung(1/30);for(const f of may._viec.splice(0))f();const m=nha.sk.dien?.su;if(m&&m!=cu)thay.push(m.ma);cu=m}};
+    thu("may._ng=1;may.nghi=()=>may._ng;may.doc=()=>'{\"so\":2,\"nhip\":\"nhieu\",\"uu\":[\"meo\",\"nhau\",\"do\",\"tet\",\"la\"],\"vach\":5}'", r#"(()=>{const thay=[];let cu=null;const chay=(giay)=>{for(let i=0;i<giay*30;i++){nha.khung(1/30);for(const f of may._viec.splice(0))f();const m=nha.sk.dien?.su;if(m&&m!=cu)thay.push(m.ma);cu=m}};
         chay(60);let n0;
         may._gio=[2027,1,1,0,0,5];chay(400);if(!thay.includes('phao'))throw Error('giao thừa không có pháo hoa');if(!nha.meo.every(q=>q.pet.cat.phu))throw Error('Tết tây không đội mũ');
-        nha.chon('nhip tat');chay(100);n0=thay.length;chay(600);if(thay.length!=n0)throw Error('đã tắt mà vẫn diễn');return ''})()"#);
+        nha.chon('uu',{uu:['meo'],vach:1});im();chay(100);n0=thay.length;chay(600);if(thay.length!=n0)throw Error('đã tắt mà vẫn diễn');return ''})()"#);
 }
 
 /// chụp từng trò ra ảnh để xem bằng mắt (SU=mã,mã… bỏ trống là mọi chuyện vui): ANH=thư_mục cargo test --release -- --ignored chup_su_kien
@@ -169,7 +170,7 @@ fn su_kien_giao_thua() {
 fn chup_su_kien() {
     let bien = |k: &str, m: &str| std::env::var(k).unwrap_or(m.into());
     let cho = std::env::var("ANH").unwrap().replace('\\', "/"); let ma = std::env::var("SU").unwrap_or_default();
-    thu("may.k=1;may.but=()=>{};may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\",\"mau\":[\"den\",\"trang\",\"tamthe\"]}'", &r#"(()=>{const W=@W,H=@H,TI=@TI;may._w.clear();const chay=()=>{nha.khung(1/60);for(const f of may._viec.splice(0))f()},ma='@SU'?'@SU'.split(','):nha.sk.maCo,dang=()=>nha.sk.dien||nha.bay.L[0];for(let i=0;i<300;i++)chay();
+    thu("may.k=1;may.but=()=>{};may.doc=()=>'{\"so\":3,\"mau\":[\"den\",\"trang\",\"tamthe\"]}'", &r#"(()=>{im();const W=@W,H=@H,TI=@TI;may._w.clear();const chay=()=>{nha.khung(1/60);for(const f of may._viec.splice(0))f()},ma='@SU'?'@SU'.split(','):nha.sk.maCo,dang=()=>nha.sk.dien||nha.bay.L[0];for(let i=0;i<300;i++)chay();
         const anh=(ten,cx,cy)=>{const x0=Math.max(0,Math.min(1600-W,cx-W/2)),y0=Math.max(0,Math.min(900-H,cy-H*.62)),L=[],ve=v=>L.push(v),V=[...may._vat.values()];for(const v of V)if(v.ke&&!v.ke[1])ve(v);for(const[i,v]of may._lop)if(!may._an.has(i))ve(v);for(const v of V)if(!v.ke||v.ke[1])ve(v);for(const v of may._fx?.values()||[])ve(v);
           may.chup(ten,W*TI,H*TI,cr=>{cr.scale(TI,TI);cr.setSourceRGB(.36,.55,.68);cr.rectangle(0,0,W,H);cr.fill();cr.setSourceRGB(.13,.15,.19);cr.rectangle(0,860-y0,W,40);cr.fill();for(const v of L){cr.save();cr.translate(v.x-x0,v.y-y0);cr.rectangle(0,0,v.w,v.h);cr.clip();cr.newPath();v.f(cr);cr.restore();cr.newPath()}})};
         for(const m of ma){nha.meo.forEach((q,i)=>{const c=q.pet.cat;c.on={kind:'floor',m:0};c.X=500+i*230;c.set('sit',{dur:99})});for(let i=0;i<20;i++)chay();may._gio=[2026,12,m=='buom'?30:31,m=='buom'?20:9,5,3];nha.chon('thu '+m);for(let i=0,n=0;(dang()||nha.bay.doi)&&n<30;i++){may._c=[800+400*Math.sin(i/70),760,0];chay();if(i%(@BUOC)==20&&dang()){const d=dang(),c=(d.con||d.moi[0]).pet.cat;anh(`@CHO/${m}-${String(n++).padStart(2,'0')}.rgb`,c.X,c.Y)}}}return 'xong'})()"#.replace("@CHO", &cho).replace("@W", &bien("W", "760")).replace("@H", &bien("H", "460")).replace("@TI", &bien("TI", ".5")).replace("@SU", &ma).replace("@BUOC", &bien("BUOC", "70")));
@@ -178,7 +179,7 @@ fn chup_su_kien() {
 /// cảnh nhà ngày Tết, ghép bằng đúng mã của bản Windows: ANH=thư_mục cargo test --release -- --ignored chup_nha_tet
 #[test] #[ignore]
 fn chup_nha_tet() {
-    thu("may.k=1.25;may.but=()=>{};may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\",\"mau\":[\"den\",\"trang\",\"tamthe\"],\"do\":[\"thayboi\",\"aodai\",\"\"],\"ten\":[\"Than\",\"\",\"Mỡ\"],\"bay\":[\"noi\",\"neu\",\"doi\",\"bat\",\"thung\"]}'", &r#"(()=>{may._w.clear();const K=may.k,W=1600*K,H=520*K,Y=380*K,chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};
+    thu("may.k=1.25;may.but=()=>{};may.doc=()=>'{\"so\":3,\"mau\":[\"den\",\"trang\",\"tamthe\"],\"do\":[\"thayboi\",\"aodai\",\"\"],\"ten\":[\"Than\",\"\",\"Mỡ\"],\"bay\":[\"noi\",\"neu\",\"doi\",\"bat\",\"thung\"]}'", &r#"(()=>{im();may._w.clear();const K=may.k,W=1600*K,H=520*K,Y=380*K,chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};
         nha.chon('goc');for(const c of ['dao','mai','quat']){nha.chon('cay '+c);chay(c=='dao'?1500:400);const L=[...may._vat.values(),...may._lop.values(),...may._fx?.values()||[]];may.chupNha(`@CHO/tet-${c}.png`,W,H,[0,Y],cr=>{cr.setSourceRGB(.36,.55,.68);cr.rectangle(0,0,W,H);cr.fill();cr.setSourceRGB(.13,.15,.19);cr.rectangle(0,860*K-Y,W,99);cr.fill()},cr=>{for(const v of L){cr.save();cr.translate(v.x,v.y-Y);cr.rectangle(0,0,v.w,v.h);cr.clip();cr.newPath();v.f(cr);cr.restore();cr.newPath()}})}
         may.chupAnh=(w,h,f)=>may.chupNha('@CHO/khoe.png',w,h,[0,0],cr=>{cr.setSourceRGB(.8,.86,.9);cr.rectangle(0,0,w,h);cr.fill()},f);nha.chon('cay ');for(const t of ['noi','neu','doi','bat','thung'])nha.chon('bay '+t);nha.chon('chup');return 'xong'})()"#.replace("@CHO", &std::env::var("ANH").unwrap()));
 }

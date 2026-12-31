@@ -1,4 +1,4 @@
-// Phần dùng chung của hai cửa sổ Tiệm may (tiem-may.js) và Mèo của mình (meo-minh.js): vẽ mèo, hàng màu, thanh kéo, ô bấm, kiểu dáng.
+// Phần dùng chung của cửa sổ Tiệm may (tiem-may.js): vẽ mèo, hàng màu, thanh kéo, ô bấm, kiểu dáng.
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -6,7 +6,6 @@ import Gtk from 'gi://Gtk?version=4.0';
 import M from './meo2d.js';
 const {min,max,round}=Math;
 export const BANG=['#ffffff','#f4efe4','#ffd23f','#f6893d','#e23b3b','#ff8fa3','#8e6cc3','#2f6db3','#5aa9e6','#3fb8af','#4f9e5a','#7a4b2e','#30303c'];   // mấy màu bấm nhanh
-export const BANGLONG=['#fffdf8','#f1d9b5','#eaa75c','#e59a4c','#b9652a','#8a5230','#5b4337','#c2b8ab','#9aa0a6','#7d8898','#4b5057','#2b2728','#1d1d21'],BANGMAT=['#f0c93a','#e8b92f','#ee9a2e','#b9cf56','#8dbb52','#4fae8b','#6fb4e4','#4a86d8','#b98a5a'];
 const CHAM={den:'#1c1c20',trang:'#fbfaf6',tamthe:'#e8a25a',muop:'#b19878',xam:'#868d97'};
 export const TAM=GLib.build_filenamev([GLib.get_user_runtime_dir(),'meo-nha']);
 
@@ -35,5 +34,5 @@ export const CSS=`@define-color accent_bg_color #f0b429;@define-color accent_fg_
 .tiem .cham{min-width:28px;min-height:28px;padding:0;border-radius:99px;box-shadow:inset 0 0 0 1px alpha(currentColor,.25);outline-offset:2px;}.tiem .cham:checked{box-shadow:inset 0 0 0 1px alpha(currentColor,.25),0 0 0 2px @window_bg_color,0 0 0 5px #f0b429;}
 .tiem .chinh{background:#f0b429;color:#2a2c31;font-weight:bold;padding-left:18px;padding-right:18px;}.tiem .chinh:hover{background:#f8c64f;}
 .tiem .tu{padding:10px 18px;border-top:1px solid alpha(currentColor,.12);}.tiem .the{padding:12px;border-radius:14px;background:alpha(currentColor,.05);}.tiem .the.chon{box-shadow:inset 0 0 0 2px #f0b429;}
-${Object.entries(CHAM).map(([k,m])=>`.tiem .long-${k}{background:${m};}`).join('')}${[...new Set([...BANG,...BANGLONG,...BANGMAT])].map(m=>`.tiem .mau-${m.slice(1)}{background:${m};}`).join('')}`;
+${Object.entries(CHAM).map(([k,m])=>`.tiem .long-${k}{background:${m};}`).join('')}${[...new Set(BANG)].map(m=>`.tiem .mau-${m.slice(1)}{background:${m};}`).join('')}`;
 export const macCss=()=>{const c=new Gtk.CssProvider();c.load_from_string(CSS);Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(),c,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)};

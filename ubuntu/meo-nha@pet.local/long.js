@@ -1,5 +1,5 @@
 // Bộ lông tự pha: kiểm lựa chọn của người dùng rồi biến nó thành một bộ màu cho meo2d.js (xem MAU trong đó).
-// Dùng chung cho tiện ích GNOME (chinh.js) và cửa sổ "Mèo của mình" (meo-minh.js). Không biết gì về GNOME.
+// Dùng chung cho mèo ngoài màn hình và bảng mèo (bang.js), cả hai bản. Không biết gì về GNOME.
 export const KIEU={tron:'Trơn',van:'Vằn',khoang:'Khoang',xiem:'Xiêm'},TINH5=['den','trang','tamthe','muop','xam'];
 const TRANG='#fffdf8',mau=(v,m)=>/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():m;
 /* nen: màu lông · kieu · m1, m2: màu vằn, màu mảng · mat, mat2: hai mắt (mat2 rỗng là giống nhau) · nguc, mom, tat: ngực, mõm, chân trắng · tinh: tính nết, giọng kêu của màu nào */

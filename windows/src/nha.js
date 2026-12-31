@@ -6,14 +6,16 @@ import {Bay,TINH} from './choi.js';
 import {VUI} from './vui.js';
 import * as NC from './nhacua.js';
 import {lamLong} from './long.js';
-import {TRO,NHOM,NEP,tro,trongNhom,thieu,So} from './danh-muc.js';
-import {GioGiac,PHIEN,TRO as GIO,conLai,dangTapTrung} from './gio-giac.js';
-import {docChon,ghiChon,chon as lenh,duoc,tuBay,nghiGiua,doCua,monCua,ngoMuon,trangThai,tim,giong} from './dieu-khien.js';
+import {TRO,NHOM,tro,thieu,So,boc,tyLe} from './danh-muc.js';
+import {GioGiac,TRO as GIO,conLai,dangTapTrung} from './gio-giac.js';
+import {docChon,ghiChon,chon as lenh,duoc,tuBay,nghiGiua,doCua,monCua,ngoMuon,tim,giong} from './dieu-khien.js';
+import {TEN_MON_CHOI} from './bieu.js';
 import {SuKien,Vat,NGOAI} from './su-kien.js';
 import {lamDo} from './ve-nho.js';
 import {MonDo,MA_MON} from './bay-do.js';
 import {Loa} from './loa.js';
-import {taoBang,veHinh,anhKhoe,lenhBang} from './bang.js';
+import {anhKhoe} from './anh.js';
+import {MayBang} from './may-bang.js';
 
 const {min,max,abs,PI,sin,cos,floor,ceil,round}=Math,M2=globalThis.MEO2D;
 const FXW=340,FXH=320,VANG=600;   // chủ rời máy quá chừng này giây thì lúc quay lại mèo ra đón
@@ -21,7 +23,7 @@ const FXW=340,FXH=320,VANG=600;   // chủ rời máy quá chừng này giây th
 /* ======================== một con mèo ======================== */
 class Con {
   constructor(nha,i){
-    const env={id:i,tinh:()=>TINH[nha._giong(i)],lam:ma=>duoc(nha._opt,ma),than:()=>nha._opt.than[i]/100,duoc:dt=>nha._congThan(i,dt*.14),goc:()=>nha._goc(i),tieng:(t,v)=>nha.am(t,v),keu:s=>nha.loa.keu(s,nha._giong(i),nha._gan()),idle:()=>may.nghi(),mats:w=>nha._matsOf(w),mouse:nha._mouse,surf:o=>nha._surf(o,this),plats:()=>nha._plats(this),floorAt:x=>({kind:'floor',m:nha._monAt(x,this.pet.cat.Y)}),bounds:()=>nha._bounds(),dropAt:(x,y)=>nha._dropAt(x,y,this),ban:()=>nha.meo.filter(m=>m!=this).map(m=>m.pet.cat)};
+    const env={id:i,tinh:()=>TINH[nha._opt.tinh[i]],co:()=>nha._opt.co[i],lam:ma=>duoc(nha._opt,ma),than:()=>nha._opt.than[i]/100,duoc:dt=>nha._congThan(i,dt*.14),goc:()=>nha._goc(i),tieng:(t,v)=>nha.am(t,v),keu:s=>nha.loa.keu(s,nha._giong(i),nha._gan()),idle:()=>may.nghi(),mats:w=>nha._matsOf(w),mouse:nha._mouse,surf:o=>nha._surf(o,this),plats:()=>nha._plats(this),floorAt:x=>({kind:'floor',m:nha._monAt(x,this.pet.cat.Y)}),bounds:()=>nha._bounds(),dropAt:(x,y)=>nha._dropAt(x,y,this),ban:()=>nha.meo.filter(m=>m!=this).map(m=>m.pet.cat)};
     this.nha=nha;this.i=i;this.nhip=0;this.no=1;this.gia=1;this._stripAt=1;this._miss=0;this.pet=makeCat(env,nha._opt);this.ve=tao(M2,'beo');
     // rơi từ trên xuống, chọn chỗ chưa có con nào
     const m=nha._mons[nha._prim],c=this.pet.cat,ban=nha.meo.map(q=>q.pet.cat.X);let x=0,xa=-1;for(let k=0;k<8;k++){const q=m.x+m.width*(.2+.6*Math.random()),d=min(1e4,...ban.map(b=>abs(b-q)));if(d>xa){xa=d;x=q}}c.X=x;c.Y=m.y+m.height*.45;c.do=doCua(nha,i);
@@ -74,7 +76,7 @@ class Con {
   _paintFx(cr,L){
     const c=this.pet.cat,S=this.pet.S,ox=c.X-FXW/2,oy=c.Y-FXH+60,rgb=(h,a=1)=>cr.setSourceRGBA((h>>16)/255,(h>>8&255)/255,(h&255)/255,a);
     for(const f of L){const u=f.life/f.max,al=max(0,min(1,(1-u)*2.4));cr.save();
-      if(f.t=='b'){const k=min(1,u*12),z=max(.8,min(1.3,S));cr.translate(FXW/2+(c.mid?.[0]||0),FXH-60-(c.top||60)-14*z);cr.scale(k*z,k*z);cr.setFontSize(13);const w=cr.textExtents(f.s).width+20;if(w<=20){cr.restore();continue}cr.newPath();const r=12;cr.arc(w/2-r,0,r,-PI/2,PI/2);cr.arc(-w/2+r,0,r,PI/2,PI*1.5);cr.closePath();rgb(0xffffff,al);cr.fillPreserve();rgb(0x2a2c31,al);cr.setLineWidth(2);cr.stroke();cr.moveTo(-w/2+10,4.6);cr.showText(f.s);cr.restore();continue}
+      if(f.t=='b'){const k=min(1,u*12),z=max(.8,min(1.3,S));cr.translate(FXW/2+(c.mid?.[0]||0)+f.x,FXH-60-(c.top||60)-14*z);cr.scale(k*z,k*z);cr.setFontSize(13);const w=cr.textExtents(f.s).width+20;if(w<=20){cr.restore();continue}cr.newPath();const r=12;cr.arc(w/2-r,0,r,-PI/2,PI/2);cr.arc(-w/2+r,0,r,PI/2,PI*1.5);cr.closePath();rgb(0xffffff,al);cr.fillPreserve();rgb(0x2a2c31,al);cr.setLineWidth(2);cr.stroke();cr.moveTo(-w/2+10,4.6);cr.showText(f.s);cr.restore();continue}
       cr.newPath();cr.translate(f.x-ox,f.y-oy);
       if(f.t=='h'){cr.rotate(f.a);const s=f.s*min(1,u*8);cr.moveTo(0,s*.9);cr.curveTo(-s*1.7,-s*.3,-s*.7,-s*1.35,0,-s*.45);cr.curveTo(s*.7,-s*1.35,s*1.7,-s*.3,0,s*.9);rgb(0xffffff,al);cr.setLineWidth(3);cr.strokePreserve();rgb(0xe8a92c,al);cr.fill()}
       else if(f.t=='s'){cr.rotate(f.a);for(let i=0;i<8;i++){const r=i%2?f.s*.38:f.s,a=i*PI/4;cr.lineTo(cos(a)*r,sin(a)*r)}cr.closePath();rgb(0xffffff,al);cr.setLineWidth(2.5);cr.strokePreserve();rgb(0xedb02e,al);cr.fill()}
@@ -87,12 +89,13 @@ class Con {
 /* ======================== ngôi nhà chung ======================== */
 class Nha {
   constructor(){
-    this._mouse={x:0,y:0,on:true,rub:0};this._opt=this._read();this.loa=new Loa(this);this.M=M2;this._do=[];this._bang={trang:'tong',con:0,bo:'tet',nhom:'bannang',to:0,loi:'',gioViec:'',khi:1,lan:0};this._tenLong=[];for(let i=0;i<3;i++)this._napLong(i);this.meo=[];this._icons=[];this._winAt=0;this._wins=[];this._mats=[];this._matAt=0;this._iconAt=0;this._lookTime=0;this._gio=0;this.nhip=0;this._nho=new Map();this.so_=new So();
+    this._mouse={x:0,y:0,on:true,rub:0};this._opt=this._read();this.loa=new Loa(this);this.M=M2;this._do=[];this._bang={con:0};this._tenLong=[];for(let i=0;i<3;i++)this._napLong(i);this.meo=[];this._icons=[];this._winAt=0;this._wins=[];this._mats=[];this._matAt=0;this._iconAt=0;this._lookTime=0;this._gio=0;this.nhip=0;this._nho=new Map();this.so_=new So();
     this._scan();may.docBieu();this.sk=new SuKien(this);this.bay=this._lapBay();this.gg=this._lapGio();this.gg.vao();if(this._opt.tat){this.nhip=2;return}this._du();this._trong();if(tuBay(this._opt)&&duoc(this._opt,'du'))this.sk.bat('du',true,false)}   // mở máy thì cả nhà nhảy dù xuống
 
   /* ---------- lựa chọn: xem docChon trong dieu-khien.js ---------- */
   _read(){let o=null;try{o=JSON.parse(may.doc())}catch{}return{...docChon(o,k=>!!M2.DO[k]),di:.62}}
-  _save(){this._thanDoi=0;may.luu(ghiChon(this._opt))}
+  _hoanLuu(){this._henLuu=.6}   // đang kéo thanh trượt thì lệnh tới dồn dập: chờ tay dừng rồi lưu một lần, xem khung
+  _save(){this._thanDoi=this._henLuu=0;may.luu(ghiChon(this._opt))}
   /* ---------- mèo của mình: tên, bộ lông tự pha. Mỗi lần đổi lông là một tên màu mới, để hình đã cất trong bảng mèo không bị dùng nhầm ---------- */
   _ma(i){return this._opt.mau[i]=='rieng'&&this._tenLong[i]||this._opt.mau[i]}
   _giong(i){return giong(this._opt,i)}
@@ -119,13 +122,16 @@ class Nha {
   /* mỗi món đứng trên sàn của màn hình chính. Chưa ai kéo thì cây ở góc phải, câu đối hai bên cây, nồi bánh bên trái cây, cây nêu ở góc trái; có biểu tượng ở đó thì nhích ra cho khỏi che.
      doX là chỗ người dùng đã kéo tới, tính theo bề ngang màn hình */
   _choDo(q){const a=this._a,d=q.L,s=q.s,y=a.y+a.height-3,ten=d.ten,X=this._opt.doX[ten],tim=t=>this._do.find(q=>q.L.ten==t)?.L,cay=tim('cay'),doi=tim('doi'),ben=doi&&this._opt.doX.doi==null?172:116;let x=X!=null?a.x+a.width*X:0;
-    if(X==null){if(ten=='doi'&&cay)x=cay.x;else if(ten=='bat'||ten=='thung'){const g=this._opt.goc&&this._mepGoc(),S=this._opt.size;x=g?g.mep+g.h*(56+124*this._opt.so+(ten=='bat'?70:this._opt.bay.includes('bat')?290:90))*S:a.x+a.width*(ten=='bat'?.42:.24)}else{const[trai,phai]=ten=='noi'?[118,80]:ten=='neu'?[36,120]:ten=='doi'?[98,98]:[ben-28,ben-28],vuong=x=>this._icons.some(i=>i.x<x+phai*s&&i.x+i.w>x-trai*s&&i.top<y&&i.top+i.size+30>y-d.cao*s),x0=ten=='neu'?a.x+62*s:ten=='noi'&&cay?cay.x-(ben+92)*s:a.x+a.width-(ten=='cay'?ben:ten=='doi'?104:96)*s,h=ten=='neu'?1:-1,moc=ten=='noi'&&cay?cay.x:0;if(q.moc!=moc&&!this._do.some(p=>p._keo)){q.moc=moc;d.x=0}x=d.x||x0;if(!d.x||vuong(x)){x=x0;while((h<0?x>a.x+a.width*.3:x<a.x+a.width*.6)&&vuong(x))x+=12*h;if(vuong(x))x=x0}}}
+    if(X==null){if(ten=='doi'&&cay)x=cay.x;else if(ten=='bat'||ten=='thung'){const g=this._opt.goc&&this._mepGoc(),S=this._coMeo;x=g?g.mep+g.h*(56+124*this._opt.so+(ten=='bat'?70:this._opt.bay.includes('bat')?290:90))*S:a.x+a.width*(ten=='bat'?.42:.24)}else{const[trai,phai]=ten=='noi'?[118,80]:ten=='neu'?[36,120]:ten=='doi'?[98,98]:[ben-28,ben-28],vuong=x=>this._icons.some(i=>i.x<x+phai*s&&i.x+i.w>x-trai*s&&i.top<y&&i.top+i.size+30>y-d.cao*s),x0=ten=='neu'?a.x+62*s:ten=='noi'&&cay?cay.x-(ben+92)*s:a.x+a.width-(ten=='cay'?ben:ten=='doi'?104:96)*s,h=ten=='neu'?1:-1,moc=ten=='noi'&&cay?cay.x:0;if(q.moc!=moc&&!this._do.some(p=>p._keo)){q.moc=moc;d.x=0}x=d.x||x0;if(!d.x||vuong(x)){x=x0;while((h<0?x>a.x+a.width*.3:x<a.x+a.width*.6)&&vuong(x))x+=12*h;if(vuong(x))x=x0}}}
     d.x=floor(max(a.x+50*s,min(a.x+a.width-50*s,x)));d.y=y;if(ten=='doi'){const c=cay&&abs(cay.x-d.x)<70*s?138:62;if(c!=d.cach){d.cach=c;d.dat()}}}
   /* "Quây quần ở góc cây" và phiên tập trung (yen: nằm yên): cả nhà xếp hàng cạnh đám đồ Tết (chưa bày gì thì ở góc phải), về phía còn rộng chỗ. Trả về chỗ trong hàng của con i và khoảng sàn được chơi; không bật thì null */
-  _mepGoc(){const a=this._a,S=this._opt.size,A=a.x,B=a.x+a.width,D=this._do.filter(q=>!NC.DOI[q.L.ten]).map(({L:d,s})=>({ten:d.ten,l:d.x-d.rong*s,r:d.x+d.rong*s})),neo=['cay','noi','doi','neu'].map(t=>D.find(q=>q.ten==t)).find(q=>q);
+  get _coMeo(){const o=this._opt;return max(...o.co.slice(0,o.so))}   // con to nhất, để xếp hàng cho khỏi đè nhau
+  /* mấy món đang bày đứng ở đâu trên màn hình chính, 0 là mép trái, 1 là mép phải: cho trang Nhà cửa của bảng mèo */
+  _viTri(){const a=this._a;return{do:this._do.map(q=>({ten:q.L.loai||q.L.ten,x:(q.L.x-a.x)/a.width})),meo:this.meo.map(m=>(m.pet.cat.X-a.x)/a.width)}}
+  _mepGoc(){const a=this._a,S=this._coMeo,A=a.x,B=a.x+a.width,D=this._do.filter(q=>!NC.DOI[q.L.ten]).map(({L:d,s})=>({ten:d.ten,l:d.x-d.rong*s,r:d.x+d.rong*s})),neo=['cay','noi','doi','neu'].map(t=>D.find(q=>q.ten==t)).find(q=>q);
     let l=neo?.l??B,r=neo?.r??B;for(let n=0;n<D.length;n++)for(const q of D)if(q.l<r+80*S&&q.r>l-80*S){l=min(l,q.l);r=max(r,q.r)}   // món nào đứng sát nhau thì tính chung một đám
     const h=l-A>=B-r?-1:1;return{l,r,h,mep:h<0?l:r,A,B}}
-  _goc(i){const yen=dangTapTrung(this._opt);if(!this._opt.goc&&!yen)return null;const S=this._opt.size,{l,r,h,mep,A,B}=this._mepGoc(),ra=k=>mep+h*(56+(yen?160:124)*k)*S,thu=this.meo.filter((q,j)=>{const d=h*(q.pet.cat.X-this.meo[i]?.pet.cat.X);return d<0||d==0&&j<i}).length,   // ai đang đứng gần cây hơn thì đứng trước, khỏi chen qua nhau
+  _goc(i){const yen=dangTapTrung(this._opt);if(!this._opt.goc&&!yen)return null;const S=this._coMeo,{l,r,h,mep,A,B}=this._mepGoc(),ra=k=>mep+h*(56+(yen?160:124)*k)*S,thu=this.meo.filter((q,j)=>{const d=h*(q.pet.cat.X-this.meo[i]?.pet.cat.X);return d<0||d==0&&j<i}).length,   // ai đang đứng gần cây hơn thì đứng trước, khỏi chen qua nhau
       ngoai=h<0?min(ra(this._opt.so),r-720*S):max(ra(this._opt.so),l+720*S),X=this._do.filter(q=>NC.DOI[q.L.ten]).map(q=>q.L.x);   // bát ăn, thùng để ở đâu thì khoảng chơi nới tới đó
     return{m:this._prim,yen,huong:h,cho:max(A+50*S,min(B-50*S,ra(thu))),x0:max(A,min(h<0?ngoai:l-150*S,...X.map(x=>x-190*S))),x1:min(B,max(h<0?r+150*S:ngoai,...X.map(x=>x+190*S)))}}
   /* sàn cho mấy trò chơi: đang quây quần thì chỉ còn khoảng quanh góc cây */
@@ -146,7 +152,7 @@ class Nha {
   _lapBay(){const m=this._mouse,o=this._opt,ro=q=>{const c=q.pet.cat;return this._monAt(c.X,c.Y)};
     const mon=t=>{const q=this._do.find(q=>q.L.ten==t);return q&&!q.khuat?q.L:null};return new Bay({them:{TRO:[...VUI.TRO,...NC.TRO,...GIO],NGOAI:NGOAI(this.sk),xet:VUI.xet},gio:gioMay,mon,cay:()=>mon('cay'),am:(t,v)=>this.am(t,v),can:()=>this._can,than:q=>o.than[q.i]/100,themThan:(q,v)=>this._congThan(q.i,v),meo:()=>this.meo,co:()=>o.size,surf:(s,q)=>this._sanChoi(s,q),san:(x,y)=>({kind:'floor',m:this._goc(0)?.m??this._monAt(x,y)}),bien:(x,y)=>{const q=this._mons[this._monAt(x,y)];return{x0:q.x,x1:q.x+q.width}},chuot:m,nut:()=>!!m.nut,nghi:()=>may.nghi(),
       dat:(x,y)=>{const[a,b]=may.datChuot(x,y);m.x=a;m.y=b;return[a,b]},khuat:q=>this._phu(ro(q)),cuaSo:(x,y)=>x==null?this._wins.at(-1)?.win:this._topAt(x,y),cua:w=>{const r=this._alive(w)&&this._cua(w);return r&&!r.an?r:null},noc:q=>o.goc?null:this._plats(q).filter(p=>p.kind=='win').sort(()=>Math.random()-.5)[0],
-      ban:()=>!!this.sk.dien,mau:q=>this._ma(q.i),M:()=>M2,vat:q=>{const v=new Vat(this.sk,q),cap=v.cap.bind(v);v.cap=dt=>cap(dt,may.k);v.bo=()=>{if(v.co)may.vatBo(v.id)};return v},truoc:q=>may.noi(q.i),choi:()=>true,lam:ma=>duoc(o,ma),tuBay:()=>tuBay(o),thua:()=>nghiGiua(o),ghi:(ma,L,g)=>this.so_.ghi(ma,L.map(q=>q.i),g)})}
+      ban:()=>!!this.sk.dien,mau:q=>this._ma(q.i),M:()=>M2,vat:q=>{const v=new Vat(this.sk,q),cap=v.cap.bind(v);v.cap=dt=>cap(dt,may.k);v.bo=()=>{if(v.co)may.vatBo(v.id)};return v},truoc:q=>may.noi(q.i),choi:()=>true,lam:ma=>duoc(o,ma),tuBay:()=>tuBay(o),thua:()=>nghiGiua(o),tinh:q=>this._opt.tinh[q.i],opt:()=>this._opt,ghi:(ma,L,g)=>this.so_.ghi(ma,L.map(q=>q.i),g)})}
   /* người canh giờ: đo thời gian ngồi máy, nhắc nghỉ, đèn vàng, nhắc việc; xem gio-giac.js */
   _lapGio(){const o=this._opt;return new GioGiac({opt:()=>o,luu:()=>this._save(),nghi:()=>may.nghi(),ms:()=>Date.now(),nay:gioMay,lam:ma=>duoc(o,ma),ranh:()=>!o.tat&&this.meo.length>0&&!this._phu(this._prim),bay:()=>o.tat?null:this.bay,pin:()=>may.pin(),bao:t=>may.bao('Mèo nhắc bạn',t),denMoi:()=>may.bao('Mèo vừa bật đèn vàng','Màn hình ngả vàng cho đỡ mỏi mắt, sáng ra mèo tắt. Muốn thôi thì bấm chuột phải vào hình mèo ở khay đồng hồ.'),den:{co:()=>may.denCo(),dang:()=>!!this._den,bat:(v,K)=>{this._den=v?K:0}},doi(){}})}
   /* màn hình ngả vàng từ từ, khoảng một giây rưỡi. _den độ K muốn tới, 0 là màu thường; _denNay đang ở đâu */
@@ -155,7 +161,7 @@ class Nha {
 
   /* ---------- mỗi khung hình ---------- */
   khung(dt){
-    dt=min(.1,dt);if(!(dt>0))return;this._gio+=dt;this.gg.khung(dt);this._buocDen(dt);ngoMuon(this,dt);if(this._opt.tat){this.nhip=2;return}this._nho.clear();
+    dt=min(.1,dt);if(!(dt>0))return;this._gio+=dt;if(this._henLuu>0&&(this._henLuu-=dt)<=0)this._save();this.gg.khung(dt);this._buocDen(dt);ngoMuon(this,dt);if(this._opt.tat){this.nhip=2;return}this._nho.clear();
     const[x,y,an]=may.chuot();this._mouse.x=x;this._mouse.y=y;this._mouse.nut=!!an;this._keoIcon(x,y,!!an);
     this._winAt-=dt;if(this._winAt<=0||this.meo.some(m=>m.pet.cat.s=='air')){this._winAt=this.nhip?.5:.25;this._scan()}
     this._iconAt-=dt;if(this._iconAt<=0){this._iconAt=3;may.docBieu()}
@@ -193,7 +199,7 @@ class Nha {
   _open(e){let seg=[[e.r.x,e.r.x+e.r.width]];const y=e.r.y,i=this._wins.indexOf(e);for(let j=i+1;j<this._wins.length;j++){const q=this._wins[j].r;if(y<q.y-2||y>q.y+q.height)continue;seg=seg.flatMap(([a,b])=>[[a,min(b,q.x)],[max(a,q.x+q.width),b]].filter(([a,b])=>b-a>50))}return seg}
   _iconSeen(ic){const x=ic.x+ic.w/2,y=ic.top+ic.size/2;return!this._wins.some(({r})=>x>r.x&&x<r.x+r.width&&y>r.y&&y<r.y+r.height)}
   _surf(o,m0){
-    const S=this._opt.size;
+    const S=m0?.pet?.S||this._coMeo;
     if(o.kind=='floor'){const a=this._mons[o.m];return a?{y:a.wy+a.wh-3,x0:a.wx,x1:a.wx+a.ww,ox:0,top:a.wy}:null}
     if(o.kind=='icon'){const ic=this._icons.find(i=>i.id==o.id);if(!ic)return null;if(ic.top<this._mons[this._monAt(ic.x+ic.w/2,ic.top)].wy+60*S)return{hidden:true};   // hàng trên cùng sát mép màn hình: đứng đó thì mất đầu
       return{y:ic.top+4,x0:ic.x+ic.w/2-ic.size/2,x1:ic.x+ic.w/2+ic.size/2,ox:ic.x,rim:ic.top+ic.size*.30}}
@@ -218,15 +224,15 @@ class Nha {
     if(this._matAt<=0&&day.length&&this._wins.length&&(this._need||still&&(held||fresh))){this._matAt=held?1e9:2;this._need=false;this._lookTime=this._gio;this._lookAll(held||day[Math.random()*day.length|0])}}
   _matAge(){return this._gio-this._lookTime}
   lookSoon(){this._matAt=min(this._matAt,.05);this._need=true}
-  _lookAll(ai){if(this._look)return;const S=this._opt.size,K=may.k,man=this._monAt(ai.pet.cat.X,ai.pet.cat.Y),m=this._mons[man];if(!m||this._phu(man))return;
+  _lookAll(ai){if(this._look)return;const S=this._coMeo,K=may.k,man=this._monAt(ai.pet.cat.X,ai.pet.cat.Y),m=this._mons[man];if(!m||this._phu(man))return;
     const che=this.meo.flatMap(({pet:{cat:c}})=>[c.X-80*S,c.Y-150*S,c.X+80*S,c.Y+60*S]).concat(this._do.filter(q=>!q.khuat).flatMap(({L:d,s})=>[d.x-d.rong*s,d.y-d.cao*s,d.x+max(d.rong,d.ten=='neu'?130:0)*s,d.y+6])).map(v=>round(v*K));this._look={wins:this._wins.map(e=>({win:e.win,rieng:e.rieng,r:this._cua(e.win)||e.r})),man};
     may.nhin(round(m.x*K),round(m.y*K),round(m.width*K),round(m.height*K),che)}
   /* L: các cạnh [x0, x1, y] theo điểm ảnh thật. Trong bảng mèo (rieng) thì không đứng, kẻo che mất nút; mèo chỉ đậu trên nóc nó */
-  nhinXong(L){const l=this._look,K=may.k;this._look=null;if(!l)return;this._nho.clear();const{wins,man}=l,out=[],S=this._opt.size,top=(x,y)=>{for(let i=wins.length-1;i>=0;i--){const r=wins[i].r;if(x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height)return wins[i]}return null};
+  nhinXong(L){const l=this._look,K=may.k;this._look=null;if(!l)return;this._nho.clear();const{wins,man}=l,out=[],S=this._coMeo,top=(x,y)=>{for(let i=wins.length-1;i>=0;i--){const r=wins[i].r;if(x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height)return wins[i]}return null};
     for(const q of L){const[a,b,y]=q.map(v=>v/K),e=top((a+b)/2,y+2);if(!e||e.rieng)continue;const r=e.r,x0=max(a,r.x+2),x1=min(b,r.x+r.width-2);if(x1-x0<90*S||y<r.y+14||y>r.y+r.height-24)continue;const now=this._cua(e.win);if(!now||now.width!=r.width||now.height!=r.height)continue;
       out.push({kind:'mat',win:e.win,dx0:x0-r.x,dx1:x1-r.x,dy:y-r.y,w:r.width,h:r.height,id:`${round(y-r.y)}:${(x0-r.x)>>4}`})}this._mats=[...this._mats.filter(o=>{const r=this._cua(o.win);return r&&this._monOf(r)!=man}),...out]}
   /* thả mèo xuống đây thì vào đâu: sát mép trên = đậu trên nóc, bên trong = ở luôn trong cửa sổ, trên thư mục = chui vào */
-  _dropAt(px,py,m){this._scan();for(let i=this._wins.length-1;i>=0;i--){const{win,r}=this._wins[i];if(px<r.x||px>r.x+r.width||py<r.y-40||py>r.y+r.height)continue;const f=this._surf({kind:'win',win},m);if(py<r.y+14&&f&&!f.hidden)return null;if(py>=r.y&&r.width>120*this._opt.size&&r.height>120*this._opt.size)return{kind:'in',win}}
+  _dropAt(px,py,m){this._scan();for(let i=this._wins.length-1;i>=0;i--){const{win,r}=this._wins[i];if(px<r.x||px>r.x+r.width||py<r.y-40||py>r.y+r.height)continue;const f=this._surf({kind:'win',win},m);if(py<r.y+14&&f&&!f.hidden)return null;if(py>=r.y&&r.width>120*this._coMeo&&r.height>120*this._coMeo)return{kind:'in',win}}
     const ic=this._icons.find(i=>px>i.x&&px<i.x+i.w&&py>i.top-24&&py<i.top+i.size+20&&i.dir&&!this._surf({kind:'icon',id:i.id},m).hidden&&!this.meo.some(q=>q!=m&&q.pet.cat.on?.id==i.id));return ic?{kind:'icon',id:ic.id,dir:true}:null}
   /* biểu tượng trên màn hình nền: x mép trái ô, w bề ngang ô, top mép trên hình, size cỡ hình, dir có phải thư mục */
   bieuXong(L){this._icons=L}
@@ -238,22 +244,22 @@ class Nha {
   bam(id){if(id>=MA_MON){const q=this._do.find(q=>q.id==id);if(q){this._cham();q.bam(this._mouse);this._wake()}return}this.sk.bam(id)}
   daiXong(i,phan){this.meo[i]?.daiXong(phan)}
 
-  /* ---------- menu ở khay đồng hồ: t chữ, ma mã gửi lại khi bấm, chon có dấu, anh màu mèo, con menu con; null là vạch ngang. Chỉ để những việc hay làm, chỉnh sửa thì vào bảng mèo ---------- */
-  menu(){const o=this._opt,mo={t:'Mở bảng mèo',ma:'bang',dam:true},con=o.dh.ttDen-Date.now(),den=o.dh.den?1:0;if(o.tat)return[mo,{t:'Bật mèo',ma:'tat'},null,{t:'Thoát',ma:'thoat'}];return[mo,null,{t:'Bảo mèo làm trò',ma:'ngau'},
-    {t:'Chọn trò cho mèo',con:NHOM.map(([n,t])=>({t,con:trongNhom(n).filter(q=>!q.tu&&thieu(q,o)?.k!='con').map(q=>({t:q.t,ma:`thu ${q.ma}`}))})).filter(q=>q.con.length)},
-    {t:'Gọi mèo ra đây',ma:'goi'},{t:'Đi ngủ',ma:'ngu'},{t:'Lắc hộp hạt',ma:'hat'},{t:this._can?'Cất cần câu':'Cần câu lông vũ',ma:'can'},{t:'Chụp ảnh cả nhà',ma:'chup'},null,
-    {t:'Nếp sống',con:NEP.map(([k,t])=>({t,ma:`nep ${k}`,chon:o.nep==k}))},
-    con>0?{t:`Thôi tập trung (còn ${conLai(con)})`,ma:'tt 0'}:{t:'Phiên tập trung',con:PHIEN.map(p=>({t:`${p} phút`,ma:`tt ${p}`}))},
-    ...may.denCo()?[{t:'Đèn vàng đỡ mỏi mắt',ma:'den',chon:!!den}]:[],{t:'Quây quần ở góc cây',ma:'goc',chon:o.goc},null,
-    {t:'Tắt mèo',ma:'tat'},{t:'Thoát',ma:'thoat'}]}
-  /* bảng mèo: nội dung trang đang mở và cách vẽ từng hình nhỏ, xem bang.js */
-  bang(){return taoBang(this,trangThai(this))}
-  butHinh(khoa,w,h){return cr=>veHinh(this,khoa,cr,w,h)}
-  /* v: chữ hay số kèm theo, chỉ có ở mấy ô nhập trong bảng. Lệnh riêng của Windows và của cái bảng ở đây, còn lại là bộ lệnh chung trong dieu-khien.js */
-  chon(ma,v){const[k]=ma.split(' '),o=this._opt;
-    if(k=='bang')return may.moBang();if(k=='thoat')return may.thoat();if(k=='moanh')return may.moAnh();if(k=='tuchay')return may.datTuChay(!may.tuChay());if(k=='hoi'){o.hoi=!o.hoi;return this._save()}
-    if(lenhBang(this,ma,v))return;lenh(this,ma,v)}
+  /* ---------- menu ở khay đồng hồ: t chữ, ma mã gửi lại khi bấm; null là vạch ngang. Chỉ để những việc hay làm, chỉnh sửa thì vào bảng mèo ---------- */
+  menu(){const o=this._opt,con=o.dh.ttDen-Date.now(),mo={t:'Mở bảng mèo',ma:'bang',dam:true},cuoi=[null,{t:o.tat?'Bật mèo':'Tắt mèo',ma:'tat'},{t:'Thoát',ma:'thoat'}];
+    return[mo,...o.tat?[]:[null,...['hat','chuot','ngu','can'].map(k=>({t:k=='can'&&this._can?'Cất cần câu':TEN_MON_CHOI[k],ma:k}))],...con>0?[null,{t:`Thôi tập trung (còn ${conLai(con)})`,ma:'tt 0'}]:[],...o.dh.den?[null,{t:'Tắt đèn vàng',ma:'den'}]:[],...cuoi]}
+  /* ---------- bảng mèo: main.rs gọi mấy hàm này, việc thật nằm ở may-bang.js ---------- */
+  get mb(){return this._mb??=new MayBang(this)}
+  moBang(trang){this.mb.mo(trang)}
+  veBang(...L){return this.mb.ve(...L)}
+  chuotBang(v,x,y){this.mb.chuot(v,x,y)}
+  phimBang(k){this.mb.phim(k)}
+  goBang(nhan){this.mb.goXong(nhan)}
+  mauBang(v){this.mb.mauXong(v)}
+  /* lệnh riêng của Windows ở đây, còn lại là bộ lệnh chung trong dieu-khien.js. v: chữ, số hay cả một món kèm theo */
+  chon(ma,v){const[k,a]=ma.split(' '),o=this._opt;
+    if(k=='bang')this.moBang(a);else if(k=='thoat')may.thoat();else if(k=='moanh')may.moAnh();else if(k=='tuchay')may.datTuChay(!may.tuChay());else if(k=='hoi'){o.hoi=!o.hoi;this._save()}else lenh(this,ma,v);
+    this._mb?.moi()}
 }
 /* bây giờ theo đồng hồ của máy, kiểu Date */
 function gioMay(){const[a,b,c,d,e]=may.gio();return new Date(a,b-1,c,d,e)}
-globalThis.nha=new Nha();nha.danhMuc={TRO,NHOM,tro,thieu,docChon};   // để bài thử soi
+globalThis.nha=new Nha();nha.danhMuc={TRO,NHOM,tro,thieu,docChon,boc,tyLe};   // để bài thử soi

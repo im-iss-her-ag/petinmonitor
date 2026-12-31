@@ -6,7 +6,7 @@ const {min,max,round,floor,abs,sin,PI}=Math;
 
 /* ======================== lựa chọn đã lưu ======================== */
 export const ROI=300,NGHI_SAU=[30,45,50,60,90],PHIEN=[15,25,50],MUC_DEN=[['Nhẹ',4600],['Vừa',3700],['Đậm',2800]];   // rời máy chừng này giây là một lần nghỉ; ngồi liền bao phút thì rủ nghỉ; phiên tập trung mấy phút; đèn vàng tới đâu (độ K)
-const TOI_DA=8,HAI=v=>String(v).padStart(2,'0'),ngayCua=d=>`${d.getFullYear()}-${HAI(d.getMonth()+1)}-${HAI(d.getDate())}`;
+const TOI_DA=8,HAI=v=>String(v).padStart(2,'0'),gioLau=p=>`${Math.floor(p/60)}:${HAI(Math.floor(p%60))}`,ngayCua=d=>`${d.getFullYear()}-${HAI(d.getMonth()+1)}-${HAI(d.getDate())}`;
 export const kiemLoi=v=>typeof v=='string'?[...v.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()].slice(0,42).join(''):'';
 export const kiemGio=v=>{const m=/^\s*(\d{1,2})\s*(?:[:hg.]\s*(\d{1,2})?)?\s*$/i.exec(v||'');return m&&+m[1]<24&&+(m[2]||0)<60?`${HAI(m[1])}:${HAI(m[2]||0)}`:''};   // 7:30, 7h30, 7h, 19
 const so=(v,a,b,m)=>typeof v=='number'&&v>=a&&v<=b?v:m;
@@ -46,14 +46,14 @@ export class GioGiac{
   _xem(){const o=this.o,O=o.opt(),h=this.h,ms=o.ms(),n=o.nay(),g=n.getHours(),im=o.nghi(),gio=`${g}:${HAI(n.getMinutes())}`,B=o.bay();
     const viec=O.viec.find(q=>q.luc?q.luc<=ms:q.xong!=h.ngay&&this._toi(q.g,n));
     if(viec&&!this.hoan.viec){if(!viec.da){viec.da=1;o.bao(tenViec(viec))}   // thông báo của máy thì hiện ngay, dù mèo đang bận; mèo đang tắt thì chỉ có thông báo
-      if(this._goi('nhacviec',{tranh:'chuong',chu:tenViec(viec),lau:120},'viec')||!B){if(viec.luc)O.viec=O.viec.filter(q=>q!=viec);else{viec.xong=h.ngay;delete viec.da}o.luu();o.doi()}return}
-    if(h.ttDen&&h.ttDen<=ms){if(ms-h.ttDen>6e5){h.ttDen=0;return}if(this._goi('taptrung',{tranh:'cup',chu:`Xong ${h.ttPhut} phút`,lau:25,mung:1},'tt')){h.ttDen=0;h.tt++;o.luu();o.doi()}return}
+      if(this._goi('nhacviec',{tranh:'chuong',chu:'MEO MEO!',lau:120},'viec')||!B){if(viec.luc)O.viec=O.viec.filter(q=>q!=viec);else{viec.xong=h.ngay;delete viec.da}o.luu();o.doi()}return}
+    if(h.ttDen&&h.ttDen<=ms){if(ms-h.ttDen>6e5){h.ttDen=0;return}if(this._goi('taptrung',{tranh:'cup',chu:'MEO!',lau:25,mung:1},'tt')){h.ttDen=0;h.tt++;o.luu();o.doi()}return}
     if(!B){if(h.den&&ms>=h.den)this.tatDen(false);return}   // mèo đang tắt: chỉ còn việc trả lại màu màn hình lúc sáng
     if(B.ban||im>90)return;const mot=(k,v,dk,ts)=>dk&&h.da[k]!=v&&o.lam(k)&&!this.hoan[k]&&this._goi(k,ts,k)?(h.da[k]=v,o.luu(),true):false,pin=o.pin();
     if(pin<0||pin>35)delete h.da.pin;if(mot('pin',1,pin>=0&&pin<=20,{tranh:'pin',so:`${pin}%`,lau:12}))return;if(dangTapTrung(O,ms))return;
     if(this._xemDen(ms,n,g))return;
     if(mot('khuya',g,(g>=23||g<4)&&h.lam>600,{tranh:'trang',so:gio,lau:12,ngap:1}))return;
-    if(h.lam>=(O.nghiSau+15*h.nhac)*60&&o.lam('nghi')&&!this.hoan.nghi){if(this._goi('nghi',{tranh:'nuoc',so:`${floor(h.lam/60)} phút`,lau:14,ngap:1,vuon:1},'nghi')){h.nhac++;return}}
+    if(h.lam>=(O.nghiSau+15*h.nhac)*60&&o.lam('nghi')&&!this.hoan.nghi){if(this._goi('nghi',{tranh:'nuoc',so:gioLau(h.lam/60),lau:14,ngap:1,vuon:1},'nghi')){h.nhac++;return}}
     if(mot('sang',h.ngay,g>=5&&g<10&&h.hom>=40,{tranh:'nang',so:gio,lau:7,vuon:1}))return;
     mot('cuoituan',h.ngay,n.getDay()==5&&g==17,{tranh:'bong',lau:8,mung:1})}
   /* giờ HH:MM hôm nay đã tới chưa; trễ quá nửa tiếng (máy vừa mở) thì bỏ qua lần này */
@@ -74,28 +74,27 @@ export class GioGiac{
   tatDen(tay=true){const h=this.h;h.den=0;if(tay)h.denBo=this._demNao(this.o.nay());this.o.den.bat(false,this._K());this.o.luu();this.o.doi()}
 
   /* ---------- người dùng bấm ---------- */
-  tapTrung(phut){const h=this.h,o=this.o;if(!(phut>0)){h.ttDen=0;o.luu();o.doi();return}h.ttPhut=min(180,phut);h.ttDen=o.ms()+h.ttPhut*6e4;o.luu();o.doi();this._goi('taptrung',{tranh:'dongHo',chu:`${h.ttPhut} phút`,lau:4},'tt0')}
+  tapTrung(phut){const h=this.h,o=this.o;if(!(phut>0)){h.ttDen=0;o.luu();o.doi();return}h.ttPhut=min(180,phut);h.ttDen=o.ms()+h.ttPhut*6e4;o.luu();o.doi();this._goi('taptrung',{tranh:'dongHo',chu:`${h.ttPhut}`,lau:4},'tt0')}
   themViec(t,g,sau){const O=this.o.opt(),L=O.viec;if(L.length>=TOI_DA)return false;t=kiemLoi(t);if(sau>0)L.push({t,luc:this.o.ms()+sau*6e4});else{g=kiemGio(g);if(!g)return false;const n=this.o.nay();L.push({t,g,...this._toi(g,n)||g<`${HAI(n.getHours())}:${HAI(n.getMinutes())}`?{xong:this.h.ngay}:{}})}this.o.luu();this.o.doi();return true}
   boViec(i){const O=this.o.opt();O.viec=O.viec.filter((q,j)=>j!=i);this.o.luu();this.o.doi()}
 }
 
 /* ======================== mấy trò của giờ giấc: cùng cách viết với choi.js, tham số nằm trong d.ts ======================== */
-/* bảng chữ: bề ngang theo chữ, nhiều nhất ba dòng */
-const xuongDong=s=>{const L=[''];for(const w of s.split(' '))if((L.at(-1)+' '+w).trim().length>17&&L.at(-1)&&L.length<3)L.push(w);else L[L.length-1]=(L.at(-1)+' '+w).trim();return L};
+/* bảng to cho lời nhắc. Mèo không biết viết: trên bảng chỉ có hình, số, và MEO. Lời nhắc thật của người dùng nằm ở thông báo của máy */
 const chuong=(cr,t)=>{cr.save();cr.rotate(sin(t*14)*.22);gap(cr,[[-15,9],[-11,3,-12,-16,0,-17],[12,-16,11,3,15,9]]);to(cr,'#ffc83d');gap(cr,[[-15,9],[-11,3,-12,-16,0,-17],[12,-16,11,3,15,9]]);net(cr,'#4b3520',2.4);bau(cr,0,12,4);to(cr,'#4b3520');bau(cr,0,-19,2.6);to(cr,'#4b3520');cr.restore()};
 const cup=(cr,t)=>{const T=()=>gap(cr,[[-13,-16],[13,-16],[12,0,6,6,0,6],[-6,6,-12,0,-13,-16]]);T();to(cr,'#ffc83d');hop(cr,-3,5,6,7,1);to(cr,'#e0a520');hop(cr,-10,11,20,5,2);to(cr,'#8a5a34');for(const d of[-1,1]){gap(cr,[[d*13,-13],[d*22,-13,d*20,-1,d*10,-1]],false);net(cr,'#ffc83d',3)}};
 const dongHo=(cr,t)=>{const D=()=>bau(cr,0,-3,17,17);D();to(cr,'#fffdf6');D();net(cr,'#ef7563',4);gap(cr,[[0,-3],[0,-13]],false);net(cr,'#4b3520',2.6);cr.save();cr.translate(0,-3);cr.rotate(t*1.4);gap(cr,[[0,0],[0,-9]],false);net(cr,'#4b3520',2.2);cr.restore();bau(cr,0,-3,2);to(cr,'#4b3520');for(const d of[-1,1]){bau(cr,d*11,-20,5,4);to(cr,'#ef7563')}};
 const RIENG={chuong,cup,dongHo};
-function bangChu(cr,ts,t){const L=xuongDong(ts.chu),w=max(80,...L.map(s=>(cr.setFontSize(14),cr.textExtents(s).width+26))),h=50+L.length*19,y=-32-h,K=()=>hop(cr,-w/2,y,w,h,8);gap(cr,[[0,0],[0,-34]],false);net(cr,TRANG,9);gap(cr,[[0,0],[0,-34]],false);net(cr,'#b07a44',5);dan(cr,[[K,'#fff6dc']]);K();net(cr,'#b07a44',2.4);cr.save();cr.translate(0,y+27);RIENG[ts.tranh]?.(cr,t);cr.restore();L.forEach((s,i)=>chu(cr,s,0,y+61+i*19,14,'#4b3520'))}
-const TAYBANG=p=>({...p,tp:{n:[[62,-190,34],[112,-216,24],[118,-250,19]],s:1}});
+function bangChu(cr,ts,t){const w=96,h=74,y=-32-h,K=()=>hop(cr,-w/2,y,w,h,8);gap(cr,[[0,0],[0,-34]],false);net(cr,TRANG,9);gap(cr,[[0,0],[0,-34]],false);net(cr,'#b07a44',5);dan(cr,[[K,'#fff6dc']]);K();net(cr,'#b07a44',2.4);cr.save();cr.translate(0,y+27);RIENG[ts.tranh]?.(cr,t);cr.restore();chu(cr,ts.chu,0,y+65,17,'#4b3520')}
+const TAYBANG=p=>({...p,tp:{n:[[66,-186,34],[126,-206,24],[148,-240,19]],s:1}}),CANDAI=20;   // cán bảng dài thêm chừng này, để tấm bảng cao hơn đầu, không che mặt với mũ của mèo
 /* một con giơ bảng, mấy con kia ngồi nhìn chủ. ts: tranh, so hay chu, lau giây, ngap: ngáp trước đã, vuon: vươn vai, mung: tung giấy vụn. Bấm vào bảng là cất */
-function*gioBang(d,...L){const ts=d.ts||{tranh:'nuoc',so:'50 phút',lau:9,ngap:1,vuon:1},a=L[0],c=d.c(a),S=d.S;for(const q of L)d.muon(q,'ngoi',{nhin:null,goc:.1});
+function*gioBang(d,...L){const ts=d.ts||{tranh:'nuoc',so:'0:50',lau:9,ngap:1,vuon:1},a=L[0],c=d.c(a),S=d.S;for(const q of L)d.muon(q,'ngoi',{nhin:null,goc:.1});
   if(ts.ngap)yield*d.dua(...L.map(function*(q,i){yield*d.cho(.35*i);d.dang(q,'ngap',{a:0,goc:.2});if(!i)d.noi(q,'MEO…',1.2);yield*d.cho(1.5,u=>{d.c(q).dien.a=u});d.dang(q,'ngoi',{nhin:null,goc:.1})}));
   if(ts.vuon)yield*d.dua(...L.map(function*(q,i){yield*d.cho(.25*i);d.dang(q,'vuon',{a:0});yield*d.cho(1.7,u=>{d.c(q).dien.a=u});d.dang(q,'ngoi',{nhin:null,goc:.1})}));
-  const f=d.nen(a),rong=ts.chu?74:46,h=f&&c.X>f.x1-(rong+40)*S?-1:1;c.dir=h;d.truoc(a);d.dang(a,'ngoi',{sua:TAYBANG});d.am(ts.chu?'chuong':'ting',.8);d.noi(a,'MEO!',1.4);let xong=false;const z=max(S,ts.chu?1:.85),o=ts.chu?[-110,-148,110,6]:[-56,-124,56,6];
-  const v=d.vat({x:c.X+h*34*S,y:c.Y-52*S,s:.01,hz:12,o,xuyen:false,bam(){xong=true},ve:(cr,t)=>ts.chu?bangChu(cr,ts,t):bang(cr,ts.tranh,ts.so,t)}),X=()=>{v.x=c.X+h*34*S;v.y=c.Y-52*S};
+  const f=d.nen(a),rong=ts.chu?88:62,h=f&&c.X>f.x1-(rong+40)*S?-1:1;c.dir=h;d.truoc(a);d.dang(a,'ngoi',{sua:TAYBANG});d.am(ts.chu?'chuong':'ting',.8);const lech=-h*36*S;d.noi(a,'MEO!',1.4,lech);let xong=false;const z=max(S,ts.chu?1:.85),o=ts.chu?[-110,-172,110,6]:[-70,-150,70,6];
+  const v=d.vat({x:c.X+h*43*S,y:c.Y-50*S,s:.01,hz:12,o,xuyen:false,bam(){xong=true},ve:(cr,t)=>{for(const[m,r]of[[TRANG,9],['#b07a44',5]]){gap(cr,[[0,0],[0,-CANDAI-4]],false);net(cr,m,r)}cr.translate(0,-CANDAI);ts.chu?bangChu(cr,ts,t):bang(cr,ts.tranh,ts.so,t)}}),X=()=>{v.x=c.X+h*43*S;v.y=c.Y-50*S};v.g=h*.13;
   yield*d.cho(.35,u=>{X();v.s=z*(em(u)+sin(u*PI)*.12);v.ban=true});if(ts.mung)for(const q of L){d.sao(q,6);if(q!=a)d.dang(q,'xoa',{a:0,goc:.3})}
-  let keu=15;for(let t=0;t<(ts.lau||9)&&!xong;){const dt=yield;t+=dt;X();v.g=sin(t*2.2)*.035;if((keu-=dt)<0){keu=20;d.noi(a,'MEO MEO!',1.2);if(ts.chu)d.am('chuong',.6)}}
+  let keu=15;for(let t=0;t<(ts.lau||9)&&!xong;){const dt=yield;t+=dt;X();v.g=h*.13+sin(t*2.2)*.035;if((keu-=dt)<0){keu=20;d.noi(a,'MEO MEO!',1.2,lech);if(ts.chu)d.am('chuong',.6)}}
   if(xong){d.noi(a,'MEO!',1.2);d.tim(a,4)}yield*d.cho(.3,u=>{v.s=max(.01,z*(1-em(u)));v.ban=true});d.bo(v);d.dang(a,'ngoi',{nhin:null,goc:.2,sua:SUA(1)});yield*d.cho(.8)}
 
 /* đèn thả từ trên trần xuống, có sợi dây kéo. k: 0..1 đã sáng tới đâu; keo: dây đang bị kéo xuống bao nhiêu */
@@ -114,4 +113,4 @@ function*keoDen(d,a){const ts=d.ts||{bat:true},c=d.c(a),S=d.S;if(!(yield*d.hen(a
 const g=(ma,t,f,o)=>({ma,t,f,it:1,het:1,tay:1,nang:0,...o});
 export const TRO=[g('nghi','Rủ nghỉ tay',gioBang),g('khuya','Nhắc đi ngủ',gioBang),g('pin','Báo pin yếu',gioBang),g('sang','Chào buổi sáng',gioBang),g('cuoituan','Hết tuần',gioBang),g('nhacviec','Nhắc việc',gioBang),g('taptrung','Phiên tập trung',gioBang),g('den','Bật đèn vàng',keoDen,{het:0})];
 /* tham số để thử từng trò trên bảng mèo */
-export const thuGio=(ma,n=new Date())=>({nghi:{tranh:'nuoc',so:'50 phút',lau:6,ngap:1,vuon:1},khuya:{tranh:'trang',so:`${n.getHours()}:${HAI(n.getMinutes())}`,lau:6,ngap:1},pin:{tranh:'pin',so:'20%',lau:6},sang:{tranh:'nang',so:`${n.getHours()}:${HAI(n.getMinutes())}`,lau:6,vuon:1},cuoituan:{tranh:'bong',lau:6,mung:1}})[ma];
+export const thuGio=(ma,n=new Date())=>({nghi:{tranh:'nuoc',so:'0:50',lau:6,ngap:1,vuon:1},khuya:{tranh:'trang',so:`${n.getHours()}:${HAI(n.getMinutes())}`,lau:6,ngap:1},pin:{tranh:'pin',so:'20%',lau:6},sang:{tranh:'nang',so:`${n.getHours()}:${HAI(n.getMinutes())}`,lau:6,vuon:1},cuoituan:{tranh:'bong',lau:6,mung:1}})[ma];

@@ -1,6 +1,5 @@
 /* Bảng chọn của mèo. Nền dùng màu xám trong suốt để hợp cả giao diện sáng lẫn tối; màu vàng là màu mắt mèo. */
 .meo-menu { min-width: 372px; }
-.meo-nhom { spacing: 8px; }
 .meo-hang { spacing: 6px; }
 
 .meo-o { padding: 6px 2px 5px; border-radius: 14px; background-color: rgba(128, 128, 128, 0.12); min-width: 82px; }
@@ -9,19 +8,17 @@
 .meo-tinh { font-size: 0.88em; }
 .meo-dem { padding-left: 5px; }
 
-.meo-doan { spacing: 2px; padding: 3px; border-radius: 11px; background-color: rgba(128, 128, 128, 0.16); }
-.meo-doan-nut { padding: 4px 9px; border-radius: 8px; }
-.meo-doan-nut:hover, .meo-doan-nut:focus { background-color: rgba(128, 128, 128, 0.2); }
-.meo-doan-nut:checked { background-color: #f0b429; color: #2a2c31; font-weight: bold; }
+.meo-mon { padding: 8px 2px 7px; border-radius: 16px; background-color: rgba(255, 200, 61, 0.16); min-width: 78px; }
+.meo-mon:hover, .meo-mon:focus { background-color: rgba(255, 200, 61, 0.34); }
+.meo-mon:active { background-color: rgba(255, 200, 61, 0.5); }
 
 .meo-nut { padding: 8px 6px; border-radius: 12px; background-color: rgba(128, 128, 128, 0.16); }
 .meo-nut:hover, .meo-nut:focus { background-color: rgba(128, 128, 128, 0.28); }
-.meo-chinh { background-color: #f0b429; color: #2a2c31; font-weight: bold; padding: 8px 6px; }
-.meo-chinh:hover, .meo-chinh:focus { background-color: #f8c64f; }
+.meo-chinh { background-color: #ffc83d; color: #2b2410; font-weight: bold; padding: 8px 6px; }
+.meo-chinh:hover, .meo-chinh:focus { background-color: #ffd668; }
 .meo-nut:active { background-color: rgba(128, 128, 128, 0.4); }
-.meo-chinh:active { background-color: #dda01c; }
+.meo-chinh:active { background-color: #e6b02c; }
 
-/* mấy dòng gạt bật tắt: thu gọn cho cả bảng vừa màn hình cao 900 */
 .meo-menu .popup-menu-item { padding-top: 4px; padding-bottom: 4px; }
 /* bấm vào khoảng trống giữa các nút thì cả dòng đừng xám lại */
 .meo-menu .meo-dong, .meo-menu .meo-dong:active, .meo-menu .meo-dong:focus, .meo-menu .meo-dong:selected { background-color: transparent; }

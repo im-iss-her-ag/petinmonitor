@@ -1,7 +1,7 @@
 //! Mọi thứ của Windows mà mèo cần: lớp hình trong suốt, danh sách cửa sổ, chuột, menu ở khay đồng hồ. JavaScript gọi qua đối tượng `may`.
 //! Thủ tục cửa sổ không bao giờ gọi JavaScript: nó chỉ xếp việc vào hàng (`Su`), vòng lặp chính lấy ra làm sau. Nhờ vậy không bị gọi lồng nhau.
 use crate::viec::{self, Tho};
-use meo_nha::{ghep::Mon, ve::{Chu, ve_js, ve_lop}};
+use meo_nha::{ghep::Mon, ve::{Chu, KHO, cat_hinh, ve_js, ve_lop}};
 use rquickjs::{Array, Ctx, Function, Object, Result as Kq, Value};
 use std::{cell::{Cell, RefCell}, collections::{HashMap, VecDeque}, time::{Duration, Instant}, ffi::c_void, path::PathBuf, rc::Rc};
 use tiny_skia::Pixmap;
@@ -20,9 +20,9 @@ const TEN_KHOA: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
 
 /// việc chờ vòng lặp chính làm
 pub enum Su { Nhan(i32, POINT), Luot(i32), Tha(i32, POINT), Bam(i32), Menu, Goi, Khung, /// mở bảng mèo
-    Bang, /// một ô trong bảng: mã, số thứ tự trong danh sách, chữ gõ vào
-    Chon(String, Option<i32>, Option<String>), /// ô chọn màu: mã, màu đang dùng
-    Mau(String, String) }
+    Bang, /// một lệnh trong dieu-khien.js, kèm chữ nếu có
+    Chon(String, Option<String>), /// trong bảng mèo: chuột (việc gì, x, y), phím, ô gõ vừa đóng (có nhận chữ không), mở hộp chọn màu với màu đang dùng
+    BangChuot(u8, f64, f64), BangPhim(&'static str), BangGo(bool), BangMau(String) }
 
 struct Lop { con: HWND, fx: HWND, cho: Cell<(i32, i32)>, hien: Cell<bool>, hien_fx: Cell<bool>, hong: Cell<u32> }
 /// một món đồ bày: cửa sổ, các lớp hình, ảnh đang hiện và chỗ của nó
@@ -44,7 +44,7 @@ pub fn dung() -> Result<Rc<May>> { unsafe {
     let c = WNDCLASSW { lpfnWndProc: Some(tt_vat), hInstance: h, lpszClassName: LOP_VAT, hCursor: LoadCursorW(None, IDC_HAND)?, ..Default::default() }; RegisterClassW(&c); RegisterClassW(&WNDCLASSW { lpszClassName: LOP_MON, ..c });
     let chinh = CreateWindowExW(WS_EX_TOOLWINDOW, LOP_CHINH, w!("Mèo nhà"), WS_POPUP, 0, 0, 0, 0, None, None, Some(h), None)?;
     let phong = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("Fonts");
-    let chu = Chu::doc(&["segoeuib.ttf", "arialbd.ttf", "tahomabd.ttf"].map(|f| phong.join(f)), &["timesbd.ttf", "georgiab.ttf", "cambriab.ttf"].map(|f| phong.join(f)));
+    let chu = Chu::doc(&["segoeuib.ttf", "arialbd.ttf", "tahomabd.ttf"].map(|f| phong.join(f)), &["segoeui.ttf", "arial.ttf", "tahoma.ttf"].map(|f| phong.join(f)), &["timesbd.ttf", "georgiab.ttf", "cambriab.ttf"].map(|f| phong.join(f)));
     let bieu = LoadImageW(Some(h), PCWSTR(1 as _), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR).map(|i| HICON(i.0)).unwrap_or_default();
     let m = Rc::new(May { chinh, k: Cell::new(1.), lop: RefCell::new(vec![]), su: Default::default(), thoat: Cell::new(false), chu, tho: Tho::moi(chinh), ao: CoCreateInstance(&VirtualDesktopManager, None, CLSCTX_INPROC_SERVER).ok(), khay_lai: RegisterWindowMessageW(w!("TaskbarCreated")), bieu, vat: Default::default(), tai: Default::default(), mon: Default::default(), am: crate::am::Am::moi(), dem: Cell::new(0), bong: Cell::new("moanh"), vang: Default::default() });
     MAY.with(|q| *q.borrow_mut() = Some(m.clone())); m.khay(true); sua_tu_chay(); Ok(m)
@@ -54,11 +54,11 @@ unsafe extern "system" fn tt_chinh(h: HWND, tin: u32, w: WPARAM, l: LPARAM) -> L
     let m = MAY.with(|m| m.try_borrow().ok().and_then(|m| m.clone())); let Some(m) = m else { return unsafe { DefWindowProcW(h, tin, w, l) } };
     let them = |s| m.su.borrow_mut().push_back(s);
     match tin {
-        TIN_KHAY => { match l.0 as u32 { WM_LBUTTONUP | NIN_BALLOONUSERCLICK => them(if l.0 as u32 == WM_LBUTTONUP { Su::Bang } else { Su::Chon(m.bong.get().into(), None, None) }), WM_RBUTTONUP => them(Su::Menu), _ => {} } }
+        TIN_KHAY => { match l.0 as u32 { WM_LBUTTONUP | NIN_BALLOONUSERCLICK => them(if l.0 as u32 == WM_LBUTTONUP { Su::Bang } else { Su::Chon(m.bong.get().into(), None) }), WM_RBUTTONUP => them(Su::Menu), _ => {} } }
         TIN_GOI => them(Su::Goi),
         // meo-nha.exe nhac "lời", meo-nha.exe lam "lệnh": tiến trình kia gửi chữ sang
         WM_COPYDATA => { let c = unsafe { &*(l.0 as *const COPYDATASTRUCT) }; if !matches!(c.dwData, TIN_NHAC | TIN_LAM) || c.cbData > 2048 { return LRESULT(0) }
-            let s = if c.cbData < 2 { vec![] } else { unsafe { std::slice::from_raw_parts(c.lpData as *const u8, c.cbData as usize) }.chunks_exact(2).map(|q| u16::from_le_bytes([q[0], q[1]])).collect::<Vec<u16>>() }; let s = String::from_utf16_lossy(&s); them(if c.dwData == TIN_LAM { Su::Chon(s, None, None) } else { Su::Chon("hen 0.01".into(), None, Some(s)) }); return LRESULT(1) }
+            let s = if c.cbData < 2 { vec![] } else { unsafe { std::slice::from_raw_parts(c.lpData as *const u8, c.cbData as usize) }.chunks_exact(2).map(|q| u16::from_le_bytes([q[0], q[1]])).collect::<Vec<u16>>() }; let s = String::from_utf16_lossy(&s); them(if c.dwData == TIN_LAM { Su::Chon(s, None) } else { Su::Chon("hen 0.01".into(), Some(s)) }); return LRESULT(1) }
         TIN_XONG => {} // chỉ để đánh thức vòng lặp
         WM_TIMER => { them(Su::Khung); crate::lam_viec() } // chỉ có khi Windows đang giữ vòng lặp chính, xem `song`
         WM_CLOSE | WM_ENDSESSION => m.thoat.set(true),
@@ -368,7 +368,9 @@ pub fn gan<'js>(c: &Ctx<'js>, o: &Object<'js>) -> Kq<()> {
         "hien" => |i: usize| { may().lop(i, |l| hien(l, true)); }, "an" => |i: usize| { may().lop(i, |l| hien(l, false)); },
         "doc" => || std::fs::read_to_string(thu_muc().join("meo-nha.json")).unwrap_or_default(), "luu" => |s: String| { let f = thu_muc().join("meo-nha.json"); let t = f.with_extension("json.moi"); if let Err(e) = std::fs::write(&t, s).and_then(|_| std::fs::rename(&t, &f)) { // ghi ra file khác rồi mới đổi tên: mất điện giữa chừng vẫn còn bản cũ
             ghi_loi(&format!("không lưu được lựa chọn: {e}")) } },
-        "monLop" => mon_lop, "monVe" => mon_ve, "monAn" => mon_an, "monBo" => mon_bo, "monXep" => mon_xep, "chupAnh" => chup_anh, "moAnh" => mo_anh, "phat" => |ten: String, to: f64| may().am.phat(&ten, to), "moBang" => || may().su.borrow_mut().push_back(Su::Bang),
+        "monLop" => mon_lop, "monVe" => mon_ve, "monAn" => mon_an, "monBo" => mon_bo, "monXep" => mon_xep, "chupAnh" => chup_anh, "moAnh" => mo_anh, "phat" => |ten: String, to: f64| may().am.phat(&ten, to), "bangMo" => |r: i32, c: i32, rn: i32, cn: i32| crate::bang::mo(r, c, (rn, cn)), "bangDong" => crate::bang::dong, "bangVeLai" => crate::bang::ve_lai, "bangTro" => crate::bang::tro, "bangDangDung" => crate::bang::dang_dung,
+        "bangNhap" => crate::bang::nhap, "bangLayChu" => crate::bang::lay_chu, "bangMau" => |m: String| may().su.borrow_mut().push_back(Su::BangMau(m)),
+        "hinhCo" => |k: String| KHO.with(|q| q.borrow().co(&k)), "hinhCat" => |c: Ctx<'js>, k: String, w: f64, h: f64, z: f64, f: Function<'js>| cat_hinh(c, k, w, h, z, may().chu(), f),
         "tuChay" => || doc_tu_chay().is_some(), "datTuChay" => dat_tu_chay, "thoat" => || may().thoat.set(true),
         "docBieu" => || may().tho.bieu(), "nhin" => |x: i32, y: i32, w: i32, h: i32, che: Vec<f64>| { let m = may(); m.tho.giao(viec::Viec::Nhin { x, y, w, h, k: m.k(), che }) },
         "dai" => |i: i32, x: i32, y: i32, w: i32, h: i32, tam: f64, ne: f64| { let m = may(); m.tho.giao(viec::Viec::Dai { i, x, y, w, h, k: m.k(), tam, ne }) });

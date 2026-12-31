@@ -1,17 +1,18 @@
-// Tính nết từng màu, mèo chơi với nhau, gõ phím cùng chủ, mèo phá. Bản Ubuntu và bản Windows dùng chung file này.
+// Bốn tính nết, mèo chơi với nhau, gõ phím cùng chủ, mèo phá. Bản Ubuntu và bản Windows dùng chung file này.
 // Không biết gì về GNOME hay Windows, mọi thứ đi qua `nha.o` (xem đầu lớp Bay). Mỗi trò là một hàm `function*` kể từng bước, chạy từng khung hình bằng `yield`.
 // Trò mượn mèo bằng trạng thái `dien` trong meo.js. Người dùng nhấc mèo, bấm vào mèo hay mở phim thì trò dừng ngay, đồ bày ra được dọn sạch.
+import {tro as muc,boc,hop as hopTinh} from './danh-muc.js';
 const {sin,cos,abs,min,max,PI,exp,sign,hypot,random,floor}=Math,TAU=2*PI;
 const clamp=(x,a,b)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,em=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},rnd=(a,b)=>a+random()*(b-a),pick=a=>a[random()*a.length|0],chance=p=>random()<p;
 const same=(a,b)=>!!a&&!!b&&a.kind==b.kind&&a.win==b.win&&a.id==b.id&&a.m==b.m;
 
-/* ======================== tính nết theo màu lông: ý nghĩa từng số nằm ở THUONG trong meo.js ======================== */
+/* ======================== bốn tính nết, mỗi con chọn một. Ý nghĩa từng số nằm ở THUONG trong meo.js ========================
+   thêm cho mấy trò bên dưới: ngu ham ngủ tới đâu · nhat hay giật mình · chanh thích giữ mình, được liếm lâu thì gạt ra */
 export const TINH={
-  den:{ten:'lì',toc:.9,ly:1.6,ngu:.03,liem:0,nhay:.8,doc:.02,ren:.7,lung:.25,so:7,nhat:0,chanh:0,xoa:1,goi:1,cho:3,mi:.84},
-  trang:{ten:'nhát',toc:1.05,ly:.9,ngu:.02,liem:0,nhay:1,doc:.05,ren:.25,lung:.1,so:2,nhat:1,chanh:0,xoa:1.3,goi:1,cho:0,mi:1.08},
-  tamthe:{ten:'chảnh',toc:.95,ly:1.1,ngu:.03,liem:.28,nhay:.9,doc:.03,ren:.4,lung:.65,so:4,nhat:0,chanh:1,xoa:.6,goi:.4,cho:2,mi:.78},
-  muop:{ten:'phá',toc:1.25,ly:.6,ngu:0,liem:0,nhay:1.35,doc:.13,ren:1,lung:.1,so:4,nhat:0,chanh:0,xoa:1,goi:1,cho:1,mi:1.05},
-  xam:{ten:'ham ngủ',toc:.72,ly:1.5,ngu:.22,liem:0,nhay:.65,doc:.01,ren:.3,lung:.2,so:5,nhat:0,chanh:0,xoa:1.2,goi:.6,cho:1,mi:.64}};
+  luoi:{ten:'Lười',ta:'Ngủ nhiều, đi chậm, ai rủ mới chơi.',toc:.74,ly:1.6,thuc:230,nhay:.5,doc:.006,ren:.22,lung:.2,so:6,xoa:1.15,goi:.6,cho:2,mi:.66,quan:.05,ngu:.22,nhat:0,chanh:0,hay:{walk:.4,lie:2.4,ngap:2.4,lick:.8,meow:.5,shake:.6,itch:.8}},
+  nghich:{ten:'Nghịch ngợm',ta:'Chạy nhảy suốt, thích rình, lâu lâu lại phá.',toc:1.25,ly:.62,thuc:900,nhay:1.35,doc:.10,ren:1,lung:.05,so:4,xoa:.9,goi:1,cho:0,mi:1.06,quan:.1,ngu:0,nhat:0,chanh:0,hay:{walk:1.6,sit:.75,lie:.35,ngap:.3,lick:.55,knead:.5,shake:1.6,itch:1.3}},
+  lon:{ten:'Trưởng thành',ta:'Điềm đạm, hay ngồi ngắm và rửa mặt.',toc:.92,ly:1.35,thuc:560,nhay:.8,doc:.008,ren:.3,lung:.3,so:8,xoa:1,goi:1,cho:3,mi:.88,quan:.1,ngu:.03,nhat:0,chanh:1,hay:{sit:1.4,lick:1.8,walk:.7,knead:.6,meow:.4,shake:.6}},
+  quan:{ten:'Quấn người',ta:'Hay lại gần con trỏ, hay kêu, hay nhồi bột.',toc:1.05,ly:.9,thuc:600,nhay:.85,doc:.03,ren:.45,lung:0,so:5,xoa:1.5,goi:1,cho:1,mi:1.08,quan:.5,ngu:.03,nhat:1,chanh:0,hay:{knead:2.4,meow:2.2,walk:1.2,lick:.8}}};
 
 /* ======================== hình vẽ: đồ vật tính theo cỡ mèo (mèo cao khoảng 107), đồ cầm tay tính theo toạ độ hình mẫu ======================== */
 const TOI='#2a2c31',TRANG='#ffffff';
@@ -44,9 +45,10 @@ const PHIM=(q,long,vien)=>({om:(p,om)=>{om(-150,-10-p.dy,30);om(150,-10-p.dy,30)
 /* ======================== một trò ======================== */
 class Buoi {
   constructor(bay,ma){this.bay=bay;this.ma=ma;this.muonDs=new Set;this.vatDs=new Set;this.t=0;this.cham=new Map}
-  get S(){return this.bay.S}get o(){return this.bay.o}
+  /* cỡ của trò: trung bình cỡ mấy con đang diễn, mỗi con một cỡ khác nhau vẫn khớp */
+  get S(){const L=this.moi;return L?.length?L.reduce((a,q)=>a+(this.c(q).co||this.bay.S),0)/L.length:this.bay.S}get o(){return this.bay.o}
   c(con){return con.pet.cat}
-  tinh(con){return this.c(con).tinh||TINH.den}
+  tinh(con){return this.c(con).tinh||TINH.lon}
   /* ---- mượn mèo, bảo nó làm dáng, trả mèo ---- */
   muon(con,k='ngoi',o){const c=this.c(con);c.cut=null;c.q=c.after=null;c.joy=0;c.set('dien',{dien:{k,bay:this,...o}});this.muonDs.add(con);this.cham.set(con,c.cham||0);return c}
   dang(con,k,o){const c=this.c(con);if(k=='xoai')this.am('choang',.7);if(c.dien?.k!=k)c.t=0;c.dien={k,bay:this,...o};return c}
@@ -54,7 +56,7 @@ class Buoi {
   tha(con,s,o){const c=this.c(con);this.muonDs.delete(con);c.mon=c.catY=null;if(!this.giu(con))return;if(!c.on)c.set('air',{vx:0,vy:0,...(s=='air'?o:{})});else if(s=='air'){c.on=null;c.set('air',o)}else c.set(s||'sit',o||{dur:rnd(1.5,3)})}
   vat(o){const v=this.o.vat({x:0,y:0,s:this.S,g:0,hz:0,t:0,...o});this.vatDs.add(v);return v}
   bo(...L){for(const v of L)if(this.vatDs.delete(v))v.bo()}
-  noi(con,s,giay=1.1){con.pet.say(s,giay)}
+  noi(con,s,giay=1.1,lech=0){con.pet.say(s,giay,lech)}
   truoc(con){this.o.truoc(con)}   // cho con này đứng trước mấy con kia
   am(t,v){this.o.am?.(t,v)}   // tiếng động, xem tiếng nào có trong tao-tieng.py; máy không khai thì im
   mon(t){return this.o.mon?.(t)||null}   // đồ đang bày: cay, noi, neu, doi, bat, thung
@@ -84,7 +86,7 @@ class Buoi {
 
 /* ======================== mèo chơi với nhau ======================== */
 const nghieng=(p,x,y,r,o)=>({...p,than:p.than.map((n,i)=>[n[0]+x*[.7,.42,.12,0][i],n[1]+y*[.4,.2,0,0][i],n[2]]),dau:{...p.dau,x:p.dau.x+x,y:p.dau.y+y,r:p.dau.r+r},mat:{...p.mat,...o}});
-const LIEM=(p,T)=>{const w=sin(T*9);return{...p,tp:{n:[[24,-128,36],[62,-166,26],[34,-206+w*4,20]],s:1},dau:{...p.dau,x:p.dau.x+6,y:p.dau.y+6+w*5,r:.12},mat:{...p.mat,mo:0,vui:1}}};
+const LIEM=(p,T)=>{const w=sin(T*9);return{...p,tp:{n:[[34,-130,36],[34,-108,30],[34,-86,22]],s:0},tay:{n:[[58,-104,35],[74,-150,28],[30,-190+w*3,23]],s:1},dau:{...p.dau,x:p.dau.x+7,y:p.dau.y+16+w*5,r:.13+w*.03},mat:{...p.mat,mo:0,vui:1,ny:.25,nx:.12,luoi:max(0,w)}}};
 /* con a tới liếm lông cho con b, b phản ứng theo tính của nó */
 function*liem(d,a,b){
   if(!(yield*d.hen(b,[a,b])))return;const A=d.c(a),B=d.c(b),S=d.S,f=d.nen(b);let h=A.X<B.X?-1:1;if(h<0?B.X-110*S<f.x0:B.X+110*S>f.x1)h=-h;
@@ -92,12 +94,12 @@ function*liem(d,a,b){
   d.truoc(a);let w=0;const T0=d.bay;A.mon=[LUOI(()=>max(0,sin(T0.gio*8.5)))];d.dang(a,'ngoi',{nhin:null,sua:(p,T)=>{w=sin(T0.gio*8.5);return nghieng(p,58,8-w*13,.10-w*.09,{mo:0,vui:1,nx:.5,ny:.1})}});
   const n=d.tinh(b),chan=n.chanh?rnd(2.2,3.4):rnd(4,6.5);let ho=1.2;d.dang(b,'xoa',{a:.4});yield*d.cho(chan,(u,dt,t)=>{B.dien.a=.35+sin(t*2.1)*.35;if(n.toc>.9||t<2.5)B.dien.a+=0;if((ho-=dt)<0){ho=rnd(.9,1.5);b.pet.heart()}});
   A.mon=null;
-  if(n.chanh){d.dang(b,'ngoi',{nhin:[A.X,A.Y-70*S],sua:(p,T,t)=>t<.35?{...p,tp:{n:[[62,-196,34],[128,-230-sin(t*9)*40,24],[178,-236,20]],s:1}}:p});B.t=0;d.noi(b,'MÉO!',.8);d.dang(a,'rinh',{a:.5,w:0,nhin:null});d.sao(a,3);yield*d.cho(.7);A.dir=-h;d.tha(b,'sit',{dur:6,sau:1});d.dang(a,'ngoi',{});yield*d.cho(1.2)}   // con chảnh: đủ rồi đấy, tát nhẹ một cái rồi quay lưng
-  else if(n.ngu>.1){d.tha(b,'sleep',{dur:rnd(30,60)});d.dang(a,'ngoi',{nhin:[B.X,B.Y-40*S]});yield*d.cho(1.4)}   // con ham ngủ: đang được liếm thì ngủ luôn
+  if(n.chanh){d.dang(b,'ngoi',{nhin:[A.X,A.Y-70*S],sua:(p,T,t)=>t<.35?{...p,tp:{n:[[62,-196,34],[128,-230-sin(t*9)*40,24],[178,-236,20]],s:1}}:p});B.t=0;d.noi(b,'MÉO!',.8);d.dang(a,'rinh',{a:.5,w:0,nhin:null});d.sao(a,3);yield*d.cho(.7);A.dir=-h;d.tha(b,'sit',{dur:6,sau:1});d.dang(a,'ngoi',{});yield*d.cho(1.2)}   // con điềm đạm: đủ rồi đấy, gạt nhẹ một cái rồi quay lưng
+  else if(n.ngu>.1){d.tha(b,'sleep',{dur:rnd(30,60)});d.dang(a,'ngoi',{nhin:[B.X,B.Y-40*S]});yield*d.cho(1.4)}   // con lười: đang được liếm thì ngủ luôn
   else{d.dang(a,'ngoi',{});d.dang(b,'ngoi',{nhin:null,sua:(p,T)=>nghieng(p,42,4+sin(T*3)*5,.12+sin(T*3)*.05,{mo:0,vui:1})});d.tim(b,2);d.tim(a,2);yield*d.cho(1.8)}
 }
 
-/* cả nhà ngủ chồng đống: con ham ngủ nằm dưới, mấy con kia leo lên */
+/* cả nhà ngủ chồng đống: con lười nằm dưới, mấy con kia leo lên */
 function*chong(d,...L){
   L.sort((a,b)=>d.tinh(b).ngu-d.tinh(a).ngu);const goc=L[0];if(!(yield*d.hen(goc,L)))return;const G=d.c(goc),S=d.S,f=d.nen(goc),x=clamp(G.X,f.x0+110*S,f.x1-110*S);
   yield*d.toi(goc,x,50);G.dir=1;d.dang(goc,'ngap',{a:0});yield*d.cho(1,u=>{G.dien.a=u});d.dang(goc,'ngu',{goc:.86,nhin:null});yield*d.cho(.9);const nam=[[0,0]],CHO=[null,[14,-35,-1],[-12,-66,1]];
@@ -364,40 +366,44 @@ export const PHA=[{ma:'trom',t:'Cắp chuột',f:trom,it:1,nang:1.2},{ma:'chan',
 
 const GOC=[...TRO,...PHA,...VOICAY,...NGHE],tatCa=o=>o.them?[...GOC,...o.them.TRO]:GOC;   // o.them: bộ trò thêm, xem vui.js
 const duoc=(o,ma)=>o.lam?.(ma)!==false;   // o.lam: có được tự làm trò này không, xem duocLam trong danh-muc.js
-const voDo=q=>VOICAY.includes(q)||q.vat,nghe=q=>NGHE.includes(q)||q.nghe;
 
 /* ======================== cả bầy ======================== */
 /* o: meo() danh sách mèo; co() cỡ; surf(on, con); san(x, y) mặt sàn chỗ đó; bien(x, y) mép màn hình {x0, x1}; chuot {x, y}; nut() có đang bấm chuột; dat(x, y) đặt con trỏ, trả về chỗ thật;
-   nghi() bao giây chưa ai đụng máy; khuat(con) đang có phim toàn màn hình; cuaSo(x, y) cửa sổ ở chỗ đó, bỏ trống là cửa sổ trên cùng; cua(w) khung cửa sổ; ban() máy đang bận diễn chuyện khác; mau(con); M() hình vẽ; vat(o) bày một món đồ; truoc(con) đưa con này lên trước mấy con kia; choi() lúc này có bày trò được không (đang mở bảng chọn thì thôi); lam(ma) có được tự làm trò này không; tuBay() có tự bày trò không; ghi(ma, mấy con, gọi hay tự) vào sổ; cay() cây Tết đang bày (lớp Dua trong cay.js), có thể không khai; thua() nhân thêm vào quãng nghỉ giữa hai trò, có thể không khai; am(tên, to), mon(tên), them: tiếng động, đồ Tết đang bày, bộ trò thêm, có thể không khai */
-/* trò lẻ, một con cũng làm được, không đụng tới chuột hay cửa sổ: chỉ có khi bấm bày trò ngẫu nhiên. D: mấy con đang rảnh; trả về false là không làm được */
+   nghi() bao giây chưa ai đụng máy; khuat(con) đang có phim toàn màn hình; cuaSo(x, y) cửa sổ ở chỗ đó, bỏ trống là cửa sổ trên cùng; cua(w) khung cửa sổ; ban() máy đang bận diễn chuyện khác; mau(con); M() hình vẽ; vat(o) bày một món đồ; truoc(con) đưa con này lên trước mấy con kia; choi() lúc này có bày trò được không (đang mở bảng chọn thì thôi); lam(ma) có được tự làm trò này không; tuBay() có tự bày trò không; tinh(con) mã tính nết; opt() lựa chọn của người dùng; ghi(ma, mấy con, gọi hay tự) vào sổ; cay() cây Tết đang bày (lớp Dua trong cay.js), có thể không khai; thua() nhân thêm vào quãng nghỉ giữa hai trò, có thể không khai; am(tên, to), mon(tên), them: tiếng động, đồ Tết đang bày, bộ trò thêm, có thể không khai */
+/* trò lẻ, một con cũng làm được, không đụng tới chuột hay cửa sổ. D: mấy con đang rảnh; tu: mèo tự làm thì chỉ một con, hợp tính nhất; trả về false là không làm được */
+const motCon=(ma,D,o)=>[D.map(q=>[random()*hopTinh(ma,o.tinh?.(q)),q]).sort((a,b)=>b[0]-a[0])[0][1]];
 const LE=[
-  {ma:'chayloan',it:1,l:D=>{for(const q of D){const c=q.pet.cat;c.zoom=5;c.bored=0;c.set('sit',{dur:rnd(.05,.6)})}}},                                       // cả nhà chạy loạn
-  {ma:'leocua',it:1,l:(D,o)=>D.map(q=>{const w=o.noc(q);if(w)q.pet.go(w);return w}).some(w=>w)},                                                       // đua nhau leo lên cửa sổ
-  {ma:'nung',it:1,l:D=>{const L=['stretch','knead','shake'].sort(()=>random()-.5);D.forEach((q,i)=>{q.pet.cat.set(L[i%3]);for(let n=0;n<3;n++)q.pet.heart()})}}];   // làm nũng, mỗi con một kiểu
+  {ma:'chayloan',it:1,l:(D,o,tu)=>{if(tu)D=motCon('chayloan',D,o);for(const q of D){const c=q.pet.cat;c.zoom=5;c.bored=0;c.set('sit',{dur:rnd(.05,.6)})}}},                                       // cả nhà chạy loạn
+  {ma:'leocua',it:1,l:(D,o,tu)=>(tu?motCon('leocua',D,o):D).map(q=>{const w=o.noc(q);if(w)q.pet.go(w);return w}).some(w=>w)},                                                       // đua nhau leo lên cửa sổ
+  {ma:'nung',it:1,l:(D,o,tu)=>{if(tu)D=motCon('nung',D,o);const L=['stretch','knead','shake'].sort(()=>random()-.5);D.forEach((q,i)=>{q.pet.cat.set(L[i%3]);for(let n=0;n<3;n++)q.pet.heart()})}}];   // làm nũng, mỗi con một kiểu
 
 export class Bay {
-  constructor(o){this.o=o;this.L=[];this.gio=0;this.hen=rnd(20,45);this.henPha=rnd(150,300);this.gan=[];this.mvx=0;this.go={dem:0,im:9,L:[],cu:null}}
+  constructor(o){this.o=o;this.L=[];this.gio=0;this.hen=rnd(35,70);this.gan=[];this.mvx=0;this.go={dem:0,im:9,L:[],cu:null}}
   get S(){return this.o.co()}
   get ban(){return this.L.length>0}
   /* con này đang rảnh, rủ được */
-  ranh(con,ngu){const c=con.pet.cat;return!!c.on&&!c.hide&&!c.home&&(c.calm||['lick','itch','knead','stretch','purr'].includes(c.s)||ngu&&c.s=='sleep')&&c.joy<.1&&!this.o.khuat(con)}
+  ranh(con,ngu){const c=con.pet.cat;return!!c.on&&!c.hide&&!c.home&&(c.calm||['lick','itch','knead','stretch','purr','ngap'].includes(c.s)||ngu&&c.s=='sleep')&&c.joy<.1&&!this.o.khuat(con)}
   get maCo(){return[...tatCa(this.o),...LE].map(q=>q.ma)}
   bat(ma,tay,ts,goi=!!tay){const o=this.o,tro=tatCa(o).find(q=>q.ma==ma)||LE.find(q=>q.ma==ma);if(!tro||o.ban())return false;if(tro.l){const con=this.doi?.con??4,r=this._le(tro);if(r==null&&tay){this.doi={ma,ts,goi,con};return true}return!!r}const thieu=D=>D.length<tro.it||tro.duoc&&!tro.duoc(D,o);const con=this.doi?.con??4;if(tay)this.dung();
     // người dùng tự chọn trong menu thì con đang ngủ hay ở trong cửa sổ cũng phải ra
     let D=o.meo().filter(q=>{const c=q.pet.cat;return this.ranh(q,ma=='chong')||tay&&c.s!='held'&&!o.khuat(q)&&!['air','climb','land','fall','roll','flip'].includes(c.s)});if(thieu(D)){if(!tay||thieu(o.meo()))return false;this.doi={ma,ts,goi,con};return true}   // có con đang nhảy dở: chờ nó đáp xuống, xem khung()
     if(tay){let ra=false;for(const q of D){const c=q.pet.cat;if(c.home||c.hide||c.s=='nest'){q.pet.popOut();ra=true}else if(c.s=='sleep'&&ma!='chong')c.set('sit',{dur:9})}if(ra){this.doi={ma,ts,goi,con};return true}}   // vừa chui ra còn đang rơi: chờ nó đáp xuống đã
-    const can=q=>{const n=q.pet.cat.tinh;return tro.uu?tro.uu(q):voDo(tro)?.3+n.toc*(ma=='ngugoc'?.3:1)+(ma=='ngugoc'?n.ngu*9:0):tro.it==1?.15+n.ren*n.doc*20+(ma=='gat'?n.chanh:0):.4+n.toc-n.ngu*2};
-    if(ma=='gat'){D=D.filter(q=>['win','mat'].includes(q.pet.cat.on?.kind));if(!D.length){if(tay){const q=pick(o.meo()),w=o.noc(q);if(w&&q.pet.cat.on){q.pet.cat.after=null;q.pet.go(w,()=>{q.pet.cat.set('sit',{dur:3});this.bat('gat')});return true}}return false}}
+    const can=q=>tro.uu?tro.uu(q):.05+hopTinh(ma,o.tinh?.(q));   // con nào hợp tính với trò này thì hay được chọn hơn
+    if(ma=='gat'){D=D.filter(q=>['win','mat'].includes(q.pet.cat.on?.kind));if(!D.length){if(tay){const q=pick(o.meo()),w=o.noc(q);if(w&&q.pet.cat.on){q.pet.cat.after=null;q.pet.go(w,()=>{q.pet.cat.set('sit',{dur:3});this.bat('gat',false,ts,goi)});return true}}return false}}
     if(!D.length)return false;D.sort((a,b)=>random()*can(b)-random()*can(a));const d=new Buoi(this,ma);d.tay=tay;d.goi=goi;d.ts=ts;const L=tro.het?D:D.slice(0,tro.it);d.moi=L;d.gen=tro.f(d,...L);this._buoc(d,0,true);return true}
   /* diễn thẳng một kịch bản với mấy con đã chọn (chuyện tình cờ gặp nhau, chuyện theo giờ: xem vui.js) */
   dien(ma,f,L){const d=new Buoi(this,ma);d.moi=L;d.gen=f(d,...L);this._buoc(d,0,true);return d}
-  /* bày một trò ngẫu nhiên trong những trò mèo đang được phép làm. Trò theo đồ đang mặc và trò với cây thường ra trước. Bốc từ một túi đã xáo, hết túi mới xáo lại, nên bấm liên tiếp không bị trùng */
-  thay(){this.tui=null}   // vừa đổi đồ hay đổi cây: xáo lại túi để trò mới ra trước
-  ngau(con=4){const o=this.o,n=o.meo().length,hop=q=>!q.tay&&q.it<=n&&duoc(o,q.ma)&&(!q.duoc||q.duoc(o.meo(),o));if(o.ban())return false;
-    for(let v=0;v<2;v++){if(v||!this.tui?.some(hop)){const L=[...tatCa(o),...LE,...o.them?.NGOAI||[]].map(q=>[random()*(nghe(q)?.3:voDo(q)?.6:1),q]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);this.tui=[...L.filter(q=>q!=this.vua),...L.filter(q=>q==this.vua)]}
-      for(const q of this.tui.filter(hop))if(q.l?this._le(q):this.bat(q.ma,true)){this.tui=this.tui.filter(p=>p!=q);this.vua=q;return q.ma}}
+  /* vừa thay đồ hay vừa bày món mới: lát nữa diễn một trò của nhóm đó cho người ta xem */
+  thay(n){if(n){this.sap=n;this.hen=min(this.hen,rnd(9,18))}}
+  /* những trò lúc này tự làm được. Bốc theo tỷ lệ trong danh-muc.js: việc thường ngày nhiều, việc hiếm ít; mấy trò vừa diễn thì chưa diễn lại */
+  _hop(D){const o=this.o,n=o.meo().length,tinh=D.map(q=>o.tinh?.(q)),im=o.nghi();return[...tatCa(o),...LE,...o.them?.NGOAI||[]].filter(q=>{const m=muc(q.ma);return m&&!m.tay&&duoc(o,q.ma)&&q.it<=n&&(!q.duoc||q.duoc(D,o))&&(!m.pha||!o.nut()&&(q.ma=='gat'||im>1.5&&im<40&&this.go.im>8))&&(!m.tc||tinh.some(t=>hopTinh(q.ma,t)>0))})}   // cắp chuột, nằm chắn thì chờ lúc tay vừa rời chuột, không phải lúc đang gõ
+  _nho(ma){this.gan=[ma,...this.gan].slice(0,8)}
+  /* bốc một trò trong L rồi diễn bằng lam(q). Trò nào lúc này chưa làm được thì thử trò khác cùng nhóm trước, để tỷ lệ giữa các nhóm không lệch */
+  _lay(L,tinh,lam){const o=this.o.opt();let K=[];for(let v=0;v<10&&L.length;v++){const q=boc(o,K,tinh,this.gan)||boc(o,L,tinh,this.gan);if(!q)return null;if(lam(q)){this._nho(q.ma);return q.ma}L=L.filter(p=>p!=q);K=L.filter(p=>muc(p.ma).n==muc(q.ma).n)}return null}
+  /* bày một trò ngay bây giờ */
+  ngau(con=4){const o=this.o;if(o.ban())return false;const D=o.meo(),tinh=D.map(q=>o.tinh?.(q));const ma=this._lay(this._hop(D),tinh,q=>q.l?this._le(q):this.bat(q.ma,true));if(ma)return ma;
     this.doi={con};return true}   // con nào cũng đang nhảy dở: chờ một chút, xem khung()
-  _le(q){this.dung();if(q.ngoai)return q.l();const D=this.o.meo().filter(p=>{const c=p.pet.cat;return c.on&&!c.home&&!c.hide&&!this.o.khuat(p)&&!['held','air','aim','climb','land','fall','scare','nest'].includes(c.s)});if(!D.length)return null;for(const p of D){const c=p.pet.cat;c.q=c.after=c.cut=null;c.joy=0}if(q.l(D,this.o)===false)return false;this.o.ghi?.(q.ma,D,true);return true}
+  _le(q,tu){this.dung();if(q.ngoai)return q.l(true);const D=(tu||this.o.meo()).filter(p=>{const c=p.pet.cat;return c.on&&!c.home&&!c.hide&&!this.o.khuat(p)&&!['held','air','aim','climb','land','fall','scare','nest'].includes(c.s)});if(!D.length)return null;for(const p of D){const c=p.pet.cat;c.q=c.after=c.cut=null;c.joy=0}if(q.l(D,this.o,!!tu)===false)return false;this.o.ghi?.(q.ma,D,!tu);return true}
   _buoc(d,dt,dau){if(dau){this.L.push(d);this.o.ghi?.(d.ma,d.moi||[],!!d.goi)}d.t+=dt;let r;try{r=dau?d.gen.next():d.gen.next(dt)}catch(e){this.thoi(d);throw e}if(r.done||d.t>150)this.thoi(d)}
   /* dừng một trò: dọn đồ, trả mèo */
   thoi(d){const i=this.L.indexOf(d);if(i<0)return;this.L.splice(i,1);try{d.gen.return()}catch{}for(const v of d.vatDs)v.bo();d.vatDs.clear();for(const con of[...d.muonDs])d.tha(con)}
@@ -409,9 +415,8 @@ export class Bay {
       if(!song){this.thoi(d);if(lai&&!o.ban()){this.laiAt=this.gio+20;this.doi={ma:d.ma,ts:d.ts,goi:d.goi,con:4}}continue}   // vừa bắt đầu mà hụt chân (dòng chữ dưới chân trôi mất): đứng dậy diễn lại một lần
       this._buoc(d,dt);for(const v of d.vatDs)v.cap(dt)}
     if(this.L.length||o.ban()||o.nghi()>150)return;if(!o.choi())return;if(o.them?.xet(this,dt))return;if(o.tuBay?.()===false)return;
-    if((this.hen-=dt)<0){this.hen=rnd(5,12);{let L=tatCa(o).filter(q=>!q.tay&&!PHA.includes(q)&&duoc(o,q.ma)&&!this.gan.includes(q.ma)&&q.it<=o.meo().length&&(!q.duoc||q.duoc(o.meo(),o))),t=random()*L.reduce((a,q)=>a+q.nang,0);for(const q of L)if((t-=q.nang)<0){if(this.bat(q.ma)){this.gan=[q.ma,...this.gan].slice(0,3);this.hen=rnd(80,180)*(o.thua?.()||1)}break}}}
-    if((this.henPha-=dt)<0){this.henPha=rnd(8,20);const P=PHA.filter(q=>duoc(o,q.ma));if(P.length&&!o.nut()){const im=o.nghi(),q=pick(P);   // cắp chuột thì chờ lúc tay vừa rời chuột, không phải lúc đang gõ
-        if(q.ma!='trom'&&q.ma!='chan'||im>1.5&&im<40&&this.go.im>8)if(this.bat(q.ma))this.henPha=rnd(240,540)*(o.thua?.()||1)}}}
+    if((this.hen-=dt)>0)return;this.hen=rnd(5,12);const D=o.meo().filter(q=>this.ranh(q));let L=this._hop(D);if(this.sap){const K=L.filter(q=>muc(q.ma).n==this.sap);if(K.length)L=K;this.sap=null}
+    if(D.length&&this._lay(L,D.map(q=>o.tinh?.(q)),q=>q.l?q.ngoai?q.l(false):this._le(q,D):this.bat(q.ma)))this.hen=rnd(120,260)*(o.thua?.()||1)}
 
   /* nghe nhịp gõ: máy vừa có động mà chuột không nhúc nhích, không bấm nút thì là phím. Gõ phím thì lúc nhanh lúc chậm, còn cuộn trang hay giữ một phím thì đều đặn không hở, bỏ qua.
      Chỉ biết có phím vừa gõ, không biết phím nào */

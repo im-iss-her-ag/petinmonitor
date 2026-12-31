@@ -1,19 +1,35 @@
 //! Bút vẽ cho JavaScript, cùng tên hàm với Cairo, nên mã vẽ của bản Ubuntu dùng lại nguyên xi.
 //! Vẽ bằng tiny-skia. Kênh đỏ và xanh được đổi chỗ ngay từ đầu để ra đúng thứ tự BGRA mà Windows cần.
 use rquickjs::{Array, Class, Ctx, Function, Object, Result, class::Trace};
-use std::{cell::RefCell, f32::consts::PI, rc::Rc};
+use std::{cell::{OnceCell, RefCell}, collections::HashMap, f32::consts::PI, rc::Rc};
 use tiny_skia::*;
 
+/// Một chỗ khoét. Mặt nạ to bằng cả tờ giấy nên rất tốn, chỉ dựng khi thật sự cần: nét nằm gọn trong khung chữ nhật thì khỏi cần, nằm hẳn bên ngoài thì khỏi vẽ.
+struct Khoet { duong: Option<Path>, vuong: bool, khung: Rect, cha: Option<Rc<Khoet>>, co: (u32, u32), ma: OnceCell<Mask> }
+impl Khoet {
+    fn trong(&self, b: Rect) -> bool { self.vuong && b.left() >= self.khung.left().ceil() && b.top() >= self.khung.top().ceil() && b.right() <= self.khung.right().floor() && b.bottom() <= self.khung.bottom().floor() && self.cha.as_ref().is_none_or(|c| c.trong(b)) }
+    fn ngoai(&self, b: Rect) -> bool { self.duong.is_none() || b.right() <= self.khung.left() || b.left() >= self.khung.right() || b.bottom() <= self.khung.top() || b.top() >= self.khung.bottom() || self.cha.as_ref().is_some_and(|c| c.ngoai(b)) }
+    fn ma(&self) -> &Mask { self.ma.get_or_init(|| { let moi = || Mask::new(self.co.0, self.co.1).unwrap(); let Some(p) = &self.duong else { return moi() }; let t = Transform::identity();
+        match &self.cha { Some(c) => { let mut m = c.ma().clone(); m.intersect_path(p, FillRule::Winding, true, t); m } None => { let mut m = moi(); m.fill_path(p, FillRule::Winding, true, t); m } } }) }
+}
+/// đường này có phải một hình chữ nhật nằm ngay ngắn không
+fn la_vuong(p: &Path) -> bool { let q = p.points(); (q.len() == 4 || q.len() == 5 && q[0] == q[4]) && p.segments().all(|v| matches!(v, PathSegment::MoveTo(_) | PathSegment::LineTo(_) | PathSegment::Close)) && (0..4).all(|i| { let (a, b, c) = (q[i], q[(i + 1) % 4], q[(i + 2) % 4]); (a.x == b.x && b.y == c.y) || (a.y == b.y && b.x == c.x) }) }
+
 #[derive(Clone)]
-struct Net { tf: Transform, clip: Option<Rc<Mask>>, mau: Color, day: f32, co: f32, dau: LineCap, chan: bool }
+struct Net { tf: Transform, clip: Option<Rc<Khoet>>, mau: Color, day: f32, co: f32, dau: LineCap, chu: Kieu }
+/// kiểu chữ: đậm vừa (bong bóng, tên), thường (lời trong bảng mèo), có chân
+#[derive(Clone, Copy, PartialEq)]
+enum Kieu { Dam, Thuong, Chan }
 
 /// Phần vẽ thật, không biết gì về JavaScript.
 pub struct Tranh { pub px: Pixmap, duong: PathBuilder, nay: Net, cat: Vec<Net>, diem: (f32, f32), chu: Option<Rc<Chu>> }
 
 impl Tranh {
-    pub fn moi(w: u32, h: u32, chu: Option<Rc<Chu>>) -> Self {
-        let nay = Net { tf: Transform::identity(), clip: None, mau: Color::BLACK, day: 2., co: 13., dau: LineCap::Butt, chan: false };
-        Tranh { px: Pixmap::new(w.max(1), h.max(1)).unwrap(), duong: PathBuilder::new(), nay, cat: vec![], diem: (0., 0.), chu }
+    pub fn moi(w: u32, h: u32, chu: Option<Rc<Chu>>) -> Self { Self::tren(Pixmap::new(w.max(1), h.max(1)).unwrap(), chu) }
+    /// vẽ tiếp lên một tờ giấy đang có
+    pub fn tren(px: Pixmap, chu: Option<Rc<Chu>>) -> Self {
+        let nay = Net { tf: Transform::identity(), clip: None, mau: Color::BLACK, day: 2., co: 13., dau: LineCap::Butt, chu: Kieu::Dam };
+        Tranh { px, duong: PathBuilder::new(), nay, cat: vec![], diem: (0., 0.), chu }
     }
     fn d(&self, x: f32, y: f32) -> (f32, f32) { let mut p = Point::from_xy(x, y); self.nay.tf.map_point(&mut p); (p.x, p.y) }
     fn di(&mut self, x: f32, y: f32) { let p = self.d(x, y); self.duong.move_to(p.0, p.1); self.diem = (x, y) }
@@ -28,26 +44,35 @@ impl Tranh {
     }
     fn lay(&mut self, giu: bool) -> Option<Path> { let b = if giu { self.duong.clone() } else { std::mem::take(&mut self.duong) }; b.finish() }
     fn son(&self) -> Paint<'static> { let mut p = Paint::default(); p.set_color(self.nay.mau); p.anti_alias = true; p }
-    fn to(&mut self, giu: bool) { if let Some(p) = self.lay(giu) { let s = self.son(); self.px.fill_path(&p, &s, FillRule::Winding, Transform::identity(), self.nay.clip.as_deref()) } }
+    fn to(&mut self, giu: bool) { if let Some(p) = self.lay(giu) { let s = self.son(); self.qua(p.bounds(), |px, m| px.fill_path(&p, &s, FillRule::Winding, Transform::identity(), m)) } }
     fn vien(&mut self, giu: bool) { if let Some(p) = self.lay(giu) { let t = self.nay.tf; let k = (t.sx * t.sy - t.kx * t.ky).abs().sqrt(); let s = self.son();
-        let n = Stroke { width: self.nay.day * k, line_join: LineJoin::Round, line_cap: self.nay.dau, ..Default::default() }; self.px.stroke_path(&p, &s, &n, Transform::identity(), self.nay.clip.as_deref()) } }
+        let n = Stroke { width: self.nay.day * k, line_join: LineJoin::Round, line_cap: self.nay.dau, ..Default::default() }; let r = n.width * 0.75 + 1.; let b = p.bounds();
+        if let Some(b) = Rect::from_ltrb(b.left() - r, b.top() - r, b.right() + r, b.bottom() + r) { self.qua(b, |px, m| px.stroke_path(&p, &s, &n, Transform::identity(), m)) } } }
+    /// vẽ một nét chiếm khung `b` qua chỗ khoét đang có
+    fn qua(&mut self, b: Rect, f: impl FnOnce(&mut Pixmap, Option<&Mask>)) { match &self.nay.clip { None => f(&mut self.px, None), Some(c) if c.ngoai(b) => {} Some(c) if c.trong(b) => f(&mut self.px, None), Some(c) => { let c = c.clone(); f(&mut self.px, Some(c.ma())) } } }
     fn khoet(&mut self) {
         // đường rỗng thì cắt hết, giống Cairo
-        let Some(p) = self.lay(false) else { self.nay.clip = Mask::new(self.px.width(), self.px.height()).map(Rc::new); return };
-        let m = match &self.nay.clip { Some(c) => { let mut m = (**c).clone(); m.intersect_path(&p, FillRule::Winding, true, Transform::identity()); m }
-            None => { let mut m = Mask::new(self.px.width(), self.px.height()).unwrap(); m.fill_path(&p, FillRule::Winding, true, Transform::identity()); m } };
-        self.nay.clip = Some(Rc::new(m))
+        let p = self.lay(false); let khung = p.as_ref().map_or(Rect::from_xywh(0., 0., 0., 0.).unwrap(), |p| p.bounds());
+        self.nay.clip = Some(Rc::new(Khoet { vuong: p.as_ref().is_some_and(la_vuong), duong: p, khung, cha: self.nay.clip.take(), co: (self.px.width(), self.px.height()), ma: OnceCell::new() }))
+    }
+    /// dán một hình đã vẽ sẵn cho cỡ `w` x `h`; hình đúng cỡ và không xoay thì chép thẳng từng điểm
+    fn dan(&mut self, a: &Pixmap, x: f32, y: f32, w: f32, h: f32, mo: f32) {
+        let t = self.nay.tf.pre_translate(x, y); let mut g = [Point::from_xy(0., 0.), Point::from_xy(w, 0.), Point::from_xy(w, h), Point::from_xy(0., h)]; t.map_points(&mut g);
+        let (x0, x1) = g.iter().fold((f32::MAX, f32::MIN), |q, p| (q.0.min(p.x), q.1.max(p.x))); let (y0, y1) = g.iter().fold((f32::MAX, f32::MIN), |q, p| (q.0.min(p.y), q.1.max(p.y))); let Some(b) = Rect::from_ltrb(x0 - 1., y0 - 1., x1 + 1., y1 + 1.) else { return };
+        let thang = t.kx == 0. && t.ky == 0. && t.sx > 0. && t.sy > 0.; let son = PixmapPaint { opacity: mo.clamp(0., 1.), quality: if thang { FilterQuality::Nearest } else { FilterQuality::Bilinear }, ..Default::default() };
+        let (ix, iy, t) = if thang { (t.tx.round() as i32, t.ty.round() as i32, Transform::identity()) } else { (0, 0, t.pre_scale(w / a.width() as f32, h / a.height() as f32)) };
+        self.qua(b, |px, m| px.draw_pixmap(ix, iy, a.as_ref(), &son, t, m))
     }
     fn viet(&mut self, s: &str) {
-        let Some(c) = self.chu.clone() else { return }; let (co, chan) = (self.nay.co, self.nay.chan); let (mut x, y) = self.diem; self.duong = PathBuilder::new();
-        for ch in s.chars() { x += c.net(ch, co, chan, |b| { let f = |p: (f32, f32)| (x + p.0, y - p.1); match b { B::M(p) => { let p = f(p); self.di(p.0, p.1) } B::L(p) => { let p = f(p); self.toi(p.0, p.1) }
+        let Some(c) = self.chu.clone() else { return }; let (co, kieu) = (self.nay.co, self.nay.chu); let (mut x, y) = self.diem; self.duong = PathBuilder::new();
+        for ch in s.chars() { x += c.net(ch, co, kieu, |b| { let f = |p: (f32, f32)| (x + p.0, y - p.1); match b { B::M(p) => { let p = f(p); self.di(p.0, p.1) } B::L(p) => { let p = f(p); self.toi(p.0, p.1) }
             B::C(a, b, p) => { let (a, b, p) = (f(a), f(b), f(p)); self.cong(a.0, a.1, b.0, b.1, p.0, p.1) } B::Z => self.duong.close() } }) }
         self.to(false); self.diem = (x, y)
     }
 }
 
-/// Phông chữ đọc thẳng từ file của Windows; `chan`: phông có chân, để viết câu đối.
-pub struct Chu { du_lieu: Vec<u8>, chan: Option<Vec<u8>> }
+/// Phông chữ đọc thẳng từ file của Windows: nét đậm vừa, nét thường, và một phông có chân
+pub struct Chu { du_lieu: Vec<u8>, thuong: Option<Vec<u8>>, chan: Option<Vec<u8>> }
 enum B { M((f32, f32)), L((f32, f32)), C((f32, f32), (f32, f32), (f32, f32)), Z }
 struct Vach<F: FnMut(B)> { k: f32, p: (f32, f32), f: F }
 impl<F: FnMut(B)> ttf_parser::OutlineBuilder for Vach<F> {
@@ -61,14 +86,28 @@ impl<F: FnMut(B)> ttf_parser::OutlineBuilder for Vach<F> {
     fn close(&mut self) { (self.f)(B::Z) }
 }
 impl Chu {
-    pub fn doc(files: &[std::path::PathBuf], chan: &[std::path::PathBuf]) -> Option<Rc<Chu>> { let mo = |l: &[std::path::PathBuf]| l.iter().find_map(|f| { let d = std::fs::read(f).ok()?; ttf_parser::Face::parse(&d, 0).ok()?; Some(d) }); Some(Rc::new(Chu { du_lieu: mo(files)?, chan: mo(chan) })) }
+    /// mỗi phông là một danh sách, lấy file đầu tiên đọc được
+    pub fn doc(dam: &[std::path::PathBuf], thuong: &[std::path::PathBuf], chan: &[std::path::PathBuf]) -> Option<Rc<Chu>> { let mo = |l: &[std::path::PathBuf]| l.iter().find_map(|f| { let d = std::fs::read(f).ok()?; ttf_parser::Face::parse(&d, 0).ok()?; Some(d) }); Some(Rc::new(Chu { du_lieu: mo(dam)?, thuong: mo(thuong), chan: mo(chan) })) }
+    fn mat(&self, k: Kieu) -> Option<ttf_parser::Face<'_>> { ttf_parser::Face::parse(match k { Kieu::Dam => None, Kieu::Thuong => self.thuong.as_ref(), Kieu::Chan => self.chan.as_ref() }.unwrap_or(&self.du_lieu), 0).ok() }
     /// gửi nét của một chữ cho `f`, trả về bề ngang
-    fn net(&self, c: char, co: f32, chan: bool, f: impl FnMut(B)) -> f32 {
-        let Ok(t) = ttf_parser::Face::parse(self.chan.as_ref().filter(|_| chan).unwrap_or(&self.du_lieu), 0) else { return 0. }; let k = co / t.units_per_em() as f32; let Some(g) = t.glyph_index(c) else { return co * 0.3 };
+    fn net(&self, c: char, co: f32, kieu: Kieu, f: impl FnMut(B)) -> f32 {
+        let Some(t) = self.mat(kieu) else { return 0. }; let k = co / t.units_per_em() as f32; let Some(g) = t.glyph_index(c) else { return co * 0.3 };
         t.outline_glyph(g, &mut Vach { k, p: (0., 0.), f }); t.glyph_hor_advance(g).unwrap_or(0) as f32 * k
     }
-    fn rong(&self, s: &str, co: f32, chan: bool) -> f32 { s.chars().map(|c| self.net(c, co, chan, |_| ())).sum() }
+    fn rong(&self, s: &str, co: f32, kieu: Kieu) -> f32 { let Some(t) = self.mat(kieu) else { return 0. }; let k = co / t.units_per_em() as f32; s.chars().map(|c| t.glyph_index(c).map_or(co * 0.3, |g| t.glyph_hor_advance(g).unwrap_or(0) as f32 * k)).sum() }
 }
+
+/// Hình nhỏ đã vẽ, để dán lại nhiều lần trong bảng mèo. Đầy thì bỏ hình lâu không dùng.
+#[derive(Default)]
+pub struct Kho { hinh: HashMap<String, (Rc<Pixmap>, u64)>, luot: u64, nang: usize }
+impl Kho {
+    pub fn co(&self, k: &str) -> bool { self.hinh.contains_key(k) }
+    pub fn lay(&mut self, k: &str) -> Option<Rc<Pixmap>> { self.luot += 1; let q = self.hinh.get_mut(k)?; q.1 = self.luot; Some(q.0.clone()) }
+    pub fn cat(&mut self, k: String, p: Pixmap) { self.luot += 1; self.nang += p.data().len(); if let Some(c) = self.hinh.insert(k, (Rc::new(p), self.luot)) { self.nang -= c.0.data().len() }
+        while self.nang > 48_000_000 && self.hinh.len() > 1 { let Some(k) = self.hinh.iter().min_by_key(|q| q.1.1).map(|q| q.0.clone()) else { break }; if let Some(c) = self.hinh.remove(&k) { self.nang -= c.0.data().len() } } }
+    pub fn don(&mut self) { *self = Kho::default() }
+}
+thread_local! { pub static KHO: RefCell<Kho> = RefCell::default(); }
 
 /// Vỏ cho JavaScript cầm.
 #[rquickjs::class(rename = "But")]
@@ -110,14 +149,23 @@ impl But {
     fn set_line_width(&self, w: f64) { self.t.borrow_mut().nay.day = w as f32 }
     fn set_line_join(&self, _k: i32) {} // lúc nào cũng bo tròn
     fn set_line_cap(&self, k: i32) { self.t.borrow_mut().nay.dau = match k { 1 => LineCap::Round, 2 => LineCap::Square, _ => LineCap::Butt } }
-    fn select_font_face(&self, t: String, _s: i32, _w: i32) { self.t.borrow_mut().nay.chan = t.contains("Serif") } // chỉ phân biệt có chân hay không, lúc nào cũng đậm
+    /// chỉ phân biệt có chân hay không; nét thường chỉ dành cho phông tên 'UI' của bảng mèo, còn lại lúc nào cũng đậm
+    fn select_font_face(&self, t: String, _s: i32, w: i32) { self.t.borrow_mut().nay.chu = if t.contains("Serif") { Kieu::Chan } else if t == "UI" && w == 0 { Kieu::Thuong } else { Kieu::Dam } }
+    /// dán hình nhỏ `khoa` trong kho; chưa có thì trả về false
+    fn hinh(&self, khoa: String, x: f64, y: f64, w: f64, h: f64, mo: f64) -> bool { let Some(p) = KHO.with(|k| k.borrow_mut().lay(&khoa)) else { return false }; self.t.borrow_mut().dan(&p, x as f32, y as f32, w as f32, h as f32, mo as f32); true }
     fn set_font_size(&self, c: f64) { self.t.borrow_mut().nay.co = c as f32 }
-    fn text_extents<'js>(&self, c: Ctx<'js>, s: String) -> Result<Object<'js>> { let t = self.t.borrow(); let o = Object::new(c)?; o.set("width", t.chu.as_ref().map_or(0., |c| c.rong(&s, t.nay.co, t.nay.chan)))?; Ok(o) }
+    fn text_extents<'js>(&self, c: Ctx<'js>, s: String) -> Result<Object<'js>> { let t = self.t.borrow(); let o = Object::new(c)?; o.set("width", t.chu.as_ref().map_or(0., |c| c.rong(&s, t.nay.co, t.nay.chu)))?; Ok(o) }
     fn show_text(&self, s: String) { self.t.borrow_mut().viet(&s) }
 }
 
 /// đưa bút cho hàm JavaScript `f` vẽ lên một tờ giấy trong suốt w x h
 pub fn ve_js<'js>(c: Ctx<'js>, w: u32, h: u32, chu: Option<Rc<Chu>>, f: Function<'js>) -> Result<Pixmap> { ve_tu(c, w, h, chu, f, Transform::identity()) }
+/// vẽ tiếp lên tờ giấy `px` (bảng mèo giữ nguyên tờ giấy giữa các lần vẽ), phóng `k` lần; trả lại tờ giấy và câu trả lời của `f`
+pub fn ve_tiep<'js, R: rquickjs::FromJs<'js>>(c: Ctx<'js>, px: Pixmap, k: f32, chu: Option<Rc<Chu>>, f: impl FnOnce(Class<'js, But>) -> Result<R>) -> (Pixmap, Result<R>) {
+    let t = Rc::new(RefCell::new(Tranh::tren(px, chu))); t.borrow_mut().nay.tf = Transform::from_scale(k, k); let r = Class::instance(c, But { t: t.clone() }).and_then(f); let px = std::mem::replace(&mut t.borrow_mut().px, Pixmap::new(1, 1).unwrap()); (px, r)
+}
+/// vẽ một hình nhỏ rồi cất vào kho
+pub fn cat_hinh<'js>(c: Ctx<'js>, khoa: String, w: f64, h: f64, k: f64, chu: Option<Rc<Chu>>, f: Function<'js>) -> Result<()> { let p = ve_tu(c, (w * k).ceil().clamp(1., 4000.) as u32, (h * k).ceil().clamp(1., 4000.) as u32, chu, f, Transform::from_scale(k as f32, k as f32))?; KHO.with(|q| q.borrow_mut().cat(khoa, p)); Ok(()) }
 /// vẽ một lớp của món đồ bày: `o` là khung của nó theo toạ độ hình vẽ, phóng `k` lần
 pub fn ve_lop<'js>(c: Ctx<'js>, o: &[f64], k: f64, chu: Option<Rc<Chu>>, f: Function<'js>) -> Result<Option<crate::ghep::Lop>> {
     let [x0, y0, x1, y1] = *o else { return Ok(None) }; let (w, h) = (((x1 - x0) * k).ceil(), ((y1 - y0) * k).ceil()); if !(w >= 1. && h >= 1. && w <= 3000. && h <= 3000.) { return Ok(None) }

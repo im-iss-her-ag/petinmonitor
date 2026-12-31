@@ -5,17 +5,17 @@ trap { Gay $_ }
 
 function Luu { Get-Content $luu -Raw -Encoding UTF8 | ConvertFrom-Json }
 Set-Content $luu '{"so": 3, "size": hỏng rồi' -Encoding UTF8; $p = Nuoi; Ngu 1; Bao "file lựa chọn hỏng thì vẫn chạy với một con" ([U]::DemMeo() -eq 1); Chup "0-nhay-du"
-Lam 'nep ngoan'; Bao "lệnh từ ngoài: đổi nếp" ((Luu).nep -eq 'ngoan'); Lam 'nep tuy'; Lam 'nhip tat'; Bao "tắt trò tự đến" ((Luu).nhip -eq 'tat'); foreach ($x in 'sang', 'doian', 'nghi', 'khuya', 'pin', 'cuoituan', 'den') { Lam "bt $x" }; Bao "tắt nhắc" ('nghi' -in (Luu).khoa -and 'den' -in (Luu).khoa) "$((Luu).khoa)"; Lam 'mu nonLa'; Bao "đội nón lá" ((Luu).mu -eq 'nonLa')
+Lam 'nhip it'; Bao "lệnh từ ngoài: bày trò thưa lại" ((Luu).nhip -eq 'it'); foreach ($x in 'nghi', 'khuya', 'pin', 'den') { Lam "nhac $x" }; Bao "tắt nhắc giờ" (-not (Luu).nhac.nghi -and -not (Luu).nhac.den) "$((Luu).nhac)"; Tat $p | Out-Null; $o = Luu; $o | Add-Member im $true -Force; Set-Content $luu ($o | ConvertTo-Json -Compress -Depth 6) -Encoding UTF8; $p = Nuoi; Lam 'mu nonLa'; Bao "đội nón lá" ((Luu).mu -eq 'nonLa')
 Lam 'so 3'; Bao "chọn 3 con" (Cho 4 { [U]::DemMeo() -eq 3 }) "$([U]::DemMeo()) con"; Bao "đã nhớ 3 con" ((Luu).so -eq 3)
 Bao "cả ba xuống sàn" (Cho 12 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) }) "đáy $(Chan 0) $(Chan 1) $(Chan 2)"; Chup "1-ba-con"
 Lam 'mau 1 muop'; Bao "đổi màu con 2 thành mướp" ((Luu).mau[1] -eq 'muop') "$((Luu).mau)"
-$cao = { $o = [U]::O((Meo 0)); $o.B - $o.T }; Ngu 1; $h0 = & $cao; Lam 'co 2'; Bao "chọn cỡ to" ((Luu).size -eq 1.15); Ngu 1.5; Bao "mèo to lên" (Cho 6 { (& $cao) -gt $h0 * 1.15 }) "$h0 -> $(& $cao)"; Chup "2-to"
+$cao = { $o = [U]::O((Meo 0)); $o.B - $o.T }; Ngu 1; $h0 = & $cao; foreach ($i in 0..2) { Lam "co $i 1.15" }; Lam 'coDo 1.15'; Bao "chọn cỡ to" ((Luu).size -eq 1.15 -and (Luu).co[2] -eq 1.15); Ngu 1.5; Bao "mèo to lên" (Cho 6 { (& $cao) -gt $h0 * 1.15 }) "$h0 -> $(& $cao)"; Chup "2-to"
 Lam 'vien'; Bao "bỏ viền" ((Luu).rim -eq $false)
 Lam 'tuchay'; Bao "bật tự chạy" ((Get-ItemProperty $khoa).MeoNha -eq "`"$Exe`" /an") (Get-ItemProperty $khoa).MeoNha; Lam 'tuchay'; Bao "tắt tự chạy" (-not (Get-ItemProperty $khoa).MeoNha)
-# menu ở khay: ba tầng, đánh dấu nếp đang chọn, nhắc từ dòng lệnh
-Bao "menu ba tầng: bảo mèo làm một trò" ((Bam-Menu "Chọn trò" "Đồ chơi" "Cuộn len") -and (Cho 4 { [U]::Do($false).Count -gt 0 })) "$([U]::Do($false).Count) món đồ"; Lam 'goi'; Ngu 2
+# menu ở khay: bốn món đồ chơi với mèo; nhắc từ dòng lệnh
+Bao "menu: thả chuột đồ chơi" ((Bam-Menu "Chuột đồ chơi") -and (Cho 6 { [U]::Do($false).Count -gt 0 })) "$([U]::Do($false).Count) món đồ"; Lam 'goi'; Ngu 2
 Start-Process $Exe -ArgumentList 'nhac', '"Build xong"' -Wait; Bao "nhắc từ dòng lệnh: mèo giơ bảng" (Cho 6 { [U]::Do($true).Count -gt 0 }); Ngu 1.5; Chup "2-nhac"; $q = [U]::Do($true); if ($q.Count) { $o = [U]::O($q[0]); [U]::Toi([int](($o.L + $o.Rt) / 2), [int]($o.T + ($o.B - $o.T) * .3)); Ngu .1; [U]::Nut(2); [U]::Nut(4); Bao "bấm vào bảng thì mèo cất" (Cho 4 { [U]::Do($false).Count -eq 0 }) }
-Bao "gọi mèo" ((Bam-Menu "Gọi mèo") -and (Cho 1.5 { -not (Dung-Tren $san 0) -or -not (Dung-Tren $san 1) })); [void](Cho 8 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) })
+Lam 'goi'; Bao "gọi mèo" ((Cho 1.5 { -not (Dung-Tren $san 0) -or -not (Dung-Tren $san 1) })); [void](Cho 8 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) })
 Bao "cho ngủ" (Bam-Menu "Đi ngủ"); Ngu 7; Chup "3-ngu"; $p.Refresh(); $c0 = $p.TotalProcessorTime.TotalSeconds; Ngu 10; $p.Refresh(); $cpu = ($p.TotalProcessorTime.TotalSeconds - $c0) * 10; Bao "ba con ngủ thì nhẹ máy" ($cpu -lt 25) ("{0:n0}% của một nhân" -f $cpu)
 
 # Explorer chạy lại thì khay đồng hồ phải có lại mèo
@@ -23,11 +23,11 @@ $chinh = [U]::Tim("MeoNhaChinh", $false); Bao "có ở khay" ([U]::CoKhay($chinh
 Bao "Explorer chạy lại, mèo vẫn ở khay" (Cho 30 { [U]::CoKhay($chinh) }); Bao "Explorer chạy lại, mèo còn đủ" (-not $p.HasExited -and [U]::DemMeo() -eq 3); Ngu 3; Chup "4-explorer"
 
 # đổi độ phân giải. Cho cả nhà quây quần ở góc trước, kẻo có con đang mải đứng trên cửa sổ nào đó
-[void](Bam-Menu "Quây quần"); Ngu 3
+Lam 'goc'; Ngu 3
 Write-Host "các cỡ màn hình: $([U]::CacCo())"; foreach ($q in @(1280, 720), @(800, 600), @(1024, 768)) { $e = [U]::DoiCo($q[0], $q[1]); Ngu 2; $l = [U]::Lam(); if ($e -ne 0) { Write-Host "::warning::không đổi được sang $($q -join 'x'): $e"; continue }
   Bao "đổi màn hình $($q -join 'x'), mèo xuống sàn mới" (Cho 12 { $n = 0; 0..2 | ForEach-Object { $o = [U]::O((Meo $_)); if ((Dung-Tren ($l.B - 3) $_) -and $o.Rt -gt 0 -and $o.L -lt $l.Rt) { $n++ } }; $n -ge 2 }) "sàn $($l.B), đáy $(Chan 0) $(Chan 1) $(Chan 2)"; Chup "5-$($q[0])" }
 
-[void](Bam-Menu "Quây quần")
+Lam 'goc'
 Bao "Thoát trong menu" ((Bam-Menu "Thoát") -and $p.WaitForExit(5000) -and $p.ExitCode -eq 0)
 # dời sang thư mục có dấu, còn tự chạy trỏ chỗ cũ: mở lên phải tự sửa
 $moi = "$env:TEMP\Mèo của tôi"; New-Item -ItemType Directory -Force $moi | Out-Null; Copy-Item $Exe "$moi\mèo nhà.exe"; Set-ItemProperty $khoa MeoNha '"C:\cho cu\meo-nha.exe"'; $script:Exe = "$moi\mèo nhà.exe"; $p = Nuoi; Ngu 2
