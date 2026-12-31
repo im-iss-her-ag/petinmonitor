@@ -28,6 +28,8 @@ const N={
   bo:cr=>{gap(cr,[[-4.5,-4.5],[4.5,4.5]],false);cr.stroke();gap(cr,[[4.5,-4.5],[-4.5,4.5]],false);cr.stroke()},
   xong:cr=>{gap(cr,[[-5,0],[-1.6,3.6],[5,-4]],false);cr.stroke()},
   but:cr=>{gap(cr,[[-6,6],[-5,2],[3,-6],[6,-3],[-2,5]]);cr.stroke()},
+  lui:cr=>{gap(cr,[[2.5,-5],[-2.5,0],[2.5,5]],false);cr.stroke()},
+  keo:cr=>{for(const i of[-1,1]){bau(cr,i*4.2,5.4,2.5);cr.stroke();gap(cr,[[i*2.6,3.4],[-i*4.4,-7.5]],false);cr.stroke()}},
   phai:cr=>{gap(cr,[[-2.5,-5],[2.5,0],[-2.5,5]],false);cr.stroke()},
   chup:cr=>{hop(cr,-8,-4,16,11,3);cr.stroke();gap(cr,[[-3,-4],[-2,-7],[2,-7],[3,-4]],false);cr.stroke();bau(cr,0,1.4,3);cr.stroke()}};
 export function net_(cr,k,x,y,mau,{s=1,d=1.7,a=1}={}){cr.save();cr.translate(x,y);cr.scale(s,s);son(cr,mau,a);cr.setLineWidth(d);cr.setLineCap(1);cr.setLineJoin(1);N[k](cr);cr.setLineCap(0);cr.restore()}

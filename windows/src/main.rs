@@ -4,6 +4,7 @@
 #[cfg(windows)] mod bang;
 #[cfg(windows)] mod may;
 #[cfg(windows)] mod sap;
+#[cfg(windows)] mod tu;
 #[cfg(windows)] mod viec;
 
 #[cfg(not(windows))]
@@ -18,7 +19,7 @@ mod chay {
     use windows::{Win32::{Foundation::*, Graphics::Dwm::DwmFlush, System::{Com::*, DataExchange::COPYDATASTRUCT, Threading::CreateMutexW}, UI::WindowsAndMessaging::*}, core::*};
 
     thread_local! { static NAO: std::cell::OnceCell<Nao> = const { std::cell::OnceCell::new() }; static LUC: Cell<Option<Instant>> = const { Cell::new(None) }; static BAN: Cell<bool> = const { Cell::new(false) }; /// bảng mèo: vẽ lần trước lúc nào, lần sau lúc nào
-        static BANG: Cell<(Option<Instant>, Option<Instant>)> = const { Cell::new((None, None)) }; }
+        static BANG: Cell<(Option<Instant>, Option<Instant>)> = const { Cell::new((None, None)) }; static NEN: Cell<Option<Instant>> = const { Cell::new(None) }; }
 
     pub fn chay() -> std::result::Result<(), String> { unsafe {
         // meo-nha.exe nhac "Build xong": nhờ con mèo đang chạy giơ bảng. meo-nha.exe lam "thu caroi": bấm hộ một nút của bảng mèo, xem `chon` trong dieu-khien.js. Mèo chưa chạy thì thôi, thoát ngay để khỏi treo lệnh của người ta
@@ -63,6 +64,10 @@ mod chay {
                 Su::Chon(ma, chu) => match chu { Some(v) => goi("chon", (ma, v)), _ => goi("chon", (ma,)) },
                 Su::BangChuot(v, x, y) => goi("chuotBang", (v, x, y)), Su::BangPhim(p) => goi("phimBang", (p,)), Su::BangGo(v) => goi("goBang", (v,)),
                 Su::BangMau(mau) => { BAN.set(false); let r = bang::chon_mau(&mau); BAN.set(true); if let Some(v) = r { goi("mauBang", (v,)) } }
+                // hộp của Windows giữ vòng lặp chính; mèo vẫn sống nhờ đồng hồ, xem `May::song`
+                Su::MoTep(hinh) => { BAN.set(false); let l = bang::chon_tep(hinh); BAN.set(true); goi("tepBang", (l, false)) }
+                Su::LuuTep(ten, chu) => { BAN.set(false); let r = bang::luu_tep(&ten, &chu); BAN.set(true); goi("luuBang", (r,)) }
+                Su::BangTep(l, tha) => goi("tepBang", (l, tha)), Su::BangDong => goi("dongBang", ()),
                 Su::Menu => { let muc = NAO.with(|n| n.get()?.ctx.with(|c| { let f = || { let nha: Object = c.globals().get("nha")?; may::doc_menu(nha.get::<_, Function>("menu")?.call::<_, Array>((This(nha.clone()),))?) }; f().catch(&c).map_err(|e| ghi_loi(&e.to_string())).ok() }));
                     if let Some(muc) = muc { BAN.set(false); let ma = m.menu(muc); BAN.set(true); if let Some(ma) = ma { goi("chon", (ma,)) } } } } }
         BAN.set(false)
@@ -70,8 +75,9 @@ mod chay {
     /// tới lúc thì vẽ bảng mèo thêm một khung; trả về còn bao lâu nữa vẽ tiếp, None là bảng không mở
     fn khung_bang() -> Option<Duration> { if !bang::dang_mo() { return None } let gio = Instant::now(); let (truoc, hen) = BANG.get(); let qua = truoc.map_or(Duration::ZERO, |t| gio - t);
         // có người xin vẽ thì vẽ ngay, nhưng không quá 60 khung một giây; không thì chờ tới hẹn
-        let sat = Duration::from_millis(14); if truoc.is_some() && qua < sat { return Some(sat - qua) } if !bang::lay_ban() && let Some(h) = hen && gio < h { return Some(h - gio) }
-        let r = bang::ve(|px, w, h, k, toi| NAO.with(|n| n.get().unwrap().ctx.with(|c| { let (px, r) = ve_tiep(c.clone(), px, k as f32, may().chu(), |but| { let nha: Object = c.globals().get("nha")?; nha.get::<_, Function>("veBang")?.call::<_, f64>((This(nha.clone()), but, w, h, k, qua.as_secs_f64(), toi)) }); (px, r.catch(&c).map_err(|e| ghi_loi(&format!("bảng mèo: {e}"))).unwrap_or(1.)) })));
+        NEN.with(|n| if n.get().is_none_or(|t| t.elapsed() > Duration::from_secs(1)) { n.set(Some(gio)); bang::ngo_nen() }); let sat = Duration::from_millis(14); if truoc.is_some() && qua < sat { return Some(sat - qua) } if !bang::lay_ban() && let Some(h) = hen && gio < h { return Some(h - gio) }
+        let r = bang::ve(|w, h, k, toi, moi| NAO.with(|n| n.get().unwrap().ctx.with(|c| { let f = || { let nha: Object = c.globals().get("nha")?; nha.get::<_, Function>("vungBang")?.call::<_, Option<Vec<f64>>>((This(nha.clone()), w, h, k, qua.as_secs_f64(), toi, moi)) }; f().catch(&c).map_err(|e| ghi_loi(&format!("bảng mèo: {e}"))).ok().flatten() })),
+            |px, goc, w, h, k, toi| NAO.with(|n| n.get().unwrap().ctx.with(|c| { let (px, r) = ve_tiep(c.clone(), px, k as f32, goc, may().chu(), |but| { let nha: Object = c.globals().get("nha")?; nha.get::<_, Function>("veBang")?.call::<_, f64>((This(nha.clone()), but, w, h, qua.as_secs_f64(), toi)) }); (px, r.catch(&c).map_err(|e| ghi_loi(&format!("bảng mèo: {e}"))).unwrap_or(1.)) })));
         let cho = Duration::from_secs_f64(r.unwrap_or(1.).clamp(0.014, 1.)).saturating_sub(gio.elapsed()); BANG.set((Some(gio), Some(Instant::now() + cho))); Some(cho) }
     fn bieu(l: Vec<crate::viec::Bieu>) { NAO.with(|n| { let Some(n) = n.get() else { return }; let k = may().k();
         n.ctx.with(|c| { let f = || -> rquickjs::Result<()> { let a = Array::new(c.clone())?; for (i, b) in l.iter().enumerate() { let o = Object::new(c.clone())?; o.set("id", b.ten.as_str())?; o.set("dir", b.thu_muc)?; o.set("x", (b.x as f64 + (b.co - b.o) as f64 / 2.) / k)?; o.set("w", b.o as f64 / k)?; o.set("top", b.y as f64 / k)?; o.set("size", b.co as f64 / k)?; a.set(i, o)? }

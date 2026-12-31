@@ -1,7 +1,7 @@
 // Thử bộ não mèo bằng node, nhanh hơn nhiều so với chạy trong QuickJS: node windows/tests/chay.mjs [bài[:phần]…]   (bỏ trống là chạy hết)
 // Chép JavaScript dùng chung (ubuntu/) và JavaScript của Windows vào một thư mục tạm, dựng ngôi nhà với cái máy giả may-gia.js, rồi chạy từng phần song song.
 import fs from 'fs';import os from 'os';import path from 'path';import vm from 'vm';import {spawn} from 'child_process';import {fileURLToPath,pathToFileURL} from 'url';
-const DAY=path.dirname(fileURLToPath(import.meta.url)),GOC=path.resolve(DAY,'../..'),HET={'danh-muc':['nut','cat','con1','con2a','con2b','con3a','con3b'],'gio-giac':['ngoi','den','viec','tt','it','vua','nhieu'],bang:['ve','bam','keo','go']};
+const DAY=path.dirname(fileURLToPath(import.meta.url)),GOC=path.resolve(DAY,'../..'),HET={'danh-muc':['nut','cat','con1','con2a','con2b','con3a','con3b'],'gio-giac':['ngoi','den','viec','tt','it','vua','nhieu'],bang:['ve','bam','keo','go','may']};
 if(process.env.MEO_THU){   // tiến trình con: một phần của một bài
   const T=process.env.MEO_THU,[bai,phan]=process.argv[2].split(':'),but=()=>new Proxy({},{get:(o,k)=>k=='textExtents'?s=>({width:String(s).length*7}):k=='duong'?undefined:()=>{}}),mon=new Set;
   globalThis.may={but(w,h,f){f(but())},monLop(id,i,o,k,f){f(but())},monVe(id){mon.add(id)},monAn(id){mon.delete(id)},monBo(id){mon.delete(id)},monDem:()=>mon.size};

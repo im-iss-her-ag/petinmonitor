@@ -1,10 +1,11 @@
 // Lõi điều khiển: một bộ lệnh dùng chung cho menu, bảng mèo và lệnh ngoài, ở cả hai bản. Không biết gì về GNOME hay Windows.
 // Nhà mèo n (chinh.js bên Ubuntu, nha.js bên Windows) phải có: _opt, meo, bay, sk, gg, so_, M (hình vẽ), _cay() cây đang bày;
-//   _save() _du() đủ số mèo · _mac() _trong(het) bày đồ · _veGoc() _wake() _cham() chủ vừa đụng · _napLong(i) _keuLen(i) · loa · hat() can() chup() tat(v)
+//   _tu tủ đồ tự may (xem tumay.js) · _save() _du() đủ số mèo · _mac() _trong(het) bày đồ · _veGoc() _wake() _cham() chủ vừa đụng · _napLong(i) _keuLen(i) · loa · hat() can() chup() tat(v)
 import {tro,NHAC,NHIP,muonDo,muonMon,thieu,xepUu,docNep,duocLam,thua,dangLam} from './danh-muc.js';
 import {docGio,NGHI_SAU,MUC_DEN,thuGio,dangTapTrung} from './gio-giac.js';
 import {kiemLong,kiemTen,GIONG,KIEU,SAN,MAC} from './long.js';
 import {TINH} from './choi.js';
+import {THU} from './tumay.js';
 
 /* ======================== lựa chọn ======================== */
 export const MAU=['den','trang','tamthe','muop','xam'],DAU=['den','trang','tamthe'],LOAI_CAY=['dao','mai','quat'],DO_BAY=['bat','thung','noi','neu','doi'];   // màu lông, màu lúc đầu của ba con, đồ bày được
@@ -14,9 +15,9 @@ export const TEN_MU={mua:'Theo mùa lễ',khong:'Không đội',nonLa:'Nón lá'
 const TINH_DAU=['quan','nghich','luoi'],TINH_CU={den:'lon',trang:'quan',tamthe:'lon',muop:'nghich',xam:'luoi'};   // bản cũ mỗi màu lông một tính
 export const MOC=[6,22,42,66,100];   // độ thân (0..100) bao nhiêu thì thêm một trái tim
 const chua=v=>typeof v=='number'&&v>=0&&v<=100?v:0,co_=v=>typeof v=='number'&&v>=CO_MIN&&v<=CO_MAX;
-export const GOC=()=>({size:.78,co:[.78,.78,.78],tinh:[...TINH_DAU],rim:true,tieng:1,so:1,mau:[...DAU],do:['','',''],ten:['','',''],long:[null,null,null],than:[0,0,0],ngay:{d:'',c:[0,0,0]},mu:'mua',cay:'',bay:[],doX:{},goc:false,tat:false,hoi:true,denBao:false,im:false,...docNep({}),...docGio({})});
+export const GOC=()=>({size:.78,co:[.78,.78,.78],tinh:[...TINH_DAU],rim:true,tieng:1,so:1,mau:[...DAU],do:['','',''],ten:['','',''],long:[null,null,null],than:[0,0,0],ngay:{d:'',c:[0,0,0]},mu:'mua',cay:'',bay:[],doX:{},goc:false,tat:false,hoi:true,chay:true,denBao:false,im:false,...docNep({}),...docGio({})});
 /* đọc file lựa chọn: thứ gì lạ thì bỏ, về mặc định. coDo(k): có bộ đồ tên đó không */
-export function docChon(o,coDo=()=>true){const k=GOC();if(!o||typeof o!='object')return k;const co=t=>{if(typeof o[t]=='boolean')k[t]=o[t]};for(const t of['rim','goc','tat','hoi','denBao','im'])co(t);
+export function docChon(o,coDo=()=>true){const k=GOC();if(!o||typeof o!='object')return k;const co=t=>{if(typeof o[t]=='boolean')k[t]=o[t]};for(const t of['rim','goc','tat','hoi','chay','denBao','im'])co(t);
   if(co_(o.size))k.size=o.size;k.co=DAU.map((d,i)=>co_(o.co?.[i])?o.co[i]:k.size);if([1,2,3].includes(o.so))k.so=o.so;if([0,1,2].includes(o.tieng))k.tieng=o.tieng;if(o.mu in TEN_MU)k.mu=o.mu;if(LOAI_CAY.includes(o.cay))k.cay=o.cay;if(Array.isArray(o.bay))k.bay=DO_BAY.filter(t=>o.bay.includes(t));
   k.ten=DAU.map((d,i)=>kiemTen(o.ten?.[i]));k.long=DAU.map((d,i)=>kiemLong(o.long?.[i]));k.mau=DAU.map((d,i)=>MAU.includes(o.mau?.[i])||o.mau?.[i]=='rieng'&&k.long[i]?o.mau[i]:d);k.do=DAU.map((d,i)=>typeof o.do?.[i]=='string'&&coDo(o.do[i])?o.do[i]:'');
   // tính nết: bản cũ đi theo màu lông. Con nào trùng tính với con đứng trước thì nhận tính khác, để mỗi con một nết
@@ -35,8 +36,8 @@ export const tim=(o,i)=>MOC.filter(m=>o.than[i]>=m).length;
 /* mấy trái tim, có phần lẻ */
 export const timLe=(o,i)=>{const n=tim(o,i),a=MOC[n-1]||0;return n>=5?5:n+(o.than[i]-a)/(MOC[n]-a)};
 
-/* ======================== mượn đồ để diễn thử, xong thì trả ======================== */
-export const doCua=(n,i)=>n._muon?.do?.[i]||n._opt.do[i],monCua=n=>({cay:n._opt.cay,bay:n._opt.bay,...n._muon?.mon});
+/* ======================== mượn đồ để diễn thử, xong thì trả; _thu: con nào đang mặc bộ may dở trong Tiệm may ======================== */
+export const doThat=(n,i)=>n._muon?.do?.[i]||n._opt.do[i],doCua=(n,i)=>n._thu?.con==i?THU:doThat(n,i),monCua=n=>({cay:n._opt.cay,bay:n._opt.bay,...n._muon?.mon});
 export function traMuon(n){const m=n._muon;if(!m)return;n._muon=null;if(m.do)n._mac();if(m.mon)n._trong()}
 /* gọi mỗi khung hình */
 export function ngoMuon(n,dt){const m=n._muon;if(!m)return;if(n.bay.L.length||n.bay.doi||n.sk.dien){m.cho=1.2;return}if((m.cho-=dt)<0)traMuon(n)}
@@ -65,6 +66,10 @@ export function chon(n,ma,v){const[k,a,b]=ma.split(' '),o=n._opt,B=n._bang,i=B.c
     case'co':{const j=con(a);v??=+b;if(!co_(v))break;o.co[j]=Math.round(v*100)/100;n.meo[j]?.pet.setSize(o.co[j]);n._hoanLuu?n._hoanLuu():luu();break}   // đang kéo thanh trượt thì gọi dồn dập, lưu một lần là đủ
     case'long':{const L=o.long[i]=o.mau[i]=='rieng'&&o.long[i]||kiemLong(SAN[o.mau[i]]||MAC);if(a=='giong'){if(!GIONG[v])break;o.long[i]=kiemLong(GIONG[v][1])}else if(a=='kieu')L.kieu=KIEU[v]?v:Object.keys(KIEU)[v]||'tron';else if(['nguc','mom','tat'].includes(a))L[a]=!L[a];else if(a=='mat2'&&v==null)L.mat2=L.mat2?'':'#6fb4e4';else if(['nen','m1','m2','mat','mat2'].includes(a))L[a]=v;o.long[i]=kiemLong(o.long[i]);n._napLong(i);o.mau[i]='rieng';luu();n._keuLen(i);break}
     case'mac':{const d=a&&a!='-'?a:'',j=con(b);if(d&&n.M&&!n.M.DO[d])break;if(n._muon?.do)traMuon(n);o.do[j]=o.do[j]==d&&b==null?'':d;luu();n._mac();n.bay?.thay(o.do[j]&&'do');n._keuLen(j);break}
+    // Tiệm may: v={con,o} là con đó mặc ngay bộ o đang may dở, v trống thì thôi · vừa cất bộ v.id vào tủ (thay cho bộ v.cu) thì mặc luôn · vừa bỏ bộ v
+    case'maythu':{const m=n._tu&&[0,1,2].includes(v?.con)&&n._tu.thu(v.o)?{con:v.con}:null;if(!m&&!n._thu)return true;n._thu=m;n._mac();break}
+    case'maycat':{const k='toi:'+v?.id,j=con(v?.con);n._thu=null;n._tu?.nap();if(n._tu&&!n.M.DO[k])break;o.do=o.do.map(q=>q=='toi:'+v.cu?k:q);o.do[j]=k;luu();n._mac();n.bay?.thay('do');n._keuLen(j);break}
+    case'maybo':n._thu=null;o.do=o.do.map(q=>q=='toi:'+v?'':q);luu();n._tu?.nap();n._mac();break;
     case'mu':{const m=a??Object.keys(TEN_MU)[v];if(m in TEN_MU)o.mu=m;luu();break}
     // nhà cửa
     case'cay':o.cay=LOAI_CAY.includes(a)?a:'';bay();if(!o.tat&&o.cay){n._cay()?.rung(1.2);n.bay?.thay('tet')}break;
@@ -101,6 +106,7 @@ export function chon(n,ma,v){const[k,a,b]=ma.split(' '),o=n._opt,B=n._bang,i=B.c
     // máy
     case'tieng':{const m=v??+a;if([0,1,2].includes(m)){o.tieng=m;luu();n._cham();n.loa.muc=m;n.loa.phat(`thuong-${giong(o,0)}`)}break}   // kêu một tiếng cho nghe thử
     case'vien':o.rim=!o.rim;luu();break;
+    case'hoi':o.hoi=!o.hoi;luu();break;   // hiện bảng mèo mỗi khi mở ứng dụng
     default:return false}
   if(!o.tat)n._wake();return true}
 /* trò đang tự diễn mà vừa bị tắt công tắc thì thôi ngay */

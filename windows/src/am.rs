@@ -1,6 +1,6 @@
 //! Tiếng của mèo. Các tiếng nằm sẵn trong exe (thư mục tieng/ của bản Ubuntu), phát ở luồng riêng qua waveOut để nhiều tiếng chồng lên nhau được.
 use std::{sync::{atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}, mpsc::{Sender, channel}}, time::{Duration, Instant}};
-use windows::{Win32::{Media::{Audio::*, *}, System::Com::*, UI::Shell::*}, core::*};
+use windows::{UI::Notifications::{ToastNotificationManager, ToastNotificationMode}, Win32::{Media::{Audio::*, *}, System::{Com::*, LibraryLoader::{GetModuleHandleW, GetProcAddress}}, UI::Shell::*}, core::*};
 
 include!(concat!(env!("OUT_DIR"), "/tieng.rs")); // static TIENG: &[(&str, &[u8])]
 static IM: AtomicBool = AtomicBool::new(false);
@@ -33,9 +33,16 @@ fn phat(wav: &[u8], to: f32) -> Option<Dang> { unsafe {
     let mut d = Dang { may, dau: Box::new(WAVEHDR { lpData: PSTR(mau.as_ptr() as *mut u8), dwBufferLength: mau.len() as u32 * 2, ..Default::default() }), _mau: mau }; let c = size_of::<WAVEHDR>() as u32;
     if waveOutPrepareHeader(may, &mut *d.dau, c) != MMSYSERR_NOERROR || waveOutWrite(may, &mut *d.dau, c) != MMSYSERR_NOERROR { return None } Some(d)
 } }
-/// đang xem toàn màn hình, đang trình chiếu, đang khoá máy, hay có ai đang dùng micro (họp, gọi): im. Chỉ hỏi Windows, không mở micro.
+/// người dùng đang bật Không làm phiền (Windows 10 gọi là Trợ giúp tập trung)
+fn dung_lam_phien() -> bool {
+    if let Ok(m) = ToastNotificationManager::GetDefault().and_then(|m| m.NotificationMode()) { return m != ToastNotificationMode::Unrestricted }
+    // Windows 10 chưa có câu hỏi đó: đọc thẳng trạng thái hệ thống dùng để vẽ mặt trăng ở khay. 0 là tắt, 1 chỉ tin ưu tiên, 2 chỉ báo thức
+    type Hoi = unsafe extern "system" fn(*const u64, *const u8, *const u8, *mut u32, *mut u32, *mut u32) -> i32;
+    unsafe { let Some(f) = GetModuleHandleW(w!("ntdll.dll")).ok().and_then(|h| GetProcAddress(h, s!("NtQueryWnfStateData"))) else { return false }; let f: Hoi = std::mem::transmute(f); let (mut lan, mut v, mut n) = (0u32, 0u32, 4u32); f(&0x0d83063ea3bf1c75, std::ptr::null(), std::ptr::null(), &mut lan, &mut v, &mut n) >= 0 && n == 4 && v != 0 }
+}
+/// đang bật Không làm phiền, đang xem toàn màn hình, đang trình chiếu, đang khoá máy, hay có ai đang dùng micro (họp, gọi): im. Chỉ hỏi Windows, không mở micro.
 fn can_im() -> bool { unsafe {
-    if SHQueryUserNotificationState().is_ok_and(|q| [QUNS_NOT_PRESENT, QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE, QUNS_APP].contains(&q)) { return true }
+    if SHQueryUserNotificationState().is_ok_and(|q| [QUNS_NOT_PRESENT, QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE, QUNS_APP].contains(&q)) || dung_lam_phien() { return true }
     let mic = || -> Result<bool> { let e: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?; let ds = e.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)?;
         for i in 0..ds.GetCount()? { let l = ds.Item(i)?.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)?.GetSessionEnumerator()?; for j in 0..l.GetCount()? { if l.GetSession(j)?.GetState()? == AudioSessionStateActive { return Ok(true) } } } Ok(false) };
     mic().unwrap_or(false)

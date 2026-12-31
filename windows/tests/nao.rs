@@ -1,6 +1,7 @@
 // Thử phần dùng chung trên máy nào cũng được: da mèo bản Rust khớp bản JavaScript, và cả nhà mèo sống được lâu trên một màn hình giả.
-use meo_nha::{ghep::{Mon, Ra}, nao::{Nao, SO_THAY, nap_hinh}, ve::{Chu, ve_js, ve_lop}};
-use rquickjs::{Context, Ctx, Function, Runtime};
+use meo_nha::{ghep::{Mon, Ra}, hinh, nao::{Nao, SO_THAY, nap_hinh}, ve::{Chu, KHO, cat_hinh, ve_js, ve_lop, ve_manh, ve_tiep}};
+use rquickjs::{CatchResultExt, Context, Ctx, Function, Object, Runtime, function::This};
+use tiny_skia::Pixmap;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 #[test]
@@ -38,12 +39,26 @@ fn chup_nha<'js>(c: Ctx<'js>, ten: String, w: u32, h: u32, goc: Vec<i32>, nen: F
 fn chup<'js>(c: Ctx<'js>, ten: String, w: u32, h: u32, f: Function<'js>) -> rquickjs::Result<()> {
     let p = ve_js(c, w, h, phong(), f)?; std::fs::write(ten, p.data().chunks(4).flat_map(|q| [q[2], q[1], q[0]]).collect::<Vec<u8>>()).unwrap(); Ok(())
 }
+// bảng mèo: vẽ và ghép mảnh bằng đúng mã của bản Windows
+thread_local! { static GIAY: RefCell<Option<Pixmap>> = const { RefCell::new(None) }; }
+/// một khung của bảng như main.rs làm; trả về [hẹn vẽ lại sau mấy giây, mấy điểm ảnh vừa vẽ, mấy mili giây]
+fn bang_ve<'js>(c: Ctx<'js>, w: f64, h: f64, k: f64, toi: bool, dt: f64) -> rquickjs::Result<Vec<f64>> {
+    let luc = std::time::Instant::now(); let nha: Object = c.globals().get("nha")?; let (rw, rh) = ((w * k).round() as u32, (h * k).round() as u32); let cu = GIAY.with(|g| g.borrow_mut().take()).filter(|p| (p.width(), p.height()) == (rw, rh)); let co = cu.is_some();
+    let o = nha.get::<_, Function>("vungBang")?.call::<_, Option<Vec<f64>>>((This(nha.clone()), w, h, k, dt, toi, !co))?;
+    let (p, manh, r) = ve_manh(cu.unwrap_or_else(|| Pixmap::new(rw, rh).unwrap()), k, o.filter(|_| co), |p, goc| ve_tiep(c.clone(), p, k as f32, goc, phong(), |but| nha.get::<_, Function>("veBang")?.call::<_, f64>((This(nha.clone()), but, w, h, dt, toi))));
+    let diem = manh.map_or(rw * rh, |m| m.0.width() * m.0.height()) as f64; GIAY.with(|g| *g.borrow_mut() = Some(p)); Ok(vec![r?, diem, luc.elapsed().as_secs_f64() * 1e3])
+}
+/// tờ giấy của bảng lúc này: cất làm mẫu, đếm số kênh màu lệch hơn `cho` so với mẫu, hay lưu thành PNG
+fn bang_mau(ten: String, cho: i32) -> i32 {
+    thread_local! { static MAU: RefCell<Vec<u8>> = const { RefCell::new(vec![]) }; }
+    GIAY.with(|g| { let g = g.borrow(); let p = g.as_ref().unwrap(); match ten.as_str() { "cất" => { MAU.with(|m| *m.borrow_mut() = p.data().to_vec()); 0 } "so" => MAU.with(|m| m.borrow().iter().zip(p.data()).filter(|(a, b)| a.abs_diff(**b) as i32 > cho).count() as i32), f => { let mut p = p.clone(); for q in p.data_mut().chunks_exact_mut(4) { q.swap(0, 2) } p.save_png(f).unwrap(); 0 } } })
+}
 /// dựng ngôi nhà với cái máy giả, thêm vài dòng `truoc` chỉnh máy, rồi chạy một đoạn JavaScript
 fn thu(truoc: &str, ma: &str) -> String {
     let n = Nao::moi().unwrap();
     n.dung(|c, may| { may.set("but", Function::new(c.clone(), but))?; may.set("chup", Function::new(c.clone(), chup))?; may.set("chupNha", Function::new(c.clone(), chup_nha))?; MON.with(|m| m.borrow_mut().clear()); may.set("monLop", Function::new(c.clone(), mon_lop))?; may.set("monVe", Function::new(c.clone(), mon_ve))?;
-        may.set("monAn", Function::new(c.clone(), |id: i32| MON.with(|m| if let Some(q) = m.borrow_mut().get_mut(&id) { q.an = true })))?; may.set("monBo", Function::new(c.clone(), |id: i32| MON.with(|m| { m.borrow_mut().remove(&id); })))?; may.set("monDem", Function::new(c.clone(), || MON.with(|m| m.borrow().values().filter(|q| !q.an && q.ra.is_some()).count())))?; c.globals().set("may", may.clone())?; c.eval::<(), _>(MAY_GIA)?; c.eval::<(), _>(truoc) }).unwrap();
-    let kq = n.ctx.with(|c| rquickjs::CatchResultExt::catch(c.eval::<String, _>(ma), &c).map_err(|e| e.to_string())).unwrap(); println!("{kq}"); kq
+        may.set("monAn", Function::new(c.clone(), |id: i32| MON.with(|m| if let Some(q) = m.borrow_mut().get_mut(&id) { q.an = true })))?; may.set("bangVe", Function::new(c.clone(), bang_ve))?; may.set("giayMau", Function::new(c.clone(), bang_mau))?; may.set("hinhThat", Function::new(c.clone(), |m: Object| { let c = m.ctx().clone(); m.set("hinhCo", Function::new(c.clone(), |k: String| KHO.with(|q| q.borrow().co(&k)))).and_then(|_| m.set("hinhCat", Function::new(c.clone(), |c, k, w, h, z, f| cat_hinh(c, k, w, h, z, phong(), f)))).and_then(|_| m.set("hinhDat", Function::new(c.clone(), hinh::hinh_dat))).and_then(|_| m.set("hinhQuen", Function::new(c.clone(), |k: String| hinh::quen(&k)))).and_then(|_| m.set("nenHinh", Function::new(c, hinh::nen))) }))?; may.set("monBo", Function::new(c.clone(), |id: i32| MON.with(|m| { m.borrow_mut().remove(&id); })))?; may.set("monDem", Function::new(c.clone(), || MON.with(|m| m.borrow().values().filter(|q| !q.an && q.ra.is_some()).count())))?; c.globals().set("may", may.clone())?; c.eval::<(), _>(MAY_GIA)?; c.eval::<(), _>(truoc) }).unwrap();
+    let kq = n.ctx.with(|c| c.eval::<String, _>(ma).catch(&c).map_err(|e| e.to_string())).unwrap(); println!("{kq}"); kq
 }
 
 #[test]
@@ -143,9 +158,44 @@ fn nha_cua_ngay_tet() {
 fn bai(ma: &str, phan: &str) -> String { thu("may.doc=()=>'{\"so\":3}'", &format!("globalThis.PHAN='{phan}';{ma}")) }
 #[test] fn bang_meo_keo_tha() { bai(include_str!("bang.js"), "keo"); }
 #[test] fn bang_meo_go_chu() { bai(include_str!("bang.js"), "go"); }
+#[test] fn bang_meo_tiem_may() { bai(include_str!("bang.js"), "may"); }
 #[test] fn danh_muc() { bai(include_str!("danh-muc.js"), "nut"); }
 #[test] fn gio_giac_ngoi_lau() { bai(include_str!("gio-giac.js"), "ngoi"); }
 #[test] fn gio_giac_den_vang() { bai(include_str!("gio-giac.js"), "den"); }
+
+/// hình người dùng đưa vào: chữ base64, cắt và thu nhỏ, PNG, dấu vân tay; hình hỏng thì không nhận
+#[test]
+fn hinh_nguoi_dung() {
+    for n in 0..20 { let d: Vec<u8> = (0..n).map(|i| (i * 37 + n * 11) as u8).collect(); assert_eq!(hinh::vao64(&hinh::ra64(&d)).unwrap(), d) } assert_eq!(hinh::ra64(b"meo meo"), "bWVvIG1lbw=="); assert!(hinh::vao64("bWV*").is_none());
+    assert_eq!(hinh::van_tay("meo").len(), 12); assert_ne!(hinh::van_tay("meo"), hinh::van_tay("mèo"));
+    // hình 100x40: nửa trái đỏ, nửa phải trong suốt nhưng giấu màu xanh; thu nhỏ thì mép không được ngả xanh
+    let (w, h) = (100usize, 40usize); let p: Vec<u8> = (0..w * h).flat_map(|i| if i % w < 50 { [255, 0, 0, 255] } else { [0, 0, 255, 0] }).collect();
+    let (q, nw, nh) = hinh::cat_thu(&p, w, [0, 0, w, h], 33).unwrap(); assert_eq!((nw, nh), (33, 13)); assert!(q.chunks(4).all(|c| c[3] == 0 || c[0] > 250 && c[2] < 5), "mép ngả màu"); assert_eq!(q[3], 255); assert_eq!(q[nw * 4 - 1], 0);
+    let (q, nw, nh) = hinh::cat_thu(&p, w, [40, 10, 20, 10], 256).unwrap(); assert_eq!((nw, nh, q[0], q[3], q[10 * 4 + 3]), (20, 10, 255, 255, 0)); for o in [[90, 0, 20, 5], [0, 35, 5, 10], [0, 0, 0, 5]] { assert!(hinh::cat_thu(&p, w, o, 9).is_none()) }
+    let (q, nw, nh) = hinh::cat_thu(&p, w, [0, 0, w, h], 64).unwrap(); let png = hinh::ra_png(&q, nw, nh).unwrap(); assert!(hinh::ra64(&png).starts_with("iVBORw0KGgo")); let a = hinh::Hinh::doc(&png).unwrap(); assert_eq!((a.rong, a.cao), (64, 26)); assert_eq!(a.vua(1.).width(), 64); assert_eq!(a.vua(0.3).width(), 32); assert_eq!(a.vua(0.01).height(), 7);
+    assert!(hinh::Hinh::doc(b"khong phai hinh").is_none()); assert!(hinh::Hinh::doc(&hinh::ra_png(&vec![9; 600 * 4], 600, 1).unwrap()).is_none()); assert!(hinh::dat("x".into(), "iVBORw0KGgo").is_none());
+    // vẽ lên giấy: đúng chỗ, đúng màu, theo độ phóng
+    let rt = Runtime::new().unwrap(); let c = Context::full(&rt).unwrap(); c.with(|c| { hinh::dat("thu".into(), &hinh::ra64(&png)).unwrap(); let f: Function = c.eval("cr=>{cr.scale(.5,.5);cr.setSourceSurface({khoa:'thu'},20,10);cr.paint();cr.setSourceSurface({khoa:'mat'},0,0);cr.paint()}").unwrap(); let p = ve_js(c, 60, 40, None, f).unwrap();
+        let o = |x: usize, y: usize| { let i = (y * 60 + x) * 4; let d = p.data(); (d[i + 2], d[i + 1], d[i], d[i + 3]) }; assert_eq!(o(15, 10), (255, 0, 0, 255)); assert_eq!(o(5, 10).3, 0); assert_eq!(o(35, 10).3, 0); assert_eq!(o(15, 25).3, 0) });
+}
+
+const TIEM: &str = r#"const tam=(w,h,m)=>{const p=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){const x=(i%w+.5)/w*2-1,y=((i/w|0)+.5)/h*2-1;p.set(x*x+y*y<.8?m:[255,255,255,255],i*4)}return{p,W:w,H:h}};Object.assign(may._tep,{'a.png':tam(300,200,[230,30,40,255]),'b.png':tam(120,240,[30,160,60,255])});
+        const T=nha.mb.B.td,ve=(n,k=1,toi=false,dt=.066,W=920,H=690)=>{let r;for(let i=0;i<n;i++)r=may.bangVe(W,H,k,toi,dt);return r},yen=(k,toi)=>{for(let i=0;i<80;i++){ve(1,k,toi);if(!nha.mb.B.chay&&!nha.mb.B.ban)break}ve(2,k,toi)},chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};"#;
+/// khi không ai đụng thì bảng chỉ vẽ lại chỗ mấy con mèo: ghép vào phải giống hệt vẽ lại cả bảng, ở mọi trang, mọi độ phóng, sáng và tối
+#[test]
+fn bang_ve_tung_manh() {
+    thu("may.doc=()=>'{\"so\":3,\"do\":[\"thayboi\",\"aodai\",\"\"]}';may.hinhThat(may)", &format!(r#"(()=>{{im();{TIEM}chay(100);nha.moBang('tong');const ra=[];
+        for(const [k,toi] of [[1,false],[1.25,true],[1.5,false]])for(const t of ['tong','meo','may']){{const B=nha.mb.B;if(t=='may'){{T.mo('');yen(k,toi);if(!T.o.anh.length)nha.mb.tep(['a.png','b.png'],true)}}else{{if(B.trang=='may'){{T.roi();B._toi('meo')}}B.mo(t)}}yen(k,toi);
+            const q=ve(1,k,toi);if(!(q[1]<920*690*k*k*.5))throw Error(`${{t}} ${{k}}: để yên mà vẽ cả bảng ${{q}}`);ve(9,k,toi);may.giayMau('cất',0);B.ban=true;const c=ve(1,k,toi,0);if(c[1]<920*690*k*k*.99)throw Error('chưa vẽ cả bảng');const lech=may.giayMau('so',40);if(lech)throw Error(`${{t}} ${{k*100}}%: ghép mảnh lệch ${{lech}} chỗ`);ra.push(t+' '+lech)}}
+        T.roi();return ra.join(', ')}})()"#));
+}
+/// đo xem để yên bảng thì tốn bao nhiêu, và chụp mọi trang ra ảnh: ANH=thư_mục cargo test --release -- --ignored --nocapture do_bang
+#[test] #[ignore]
+fn do_bang() {
+    thu("may.doc=()=>'{\"so\":3,\"do\":[\"thayboi\",\"aodai\",\"\"],\"ten\":[\"Than\",\"Mỡ\",\"Bông\"]}';may.hinhThat(may)", &format!(r#"(()=>{{im();{TIEM}chay(400);nha.moBang('tong');let s='';
+        for(const [k,toi] of [[1,false],[1.5,true]])for(const t of ['tong','meo','nha','chinh','may']){{const B=nha.mb.B;if(t=='may'){{T.mo('');yen(k,toi);nha.mb.tep(['a.png'],true);T.o.hoa={{k:'tim',m:'#ffffff',r:1}};T.doi()}}else{{if(B.trang=='may'){{T.roi();B._toi('meo')}}B.mo(t)}}yen(k,toi);let ms=0,dien=0,r=0;for(let i=0;i<30;i++){{chay(4);const q=ve(1,k,toi);ms+=q[2];dien+=q[1];r=q[0]}}B.ban=true;const ca=ve(1,k,toi)[2];
+            s+=`${{t}} ${{k*100}}%: một khung ${{(ms/30).toFixed(1)}} ms (${{(dien/30/(920*690*k*k)*100).toFixed(0)}}% bảng), hẹn ${{r.toFixed(3)}} s, bằng ${{r>.9?'~0':(ms/30/r/10).toFixed(0)}}% một nhân; cả bảng ${{ca.toFixed(1)}} ms\n`;may.giayMau(`@CHO/bang-${{t}}-${{k*100}}.png`,0)}}return s}})()"#).replace("@CHO", &std::env::var("ANH").unwrap()));
+}
 
 /// bật nhóm Chuyện lạ rồi mở máy thì nhảy dù; chủ đi vắng thì để dành chuyện, có nhạc thì nhảy
 #[test]

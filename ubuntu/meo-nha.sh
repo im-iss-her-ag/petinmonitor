@@ -15,7 +15,8 @@ meo(){ gdbus call --session -d io.github.petinmonitor.Nha -o /io/github/petinmon
 # bản cũ lúc dừng có thể ghi lại là đang tắt, nên khi bản mới chạy rồi thì bảo thẳng nó thêm một câu
 dayme(){ for _ in $(seq 20); do meo Lam 'tat 0' null >/dev/null 2>&1 && return; sleep .3; done; }
 batlai(){ [ ! -f "$C" ] || gjs -c 'const{GLib}=imports.gi;try{const f=ARGV[0],o=JSON.parse(new TextDecoder().decode(GLib.file_get_contents(f)[1]));if(o.tat){o.tat=false;GLib.file_set_contents(f,JSON.stringify(o))}}catch(e){}' "$C"; }
-bang(){ [ "$LAM" = ra ] || setsid -f gjs -m "$GOC/ma/$V/bang-meo.js" >/dev/null 2>&1; exit 0; }
+# vừa gọi mèo dậy mà người dùng đã tắt "Hiện bảng này mỗi khi mở Mèo nhà" thì khỏi mở bảng; mèo đang ở ngoài rồi mà mở ứng dụng lần nữa thì lúc nào cũng mở
+bang(){ [ "$LAM" = ra ] || { [ "$1" = moi ] && grep -qs '"hoi":false' "$C"; } || setsid -f gjs -m "$GOC/ma/$V/bang-meo.js" >/dev/null 2>&1; exit 0; }
 LAM=$1
 case "$LAM" in
   ''|ra) ;;
@@ -24,7 +25,7 @@ case "$LAM" in
   *) sed -n '3,6s/^#   //p' "$0"; exit 2;;
 esac
 if [ "$(cat "$DAU" 2>/dev/null)" = "$V" ] && hoi | grep -q "'state': <1.0>"; then
-  meo Lam 'tat 0' null >/dev/null 2>&1; echo "Mèo đang ở trên màn hình rồi."; bang; fi
+  NGU=$(meo Lay 2>/dev/null | grep -c '"ngung":true'); meo Lam 'tat 0' null >/dev/null 2>&1; [ "$NGU" = 1 ] && { echo "Mèo dậy rồi đó."; bang moi; }; echo "Mèo đang ở trên màn hình rồi."; bang; fi
 # Bản cài bằng cai-dat.sh nằm trong thư mục riêng và che mất bản deb. Cho nó vào thùng rác rồi nối chỗ đó sang bản deb:
 # GNOME đang nhớ đường dẫn cũ, nhờ vậy đổi được bản mới ngay, không phải đăng xuất.
 if [ -d "$RIENG" ] && [ ! -L "$RIENG" ]; then
@@ -40,6 +41,6 @@ case "$X" in *"'$ID'"*) X=$(sed "s/, '$ID'//; s/'$ID', //; s/'$ID'//" <<<"$X"); 
 # mới cài lần đầu thì GNOME chưa biết tới mèo, phải đăng nhập lại nó mới thấy
 if hoi | grep -q "'uuid'"; then
   rm -f "$DAU"; gnome-extensions disable $ID 2>/dev/null; sleep 1; gnome-extensions enable $ID 2>/dev/null
-  for _ in $(seq 16); do sleep .5; [ "$(cat "$DAU" 2>/dev/null)" = "$V" ] && { dayme; noi "Mèo ra rồi đó" "Bấm hình mèo ở thanh trên cùng, hoặc mở lại ứng dụng Mèo nhà để vào bảng mèo."; bang; }; done
+  for _ in $(seq 16); do sleep .5; [ "$(cat "$DAU" 2>/dev/null)" = "$V" ] && { dayme; noi "Mèo ra rồi đó" "Bấm hình mèo ở thanh trên cùng, hoặc mở lại ứng dụng Mèo nhà để vào bảng mèo."; bang moi; }; done
 fi
 noi "Đã cài xong, còn một bước" "Đăng xuất rồi đăng nhập lại một lần, mèo sẽ tự ra." -u critical

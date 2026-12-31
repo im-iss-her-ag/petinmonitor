@@ -32,6 +32,11 @@ meo-nha nhac 'Xong "việc" rồi' || hong 'meo-nha nhac báo lỗi'; cho 'Xong 
 lam Lam 'tat 1' null | grep -q '"dang":\[\]' || hong 'tắt mèo mà mèo còn'; sleep 1; meo-nha ra; cho '"dang":\["' 20 || hong 'gọi lại mà mèo không ra'
 # như vừa cài đè bản mới lúc đang tắt mèo: phải nạp lại và mèo ra
 lam Lam 'tat 1' null > /dev/null; echo cu > "$XDG_RUNTIME_DIR/meo-nha-dang-chay"; meo-nha ra | grep -q 'Mèo ra rồi' || hong 'cài đè mà không nạp lại'; cho '"dang":\["' 40 || hong 'đang tắt mà cài đè thì mèo không ra'
+# thoát hẳn: hết mèo, không nghe gì ngoài tiếng gọi dậy; khoá màn hình rồi mở ra vẫn nằm im; mở lại ứng dụng thì mèo ra
+lam Lam thoat null | grep -q '"ngung":true' || hong 'thoát mà chưa dừng'; meo-nha nhac 'abc' > /dev/null && hong 'thoát rồi mà vẫn nhận lời nhắc'; gsettings set org.gnome.shell disable-user-extensions true; sleep .5; gsettings set org.gnome.shell disable-user-extensions false; sleep 2; lam Lay | grep -q '"ngung":true' || hong 'thoát rồi, khoá màn hình một lần thì mèo tự ra'
+meo-nha ra | grep -q 'Mèo dậy rồi' || hong 'thoát rồi gọi lại không được'; cho '"dang":\["' 40 || hong 'gọi dậy mà mèo không ra'
+# ba lựa chọn về lúc mở máy cũng có trên Ubuntu, và được nhớ lại
+lam Lam chay null > /dev/null; lam Lam hoi null > /dev/null; sleep 1; grep -q '"chay":false' "$XDG_CONFIG_HOME/meo-nha.json" && grep -q '"hoi":false' "$XDG_CONFIG_HOME/meo-nha.json" || hong 'không nhớ lựa chọn lúc mở máy'
 kill -0 $P || hong 'GNOME Shell sập'
 grep -A6 'Mèo nhà:\|JS ERROR.*meo-nha\|Bảng mèo:\|meo-nha@pet.local.*rror' "$LOG" > "$HOME/3" && { cat "$HOME/3"; hong "có lỗi trong nhật ký: $(head -2 "$HOME/3" | tr '\n' ' ' | cut -c1-400)"; }
 kill $P; wait $P 2>/dev/null; [ $sai = 0 ] && echo 'Đạt.'; exit $sai

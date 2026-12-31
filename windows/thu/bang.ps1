@@ -1,4 +1,4 @@
-﻿# Bảng mèo trên Windows thật: mở exe là thấy bảng; bấm, kéo thả, lăn, gõ chữ, phím Esc, đổi cỡ cửa sổ, nền tối, đèn vàng, chụp ảnh, đóng rồi mở lại từ khay.
+﻿# Bảng mèo trên Windows thật: mở exe là thấy bảng; bấm, kéo thả, lăn, gõ chữ, phím Esc, Tiệm may với hộp chọn tệp thật, đổi cỡ cửa sổ, nền tối, đèn vàng, chụp ảnh, đóng rồi mở lại từ khay.
 # Bảng tự vẽ hết nên ở đây bấm theo toạ độ trong bảng rộng 920 (chưa nhân độ phóng). Ô nào làm gì thì tests/bang.js đã thử kỹ, bài này thử chuột, phím và cửa sổ.
 param([string]$Exe, [string]$Anh = "anh", [string]$TenHam = "", [int]$TiLe = 100)
 . "$PSScriptRoot\chung.ps1" @PSBoundParameters
@@ -28,6 +28,15 @@ $c0 = (Luu).co[1]; Bam 440 412; Bao "bấm đầu to của thanh cỡ thì mèo 
 Keo 359 605 350 300 "2-keo-do"; Bao "kéo áo dài vào mèo là mặc" (Cho 2 { (Luu).do[1] -eq 'aodai' }) "$((Luu).do)"; Ngu 1; Yen; Chup "2-meo"
 Toi-O 550 560; Ngu .2; [U]::Lan(-3); Ngu 1; Yen; Chup "3-tu-do"; Toi-O 550 560; [U]::Lan(5); Ngu 1; Keo 350 280 40 420; Bao "kéo đồ ra ngoài là cởi" (Cho 2 { -not (Luu).do[1] }) "$((Luu).do)"; Lam 'mac aodai 1'; Lam 'mac thayboi 0'
 
+# Tiệm may: may bộ mới, thêm hình bằng hộp chọn tệp của Windows, lưu vào tủ, sửa, đóng dở thì hỏi, bỏ vào thùng rác
+$do = "$env:APPDATA\meo-nha\do"; function Bo { @(Get-ChildItem $do -Filter *.meodo -ErrorAction SilentlyContinue) }; function Doc-Bo { Get-Content (Bo)[0].FullName -Raw -Encoding UTF8 | ConvertFrom-Json }
+$hinh = "$env:PUBLIC\mu-thu.jpg"; $i = New-Object Drawing.Bitmap 900, 600; $g = [Drawing.Graphics]::FromImage($i); $g.Clear([Drawing.Color]::White); $g.FillEllipse([Drawing.Brushes]::Crimson, 150, 100, 600, 400); $g.Dispose(); $i.Save($hinh, [Drawing.Imaging.ImageFormat]::Jpeg); $i.Dispose()
+Lam 'bang may'; Ngu 1; Bam 706 252; Yen; Chup "3-may-ao"; Bam 850 86; Bam 567 207; $hop = Cho 6 { [U]::Tim("#32770", $true) -ne 0 }; Bao "bấm Chọn hình thì hộp chọn tệp hiện ra" $hop
+if ($hop) { Ngu 1.5; Chup "3-hop-chon"; [Windows.Forms.SendKeys]::SendWait("$hinh{ENTER}"); Bao "chọn xong thì hộp đóng" (Cho 6 { [U]::Tim("#32770", $true) -eq 0 }) }; Ngu 1.5; Yen; Chup "3-may-hinh"
+Bam 341 497; Bao "lưu bộ đồ vào tủ, mèo mặc luôn" ((Cho 4 { (Bo).Count -eq 1 }) -and (Cho 2 { (Luu).do[1] -eq "toi:$((Bo)[0].BaseName)" })) "$((Bo).Count) bộ, mặc $((Luu).do)"; $b = Doc-Bo; Bao "đúng màu áo, đúng một hình" ($b.ao.m -eq '#ff8fa3' -and @($b.anh).Count -eq 1 -and @($b.anh)[0].d.StartsWith('iVBOR')) "áo $($b.ao.m), $(@($b.anh).Count) hình"; Ngu 1; Yen; Chup "3-tu-cua-toi"
+$cu = (Bo)[0].Name; Bam 725 523; Ngu .6; Bam 515 86; Bam 670 252; [U]::Gui((Bang), 0x10, 0); Ngu 1; Bao "đang sửa dở mà đóng bảng thì hỏi đã" ((Bang) -ne 0); Yen; Chup "3-hoi"; Bam 597 347; Bao "bấm Lưu thì lưu rồi đóng" ((Cho 3 { (Bang) -eq 0 }) -and (Bo).Count -eq 1 -and (Bo)[0].Name -ne $cu -and (Doc-Bo).ao.m -eq '#e23b3b') "$((Bo).Name)"
+Lam 'bang meo'; [void](Cho 3 { (Bang) -ne 0 }); Ngu 1; Bam 725 523; Ngu .6; Bam 406 539; Bao "bỏ bộ đồ thì mèo cởi ra" ((Cho 4 { (Bo).Count -eq 0 }) -and (Cho 2 { -not (Luu).do[1] })) "$((Bo).Count) bộ, mặc $((Luu).do)"; Lam 'mac aodai 1'; Ngu .5
+
 # trang Nhà cửa: kéo từ kệ lên màn hình nhỏ thì đồ hiện ra đúng chỗ trên màn hình thật
 Trang 2; Keo 432 416 750 200; Bao "kéo cây đào lên là bày" (Cho 3 { (Mon) -ge 1 -and (Luu).cay -eq 'dao' }) "$(Mon) món"; Keo 256 416 341 220; Bao "bát ăn đứng đúng chỗ đã thả" (Cho 3 { [math]::Abs((Luu).doX.bat - .2) -lt .02 -and (Mon) -ge 2 }) "$((Luu).doX | ConvertTo-Json -Compress)"
 foreach ($x in 333, 684, 762, 840) { Bam $x 416 }; Bao "bày đủ đồ" (Cho 3 { (Mon) -ge 6 }) "$(Mon) món"; Ngu 1.5; Yen; Chup "4-nha-cua"
@@ -39,7 +48,7 @@ Bam 852 472; Bao "tắt phá" (Cho 2 { (Luu).pha -eq $false }); Toi-O 550 400; N
 
 # nền tối của Windows: bảng đổi theo ngay
 $ca = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; $diem = { $i = New-Object Drawing.Bitmap 1, 1; $g = [Drawing.Graphics]::FromImage($i); $r = [U]::Trong((Bang)); $g.CopyFromScreen([int]($r.L + 90 * $k), [int]($r.T + 420 * $k), 0, 0, $i.Size); $s = $i.GetPixel(0, 0).GetBrightness(); $g.Dispose(); $i.Dispose(); $s }
-$s0 = & $diem; Set-ItemProperty $ca AppsUseLightTheme 0 -Type DWord; [U]::Gui((Bang), 0x1A, 0); Bao "Windows sang nền tối thì bảng cũng tối" (Cho 3 { (& $diem) -lt .3 }) "độ sáng $s0 -> $(& $diem)"; Trang 0; Yen; Chup "6-nen-toi"; Trang 1; Yen; Chup "6-meo-nen-toi"; Set-ItemProperty $ca AppsUseLightTheme 1 -Type DWord; [U]::Gui((Bang), 0x1A, 0); Bao "về nền sáng" (Cho 3 { (& $diem) -gt .6 }) "độ sáng $(& $diem)"
+$s0 = & $diem; Set-ItemProperty $ca AppsUseLightTheme 0 -Type DWord; [U]::Gui((Bang), 0x1A, 0); Bao "Windows sang nền tối thì bảng cũng tối" (Cho 3 { (& $diem) -lt .3 }) "độ sáng $s0 -> $(& $diem), AppsUseLightTheme $((Get-ItemProperty $ca).AppsUseLightTheme)"; Trang 0; Yen; Chup "6-nen-toi"; Trang 1; Yen; Chup "6-meo-nen-toi"; Set-ItemProperty $ca AppsUseLightTheme 1 -Type DWord; [U]::Gui((Bang), 0x1A, 0); Bao "về nền sáng" (Cho 3 { (& $diem) -gt .6 }) "độ sáng $(& $diem)"
 
 # phiên tập trung, nhắc việc, đèn vàng, ảnh cả nhà, tự chạy: gọi bằng lệnh
 Lam 'tt 25'; Bao "vào phiên tập trung" (Cho 2 { (Luu).dh.ttDen -gt 0 }); Lam 'tt 0'; Bao "thôi tập trung" (Cho 2 { (Luu).dh.ttDen -eq 0 })

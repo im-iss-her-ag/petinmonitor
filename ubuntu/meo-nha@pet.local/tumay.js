@@ -1,11 +1,11 @@
-// Bộ đồ tự may: đọc và kiểm một file .meodo (tiem-may.html làm ra), rồi biến nó thành một bộ trang phục cho meo2d.js.
-// Dùng chung cho tiện ích GNOME (chinh.js) và trang Tiệm may (tiem-may.html). File .meodo có thể do người khác gửi nên cái gì cũng kiểm: màu, số, tên, hình.
+// Bộ đồ tự may: đọc và kiểm một file .meodo (Tiệm may làm ra, xem may-do.js), rồi biến nó thành một bộ trang phục cho meo2d.js. Dùng chung cho cả hai bản.
+// File .meodo có thể do người khác gửi nên cái gì cũng kiểm: màu, số, tên, hình.
 export const KIEU=['tron','sao','tim','hoa','ca','xuong','ngang','doc','caro','bung'];
 export const CHO=['dau','mat','nguc'];
-export const HINH_TOI_DA=4;
+export const HINH_TOI_DA=4,SO_DO=30,THU='toi:thu';   // một bộ thêm được mấy hình; tủ bày mấy bộ mới nhất; THU: tên của bộ đang may dở
 const so=(v,a,b,m)=>typeof v=='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):m,mau=(v,m)=>/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():m;
 /* mấy món mượn được từ các bộ có sẵn */
-export const MUON=M=>{const L=(f,bo=[])=>{const da=new Set();return Object.keys(M.DO).filter(k=>{const v=f(M.DO[k]);if(M.DO[k].bo=='toi'||!v||da.has(v)||bo.includes(k))return false;da.add(v);return true})};return{mu:L(q=>q.mu||q.trum),mat:L(q=>q.mat,['dautrang','daudo','quanho','cungdinh']),co:L(q=>q.sauDau)}};   // mấy bộ dùng chung một món (cái chuông, má hồng) thì chỉ lấy một
+export const MUON=M=>{const L=(f,bo=[])=>{const da=new Set();return Object.keys(M.DO).filter(k=>{const v=f(M.DO[k]);if(['toi','thu'].includes(M.DO[k].bo)||!v||da.has(v)||bo.includes(k))return false;da.add(v);return true})};return{mu:L(q=>q.mu||q.trum),mat:L(q=>q.mat,['dautrang','daudo','quanho','cungdinh']),co:L(q=>q.sauDau)}};   // mấy bộ dùng chung một món (cái chuông, má hồng) thì chỉ lấy một
 /* trả về bản sạch, hoặc null nếu file hỏng */
 export function kiem(o,M){
   if(!o||typeof o!='object'||o.meodo!==1)return null;const A=o.ao&&typeof o.ao=='object'?o.ao:null,B=MUON(M),chon=(k,v)=>B[k].includes(v)?v:'',H=o.hoa&&KIEU.includes(o.hoa.k)?o.hoa:null,ten=String(o.ten??'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,24)||'Đồ tự may';
@@ -37,3 +37,19 @@ export function lamDo(M,o,khoa){
     ...mu?.trum?{trum:g=>mu.trum(g)}:{},
     ...mat||mt.length?{mat:g=>{mat?.mat(g);if(!g.sau)for(const a of mt){const e=g.cau(a.x*g.lat,Math.max(-120,Math.min(120,a.y)));if(e[2]>.12)g.hinh({...a,x:0,y:0},T(g,e[0],e[1]+g.p.mat.ny*15,Math.min(1,e[2]*1.03)))}}}:{},
     ...mu?.mu||dau.length?{mu:g=>{mu?.mu?.(g);for(const a of dau)g.hinh({...a,x:0,y:0},T(g,g.x*.9+a.x*g.lat,a.y))}}:{}}}
+
+/* ======================== tủ đồ tự may ======================== */
+/* M: hình vẽ mèo. K: cái kho của từng máy, mỗi bộ là một file <mã>.meodo:
+   ds() [[mã, giờ sửa]…] · doc(mã) chữ trong file · hinh(khoá, PNG kiểu base64) đặt hình vào M.ANH, hỏng thì ném lỗi · quen(khoá) thôi giữ hình. Bảng mèo cần thêm: ghi(mã, chữ) · xoa(mã, vào thùng rác?) · vanTay(chữ) */
+export class Tu{
+  constructor(M,K){this.M=M;this.K=K;this.ds=[];this.d=[]}
+  /* biến bản đã kiểm thành một bộ đồ tên k, hình thứ i nằm ở M.ANH[k:i]. Bộ đang may dở được lắp lại liên tục: hình nào vẫn như lần trước thì khỏi giải lại */
+  lap(o,k){const thu=k==THU;for(let i=0;i<HINH_TOI_DA;i++){const t=`${k}:${i}`,d=o.anh[i]?.d;if(!d){if(this.M.ANH[t])this._quenHinh(t);continue}if(thu&&this.d[i]==d&&this.M.ANH[t])continue;this.K.hinh(t,d);if(thu)this.d[i]=d}this.M.DO[k]=lamDo(this.M,o,k)}
+  _quenHinh(t){delete this.M.ANH[t];this.K.quen?.(t)}
+  quen(k){delete this.M.DO[k];for(const t of Object.keys(this.M.ANH))if(t.startsWith(k+':'))this._quenHinh(t);if(k==THU)this.d=[]}
+  /* cho M.DO khớp với kho; ds là tên các bộ, mới nhất đứng đầu. Trả về true nếu có gì đổi */
+  nap(){const{M,K}=this;let L=[],doi=false;try{L=K.ds()}catch{}const co=L.filter(q=>/^[0-9a-f]{12}$/.test(q[0])).sort((a,b)=>b[1]-a[1]).slice(0,SO_DO).map(q=>'toi:'+q[0]);for(const k of Object.keys(M.DO))if(k.startsWith('toi:')&&k!=THU&&!co.includes(k)){this.quen(k);doi=true}
+    for(const k of co)if(!M.DO[k])try{const o=kiem(JSON.parse(K.doc(k.slice(4))),M);if(o){this.lap(o,k);doi=true}}catch(e){this.quen(k);globalThis.console?.warn?.(`Mèo nhà: bộ đồ ${k} hỏng: ${e.message}`)}this.ds=co.filter(k=>M.DO[k]);return doi}
+  /* bộ đang may dở */
+  thu(o){const q=kiem(o,this.M);if(!q)return false;try{this.lap(q,THU)}catch{return false}this.M.DO[THU].bo='thu';return true}
+}

@@ -1,7 +1,7 @@
 //! Mọi thứ của Windows mà mèo cần: lớp hình trong suốt, danh sách cửa sổ, chuột, menu ở khay đồng hồ. JavaScript gọi qua đối tượng `may`.
 //! Thủ tục cửa sổ không bao giờ gọi JavaScript: nó chỉ xếp việc vào hàng (`Su`), vòng lặp chính lấy ra làm sau. Nhờ vậy không bị gọi lồng nhau.
-use crate::viec::{self, Tho};
-use meo_nha::{ghep::Mon, ve::{Chu, KHO, cat_hinh, ve_js, ve_lop}};
+use crate::{tu, viec::{self, Tho}};
+use meo_nha::{ghep::Mon, ve::{Chu, KHO, cat_hinh, ve_js, ve_lop, ve_tiep}};
 use rquickjs::{Array, Ctx, Function, Object, Result as Kq, Value};
 use std::{cell::{Cell, RefCell}, collections::{HashMap, VecDeque}, time::{Duration, Instant}, ffi::c_void, path::PathBuf, rc::Rc};
 use tiny_skia::Pixmap;
@@ -22,7 +22,8 @@ const TEN_KHOA: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
 pub enum Su { Nhan(i32, POINT), Luot(i32), Tha(i32, POINT), Bam(i32), Menu, Goi, Khung, /// mở bảng mèo
     Bang, /// một lệnh trong dieu-khien.js, kèm chữ nếu có
     Chon(String, Option<String>), /// trong bảng mèo: chuột (việc gì, x, y), phím, ô gõ vừa đóng (có nhận chữ không), mở hộp chọn màu với màu đang dùng
-    BangChuot(u8, f64, f64), BangPhim(&'static str), BangGo(bool), BangMau(String) }
+    BangChuot(u8, f64, f64), BangPhim(&'static str), BangGo(bool), BangMau(String), /// mở hộp chọn hình (hay chọn bộ đồ), hộp lưu tệp với tên và nội dung; mấy tệp vừa chọn hay vừa thả vào bảng; bấm nút đóng
+    MoTep(bool), LuuTep(String, String), BangTep(Vec<String>, bool), BangDong }
 
 struct Lop { con: HWND, fx: HWND, cho: Cell<(i32, i32)>, hien: Cell<bool>, hien_fx: Cell<bool>, hong: Cell<u32> }
 /// một món đồ bày: cửa sổ, các lớp hình, ảnh đang hiện và chỗ của nó
@@ -105,6 +106,8 @@ impl May {
     pub fn chu(&self) -> Option<Rc<Chu>> { self.chu.clone() }
     /// menu, hộp chọn màu, đang kéo cửa sổ: vòng lặp chính bị Windows giữ, nhờ đồng hồ này mà mèo vẫn cử động
     pub fn song(&self, co: bool) { let n = self.dem.get() + if co { 1 } else { -1 }; self.dem.set(n.max(0)); unsafe { if n > 0 { SetTimer(Some(self.chinh), 1, 15, None); } else { let _ = KillTimer(Some(self.chinh), 1); } } }
+    /// chữ hiện ra khi rê chuột vào hình mèo ở khay đồng hồ
+    fn khay_chu(&self, t: &str) { unsafe { let mut n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.chinh, uID: 1, uFlags: NIF_TIP, ..Default::default() }; for (a, b) in n.szTip.iter_mut().take(127).zip(t.encode_utf16()) { *a = b } let _ = Shell_NotifyIconW(NIM_MODIFY, &n); } }
     /// lời nhắn ở khay đồng hồ
     fn nhan_tin(&self, dau: &str, chu: &str, bam: &'static str) { unsafe { self.bong.set(bam);
         let mut n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.chinh, uID: 1, uFlags: NIF_INFO, dwInfoFlags: NIIF_USER | NIIF_NOSOUND, ..Default::default() };
@@ -122,7 +125,7 @@ impl May {
     /* ---------- menu ---------- */
     /// hiện menu, trả về mã của mục được bấm
     pub fn menu(&self, muc: Vec<Muc>) -> Option<String> { unsafe {
-        let mut ma = vec![]; let mut anh = vec![]; let co = (22. * self.k()).round() as i32; let m = dung_menu(muc, &mut ma, &mut anh, co).ok()?;
+        let mut ma = vec![]; let mut anh = vec![]; let m = dung_menu(muc, &mut ma, &mut anh).ok()?;
         let mut p = POINT::default(); let _ = GetCursorPos(&mut p); let _ = SetForegroundWindow(self.chinh); // thiếu dòng này thì bấm ra ngoài menu không tắt
         self.song(true);
         let r = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, p.x, p.y, None, self.chinh, None).0;
@@ -160,24 +163,18 @@ pub fn chup(x: i32, y: i32, w: i32, h: i32) -> Option<meo_nha::mat::Anh> { unsaf
 } }
 
 /* ======================== menu ======================== */
-pub enum Muc { Vach, Muc { t: String, ma: String, chon: bool, dam: bool, anh: Option<String>, con: Vec<Muc> } }
-/// đọc menu do JavaScript đưa
-pub fn doc_menu(a: Array) -> Kq<Vec<Muc>> {
+pub enum Muc { Vach, Muc { t: String, ma: String, chon: bool, dam: bool, anh: Option<Pixmap>, con: Vec<Muc> } }
+/// đọc menu do JavaScript đưa; `ve(cr, w, h)` vẽ hình nhỏ đứng trước chữ
+pub fn doc_menu(a: Array) -> Kq<Vec<Muc>> { let (m, c) = (may(), a.ctx().clone()); let co = (30. * m.k()).round() as u32;
     a.iter::<Value>().map(|v| { let v = v?; let Some(o) = v.as_object() else { return Ok(Muc::Vach) };
-        Ok(Muc::Muc { t: o.get("t")?, ma: o.get::<_, Option<String>>("ma")?.unwrap_or_default(), chon: o.get::<_, Option<bool>>("chon")?.unwrap_or(false), dam: o.get::<_, Option<bool>>("dam")?.unwrap_or(false), anh: o.get("anh")?, con: o.get::<_, Option<Array>>("con")?.map(doc_menu).transpose()?.unwrap_or_default() }) }).collect()
+        Ok(Muc::Muc { t: o.get("t")?, ma: o.get::<_, Option<String>>("ma")?.unwrap_or_default(), chon: o.get::<_, Option<bool>>("chon")?.unwrap_or(false), dam: o.get::<_, Option<bool>>("dam")?.unwrap_or(false), anh: o.get::<_, Option<Function>>("ve")?.and_then(|f| Some((f, Pixmap::new(co, co)?))).map(|(f, px)| { let (px, r) = ve_tiep(c.clone(), px, 1., (0, 0), m.chu(), |b| f.call::<_, ()>((b, co, co))); r.map(|_| px) }).transpose()?, con: o.get::<_, Option<Array>>("con")?.map(doc_menu).transpose()?.unwrap_or_default() }) }).collect()
 }
-fn mat_meo(mau: &str) -> &'static [u8] { macro_rules! a { ($f:literal) => { include_bytes!(concat!("../../ubuntu/meo-nha@pet.local/mau-", $f, ".png")) } } match mau { "trang" => a!("trang"), "tamthe" => a!("tamthe"), "muop" => a!("muop"), "xam" => a!("xam"), _ => a!("den") } }
-fn anh_menu(mau: &str, co: i32) -> Option<HBITMAP> {
-    let g = Pixmap::decode_png(mat_meo(mau)).ok()?; let mut p = Pixmap::new(co as u32, co as u32)?; let k = co as f32 / g.width() as f32;
-    p.draw_pixmap(0, 0, g.as_ref(), &tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bilinear, ..Default::default() }, tiny_skia::Transform::from_scale(k, k), None);
-    for q in p.data_mut().chunks_exact_mut(4) { q.swap(0, 2) } unsafe { to_bitmap(co, co, Some(p.data())).ok().map(|b| b.0) }
-}
-unsafe fn dung_menu(muc: Vec<Muc>, ma: &mut Vec<String>, anh: &mut Vec<HBITMAP>, co: i32) -> Result<HMENU> { unsafe {
+unsafe fn dung_menu(muc: Vec<Muc>, ma: &mut Vec<String>, anh: &mut Vec<HBITMAP>) -> Result<HMENU> { unsafe {
     let m = CreatePopupMenu()?;
     for (i, q) in muc.into_iter().enumerate() { let mut o = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, ..Default::default() }; let mut chu: Vec<u16>;
         match q { Muc::Vach => { o.fMask = MIIM_FTYPE; o.fType = MFT_SEPARATOR }
             Muc::Muc { t, ma: k, chon, dam, anh: mau, con } => { chu = t.encode_utf16().chain([0]).collect(); o.fMask = MIIM_STRING | MIIM_ID | MIIM_STATE; o.dwTypeData = PWSTR(chu.as_mut_ptr()); o.fState = if chon { MFS_CHECKED } else { MFS_UNCHECKED } | if dam { MFS_DEFAULT } else { MFS_ENABLED };
-                ma.push(k); o.wID = ma.len() as u32; if let Some(b) = mau.and_then(|a| anh_menu(&a, co)) { o.fMask |= MIIM_BITMAP; o.hbmpItem = b; anh.push(b) } if !con.is_empty() { o.fMask |= MIIM_SUBMENU; o.hSubMenu = dung_menu(con, ma, anh, co)? }
+                ma.push(k); o.wID = ma.len() as u32; if let Some((b, _)) = mau.and_then(|p| to_bitmap(p.width() as i32, p.height() as i32, Some(p.data())).ok()) { o.fMask |= MIIM_BITMAP; o.hbmpItem = b; anh.push(b) } if !con.is_empty() { o.fMask |= MIIM_SUBMENU; o.hSubMenu = dung_menu(con, ma, anh)? }
                 InsertMenuItemW(m, i as u32, true, &o)?; continue } }
         InsertMenuItemW(m, i as u32, true, &o)?; }
     Ok(m)
@@ -349,7 +346,7 @@ fn nghi() -> f64 { unsafe { let mut l = LASTINPUTINFO { cbSize: size_of::<LASTIN
 fn chuot() -> Vec<f64> { let (x, y) = may().chuot(); let an = unsafe { let nut = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON }; GetAsyncKeyState(nut.0 as i32) < 0 }; vec![x, y, an as u8 as f64] }
 /// mèo tha con trỏ chuột đi; trả về chỗ con trỏ thật sự đang ở (màn hình có mép, không đi quá được)
 fn dat_chuot(x: f64, y: f64) -> Vec<f64> { let m = may(); let k = m.k(); unsafe { let _ = SetCursorPos((x * k).round() as i32, (y * k).round() as i32); } let (x, y) = m.chuot(); vec![x, y] }
-fn thu_muc() -> PathBuf { std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
+pub fn thu_muc() -> PathBuf { std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
 /// lỗi thì ghi vào %APPDATA%\meo-nha-loi.txt, tối đa 20 lần mỗi lần chạy
 pub fn ghi_loi(s: &str) { static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0); let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if n < 20 { use std::io::Write; if let Ok(mut f) = std::fs::OpenOptions::new().create(true).write(true).append(n > 0).truncate(n == 0).open(thu_muc().join("meo-nha-loi.txt")) { let _ = writeln!(f, "{s}"); } } }
 
@@ -364,13 +361,15 @@ pub fn gan<'js>(c: &Ctx<'js>, o: &Object<'js>) -> Kq<()> {
     macro_rules! ham { ($($ten:literal => $f:expr),* $(,)?) => { $(o.set($ten, Function::new(c.clone(), $f)?)?;)* } }
     o.set("k", may().k())?; o.set("ban", env!("MEO_BAN"))?;
     ham!("quet" => quet, "cua" => cua, "ve" => ve, "veFx" => ve_fx, "tatFx" => tat_fx, "doi" => doi, "bo" => bo, "xep" => xep, "nghi" => nghi, "chuot" => chuot, "datChuot" => dat_chuot,
-        "vatVe" => vat_ve, "vatDoi" => vat_doi, "vatBo" => vat_bo, "vatKe" => vat_ke, "noi" => noi, "tieng" => tieng, "gio" => gio, "pin" => pin, "denCo" => den_co, "den" => den, "bao" => |dau: String, chu: String| may().nhan_tin(&dau, &chu, "bang"),
+        "vatVe" => vat_ve, "vatDoi" => vat_doi, "vatBo" => vat_bo, "vatKe" => vat_ke, "noi" => noi, "tieng" => tieng, "gio" => gio, "pin" => pin, "denCo" => den_co, "den" => den, "bao" => |dau: String, chu: String, chinh: bool| may().nhan_tin(&dau, &chu, if chinh { "bang chinh" } else { "bang" }), "khayChu" => |t: String| may().khay_chu(&t),
         "hien" => |i: usize| { may().lop(i, |l| hien(l, true)); }, "an" => |i: usize| { may().lop(i, |l| hien(l, false)); },
         "doc" => || std::fs::read_to_string(thu_muc().join("meo-nha.json")).unwrap_or_default(), "luu" => |s: String| { let f = thu_muc().join("meo-nha.json"); let t = f.with_extension("json.moi"); if let Err(e) = std::fs::write(&t, s).and_then(|_| std::fs::rename(&t, &f)) { // ghi ra file khác rồi mới đổi tên: mất điện giữa chừng vẫn còn bản cũ
             ghi_loi(&format!("không lưu được lựa chọn: {e}")) } },
         "monLop" => mon_lop, "monVe" => mon_ve, "monAn" => mon_an, "monBo" => mon_bo, "monXep" => mon_xep, "chupAnh" => chup_anh, "moAnh" => mo_anh, "phat" => |ten: String, to: f64| may().am.phat(&ten, to), "bangMo" => |r: i32, c: i32, rn: i32, cn: i32| crate::bang::mo(r, c, (rn, cn)), "bangDong" => crate::bang::dong, "bangVeLai" => crate::bang::ve_lai, "bangTro" => crate::bang::tro, "bangDangDung" => crate::bang::dang_dung,
         "bangNhap" => crate::bang::nhap, "bangLayChu" => crate::bang::lay_chu, "bangMau" => |m: String| may().su.borrow_mut().push_back(Su::BangMau(m)),
         "hinhCo" => |k: String| KHO.with(|q| q.borrow().co(&k)), "hinhCat" => |c: Ctx<'js>, k: String, w: f64, h: f64, z: f64, f: Function<'js>| cat_hinh(c, k, w, h, z, may().chu(), f),
+        "tuDs" => tu::ds, "tuDoc" => tu::doc, "tuGhi" => tu::ghi, "tuXoa" => tu::xoa, "vanTay" => |s: String| meo_nha::hinh::van_tay(&s), "hinhDat" => meo_nha::hinh::hinh_dat, "hinhQuen" => |k: String| meo_nha::hinh::quen(&k),
+        "tepMo" => |hinh: bool| may().su.borrow_mut().push_back(Su::MoTep(hinh)), "tepLuu" => |ten: String, chu: String| may().su.borrow_mut().push_back(Su::LuuTep(ten, chu)), "tepHinh" => tu::tep_hinh, "tepChu" => tu::tep_chu, "nenHinh" => meo_nha::hinh::nen,
         "tuChay" => || doc_tu_chay().is_some(), "datTuChay" => dat_tu_chay, "thoat" => || may().thoat.set(true),
         "docBieu" => || may().tho.bieu(), "nhin" => |x: i32, y: i32, w: i32, h: i32, che: Vec<f64>| { let m = may(); m.tho.giao(viec::Viec::Nhin { x, y, w, h, k: m.k(), che }) },
         "dai" => |i: i32, x: i32, y: i32, w: i32, h: i32, tam: f64, ne: f64| { let m = may(); m.tho.giao(viec::Viec::Dai { i, x, y, w, h, k: m.k(), tam, ne }) });
