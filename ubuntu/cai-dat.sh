@@ -7,7 +7,7 @@ V=$(date +%Y%m%d-%H%M%S); MA="$DEST/ma/$V"; mkdir -p "$MA"
 cp "$HERE/$ID"/{chinh,loa,long,meo,choi,cay,tet,vui,nhacua,do-vat,su-kien,may,danh-muc,gio-giac,dieu-khien,ve-nho,tumay,cuaso,tiem-may,meo-minh,bang-meo,hinh,hinh2d,meo2d,mat-phang}.js "$HERE/$ID"/*.png "$HERE/$ID/kieu.css" "$MA/"; cp -r "$HERE/$ID/tieng" "$MA/"
 cp "$HERE/$ID/extension.js" "$HERE/$ID/metadata.json" "$DEST/"; echo "$V" > "$DEST/ban"
 C="${XDG_CONFIG_HOME:-$HOME/.config}/meo-nha.json"
-# lỡ đang "Tắt mèo" thì bật lại. Phải đọc đúng kiểu JSON: trong bộ lông tự pha cũng có một mục tên "tat" (đôi tất)
+# lỡ đang "Tắt mèo" thì bật lại. Gọi thêm lần nữa sau khi bản cũ dừng, vì lúc dừng nó ghi lại lựa chọn. Phải đọc đúng kiểu JSON: trong bộ lông tự pha cũng có một mục tên "tat" (đôi tất)
 batlai(){ [ ! -f "$C" ] || gjs -c 'const{GLib}=imports.gi;try{const f=ARGV[0],o=JSON.parse(new TextDecoder().decode(GLib.file_get_contents(f)[1]));if(o.tat){o.tat=false;GLib.file_set_contents(f,JSON.stringify(o))}}catch(e){}' "$C"; }
 batlai
 # để ba cửa sổ có tên và biểu tượng mèo trên thanh dưới; trong danh sách ứng dụng chỉ hiện bảng mèo, hai cửa sổ kia mở từ đó
@@ -20,6 +20,6 @@ case "$L" in *"'$ID'"*) ;; "@as []"|"[]") gsettings set org.gnome.shell enabled-
 X=$(gsettings get org.gnome.shell disabled-extensions | sed "s/, '$ID'//; s/'$ID', //; s/'$ID'//"); [ "$X" = "[]" ] && X="@as []"
 gsettings set org.gnome.shell disabled-extensions "$X"
 # nạp lại rồi hỏi xem bản nào đang chạy thật
-gnome-extensions disable $ID 2>/dev/null || true; sleep 1; gnome-extensions enable $ID 2>/dev/null || true
+gnome-extensions disable $ID 2>/dev/null || true; sleep 1; batlai; gnome-extensions enable $ID 2>/dev/null || true
 for _ in 1 2 3 4 5 6 7 8; do sleep .5; [ "$(cat "$XDG_RUNTIME_DIR/meo-nha-dang-chay" 2>/dev/null)" = "$V" ] && { echo "Xong, bản mới đang chạy. Không cần đăng xuất."; exit 0; }; done
 echo "Đã cài bản mới, nhưng GNOME còn giữ bản cũ. Hãy ĐĂNG XUẤT rồi đăng nhập lại một lần."
