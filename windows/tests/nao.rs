@@ -1,6 +1,7 @@
 // Thử phần dùng chung trên máy nào cũng được: da mèo bản Rust khớp bản JavaScript, và cả nhà mèo sống được lâu trên một màn hình giả.
-use meo_nha::{nao::{Nao, SO_THAY, nap_hinh}, ve::{ve_js, Chu}};
+use meo_nha::{ghep::{Mon, Ra}, nao::{Nao, SO_THAY, nap_hinh}, ve::{Chu, ve_js, ve_lop}};
 use rquickjs::{Context, Ctx, Function, Runtime};
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 #[test]
 fn ve_khop_ban_javascript() {
@@ -22,6 +23,7 @@ const MAY_GIA: &str = r#"
 Object.assign(may,{dem:{},k:1.5,_vat:new Map,_lop:new Map,_gio:[2026,7,15,14,5,3],_tieng:0,_pin:-1,
   vatVe(id,xuyen,[x,y,w,h],f){if(![x,y,w,h].every(Number.isInteger)||w<1||h<1||w>5000||h>3000)throw Error(`đồ vật ${id} khung lạ ${[x,y,w,h]}`);may._vat.set(id,{x,y,w,h,f,ke:may._vat.get(id)?.ke});may.dem.vat=(may.dem.vat||0)+1;if(may.dem.vat%25==0)may.but(w,h,f)},vatDoi(id,x,y){const v=may._vat.get(id);if(!v)throw Error("dời đồ vật chưa có");if(!Number.isInteger(x+y))throw Error("đồ vật lạc");v.x=x;v.y=y},vatBo:id=>may._vat.delete(id),vatKe(id,i,truoc){if(!may._vat.has(id))throw Error("kê đồ vật chưa có");may._vat.get(id).ke=[i,truoc]},noi(i){const v=may._lop.get(i);if(v){may._lop.delete(i);may._lop.set(i,v)}},tieng:()=>may._tieng,gio:()=>may._gio,pin:()=>may._pin,
   _t:0,_c:[600,300,0],_an:new Set,datChuot(x,y){if(!Number.isFinite(x+y))throw Error('dời chuột hỏng');may.dem.datChuot=(may.dem.datChuot||0)+1;may._c=[Math.max(0,Math.min(1599,Math.round(x))),Math.max(0,Math.min(899,Math.round(y))),may._c[2]];return may._c.slice(0,2)},nghi:()=>1,chuot:()=>may._c,doc:()=>'{"so":3,"mau":["muop","sai","xam"]}',luu:s=>{may.luuLai=s},tuChay:()=>false,datTuChay(){},thoat(){may.daThoat=true},
+  ban:'thử',moBang(){may.dem.moBang=(may.dem.moBang||0)+1},moAnh(){},phat(ten,v){if(typeof ten!='string'||!(v>=0&&v<=1))throw Error(`tiếng lạ ${ten} ${v}`);(may._phat??=[]).push(ten);return true},monXep(L){for(const id of L)if(!Number.isInteger(id))throw Error('xếp món lạ')},chupAnh(w,h,f){may.but(w,h,f);may.dem.anh=(may.dem.anh||0)+1;return'anh.png'},
   _w:new Map([[11,{x:300,y:400,width:700,height:420}],[12,{x:900,y:250,width:500,height:500}]]),
   cua:w=>may._w.get(w)??null,quet:()=>({prim:0,mons:[{x:0,y:0,width:1600,height:900,wx:0,wy:0,ww:1600,wh:860}],wins:[...may._w].map(([win,r])=>({win,r:{...r},phu:!!may._phu}))}),
   docBieu:()=>may._viec.push(()=>nha.bieuXong([{id:'a',dir:true,x:20,w:76,top:20,size:48},{id:'b',dir:false,x:20,w:76,top:120,size:48},{id:'c',dir:true,x:20,w:76,top:220,size:48}])),
@@ -31,15 +33,27 @@ Object.assign(may,{dem:{},k:1.5,_vat:new Map,_lop:new Map,_gio:[2026,7,15,14,5,3
 "#;
 
 fn but<'js>(c: Ctx<'js>, w: u32, h: u32, f: Function<'js>) -> rquickjs::Result<()> { ve_js(c, w, h, None, f).map(|_| ()) }
+fn phong() -> Option<Rc<Chu>> { Chu::doc(&["C:/Windows/Fonts/seguisb.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].map(Into::into), &["C:/Windows/Fonts/timesbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"].map(Into::into)) }
+// mấy món đồ bày: ghép lớp bằng đúng mã của bản Windows
+#[derive(Default)] struct MonThu { mon: Mon, ra: Option<Ra>, cho: (i32, i32), an: bool }
+thread_local! { static MON: RefCell<BTreeMap<i32, MonThu>> = const { RefCell::new(BTreeMap::new()) }; }
+fn mon_lop<'js>(c: Ctx<'js>, id: i32, i: usize, o: Vec<f64>, k: f64, f: Function<'js>) -> rquickjs::Result<()> { let l = ve_lop(c, &o, k, phong(), f)?.expect("lớp rỗng"); MON.with(|m| m.borrow_mut().entry(id).or_default().mon.dat(i, l)); Ok(()) }
+fn mon_ve(id: i32, x: i32, y: i32, _xuyen: bool, mo: i32, so: Vec<f64>) { assert!((0..=255).contains(&mo) && so.len() % 8 == 0 && so.iter().all(|v| v.is_finite()), "món {id} hỏng"); MON.with(|m| { let mut m = m.borrow_mut(); let q = m.get_mut(&id).expect("vẽ món chưa có"); if let Some(r) = q.mon.ve(&so, q.ra.is_none()) { q.ra = Some(r) } q.cho = (x, y); q.an = false }) }
+/// tên file, cỡ ảnh, góc màn hình được chụp; nền, rồi đồ bày, rồi mèo
+fn chup_nha<'js>(c: Ctx<'js>, ten: String, w: u32, h: u32, goc: Vec<i32>, nen: Function<'js>, meo: Function<'js>) -> rquickjs::Result<()> {
+    use tiny_skia::{PixmapPaint, Transform}; let mut p = ve_js(c.clone(), w, h, phong(), nen)?; let mut chong = |x, y, q: &tiny_skia::Pixmap| p.draw_pixmap(x, y, q.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+    MON.with(|m| for q in m.borrow().values().filter(|q| !q.an) { if let Some(r) = &q.ra { chong(q.cho.0 + r.x - goc[0], q.cho.1 + r.y - goc[1], &r.anh) } }); chong(0, 0, &ve_js(c, w, h, phong(), meo)?);
+    for q in p.data_mut().chunks_exact_mut(4) { q.swap(0, 2) } p.save_png(ten).unwrap(); Ok(())
+}
 /// cả cảnh thành một file ảnh thô RGBA, để người xem lại bằng mắt
 fn chup<'js>(c: Ctx<'js>, ten: String, w: u32, h: u32, f: Function<'js>) -> rquickjs::Result<()> {
-    let chu = Chu::doc(&["C:/Windows/Fonts/seguisb.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].map(Into::into));
-    let p = ve_js(c, w, h, chu, f)?; std::fs::write(ten, p.data().chunks(4).flat_map(|q| [q[2], q[1], q[0]]).collect::<Vec<u8>>()).unwrap(); Ok(())
+    let p = ve_js(c, w, h, phong(), f)?; std::fs::write(ten, p.data().chunks(4).flat_map(|q| [q[2], q[1], q[0]]).collect::<Vec<u8>>()).unwrap(); Ok(())
 }
 /// dựng ngôi nhà với cái máy giả, thêm vài dòng `truoc` chỉnh máy, rồi chạy một đoạn JavaScript
 fn thu(truoc: &str, ma: &str) -> String {
     let n = Nao::moi().unwrap();
-    n.dung(|c, may| { may.set("but", Function::new(c.clone(), but))?; may.set("chup", Function::new(c.clone(), chup))?; c.globals().set("may", may.clone())?; c.eval::<(), _>(MAY_GIA)?; c.eval::<(), _>(truoc) }).unwrap();
+    n.dung(|c, may| { may.set("but", Function::new(c.clone(), but))?; may.set("chup", Function::new(c.clone(), chup))?; may.set("chupNha", Function::new(c.clone(), chup_nha))?; MON.with(|m| m.borrow_mut().clear()); may.set("monLop", Function::new(c.clone(), mon_lop))?; may.set("monVe", Function::new(c.clone(), mon_ve))?;
+        may.set("monAn", Function::new(c.clone(), |id: i32| MON.with(|m| if let Some(q) = m.borrow_mut().get_mut(&id) { q.an = true })))?; may.set("monBo", Function::new(c.clone(), |id: i32| MON.with(|m| { m.borrow_mut().remove(&id); })))?; may.set("monDem", Function::new(c.clone(), || MON.with(|m| m.borrow().values().filter(|q| !q.an && q.ra.is_some()).count())))?; c.globals().set("may", may.clone())?; c.eval::<(), _>(MAY_GIA)?; c.eval::<(), _>(truoc) }).unwrap();
     let kq = n.ctx.with(|c| rquickjs::CatchResultExt::catch(c.eval::<String, _>(ma), &c).map_err(|e| e.to_string())).unwrap(); println!("{kq}"); kq
 }
 
@@ -53,7 +67,7 @@ fn ca_nha_song_lau() {
         const thieu=['walk','sit','air','land','held','sleep'].filter(s=>!thay.has(s));if(thieu.length)throw Error('chưa thấy '+thieu);for(const k of ['floor','win'])if(!cho.has(k))throw Error('chưa đứng trên '+k);
         may._phu=1;for(let i=0;i<120;i++)nha.khung(1/60);if(may._an.size!=3)throw Error('toàn màn hình mà mèo chưa trốn');
         const t=JSON.stringify(nha.menu());if(!t.includes('Mướp'))throw Error('menu thiếu');nha.chon('so 1');nha.chon('mau 0 trang');nha.chon('co 2');nha.chon('vien');
-        if(may.luuLai!='{"size":1.15,"rim":false,"so":1,"mau":["trang","trang","xam"],"pha":true,"chuyen":"vua","nhac":true,"mu":"mua"}')throw Error(may.luuLai);if(nha.meo.length!=1)throw Error('số mèo');nha.chon('thoat');if(!may.daThoat)throw Error('không thoát');
+        const L=JSON.parse(may.luuLai);for(const[k,v]of Object.entries({size:1.15,rim:false,so:1,mau:['trang','trang','xam'],pha:true,chuyen:'vua',nhac:true,mu:'mua',cay:'',tat:false,goc:false,tieng:1,hoi:true}))if(JSON.stringify(L[k])!=JSON.stringify(v))throw Error(k+' '+may.luuLai);if('di'in L)throw Error('lưu thừa');if(nha.meo.length!=1)throw Error('số mèo');nha.chon('thoat');if(!may.daThoat)throw Error('không thoát');
         return[...thay].join(' ')+' | '+[...cho].join(' ')+' | '+JSON.stringify(may.dem)})()"#);
 }
 
@@ -122,6 +136,34 @@ fn tro_can_cho_trong_tren_dau() {
           for(const v of may._vat.values())if(v.y+v.h<0)throw Error(m+' bày đồ ngoài màn hình')}return 'ổn'})()"#);
 }
 
+/// bày cây, bày đồ, mặc đồ, góc cây, cần câu, hộp hạt, tắt bật: chạy lâu không lỗi, không sót món nào
+#[test]
+fn nha_cua_ngay_tet() {
+    thu("may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\"}'", r#"(()=>{const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f();for(const q of nha.meo){const c=q.pet.cat;if(![c.X,c.Y].every(Number.isFinite)||c.Y>880)throw Error('lạc '+c.s+' '+c.Y)}}},DO=Object.keys(MEO2D.DO);if(DO.length<30)throw Error('thiếu trang phục '+DO.length);chay(200);
+        if(may.monDem())throw Error('chưa chọn mà đã bày');for(const cay of ['dao','mai','quat']){nha.chon('cay '+cay);chay(200);if(may.monDem()<1)throw Error('không thấy cây '+cay);const q=nha._do[0],y=q.L.y-150*q.s;for(let i=0;i<40;i++){may._c=[q.L.x-200+i*10,y,0];chay(1)}may._c=[q.L.x-5,y,0];chay(9);may._c[2]=1;nha.bam(q.id);chay(4);may._c[2]=0;chay(90)}
+        for(const t of ['noi','neu','doi','bat','thung'])nha.chon('bay '+t);chay(300);if(nha._do.length!=6||may.monDem()<6)throw Error('thiếu món '+nha._do.map(q=>q.L.ten)+' '+may.monDem());
+        {const q=nha._do.find(q=>q.L.ten=='bat'),x=q.L.x;may._c=[x,q.L.y-8,0];chay(2);may._c[2]=1;nha.bam(q.id);for(let i=0;i<30;i++){may._c=[x+i*8,q.L.y-8,1];chay(1)}may._c[2]=0;chay(5);if(!(q.L.x>x+150)||!(nha._opt.doX.bat>0))throw Error('kéo bát không đi '+x+' '+q.L.x)}
+        nha.chon('goc');chay(1500);const g=nha._goc(0);for(const q of nha.meo){const c=q.pet.cat;if(c.on?.kind=='floor'&&(c.X<g.x0-60||c.X>g.x1+60))throw Error('quây quần mà đi xa '+c.X+' '+JSON.stringify(g))}chay(4000);nha.chon('goc');
+        for(const k of DO){nha.chon('con '+(DO.indexOf(k)%3));nha.chon('mac '+k);chay(20)}nha.chon('ngau');chay(500);for(let i=0;i<14;i++){nha.chon('ngau');chay(200)}nha.chon('hat');chay(700);nha.chon('can');if(!nha._can)throw Error('chưa cầm cần');for(let i=0;i<500;i++){may._c=[800+300*Math.sin(i/40),500+200*Math.cos(i/31),0];chay(1)}may._c[2]=1;chay(3);if(nha._can)throw Error('bấm mà chưa cất cần');may._c[2]=0;chay(60);
+        may._phu=1;nha._winAt=0;chay(60);if(may.monDem())throw Error('xem phim mà đồ còn bày');may._phu=0;nha._winAt=0;chay(90);if(may.monDem()<6)throw Error('hết phim chưa bày lại');nha.chon('chup');if(may.dem.anh!=1)throw Error('chưa chụp');
+        nha.chon('tat');chay(30);if(nha.meo.length||may.monDem()||may._vat.size)throw Error('tắt mà còn sót');const m=JSON.stringify(nha.menu());if(!m.includes('Bật mèo'))throw Error(m);nha.chon('so 2');if(nha.meo.length)throw Error('đang tắt mà mèo ra');nha.chon('tat');chay(200);if(nha.meo.length!=3||may.monDem()<6)throw Error('bật lại thiếu');
+        for(const t of ['noi','neu','doi','bat','thung'])nha.chon('bay '+t);nha.chon('cay ');chay(10);if(may.monDem())throw Error('cất rồi mà còn');return new Set(may._phat).size+' tiếng khác nhau'})()"#);
+}
+
+/// bảng cài đặt: mọi trang đều dựng được, không ô nào đè nhau hay lọt ra ngoài, mọi mã đều có tác dụng, hình nhỏ nào cũng vẽ được
+#[test]
+fn bang_cai_dat() {
+    thu("may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\"}'", r#"(()=>{const chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}},co=new Set,khoa=new Set;chay(100);
+        const kiem=t=>{const b=nha.bang(),L=b.o.filter(q=>q.l!='nhom');for(const q of b.o){if(![q.x,q.y,q.w,q.h].every(Number.isFinite)||q.x<0||q.y<0||q.x+q.w>b.rong||q.y+q.h>b.cao)throw Error(t+' lọt ra ngoài '+JSON.stringify(q));if(q.khoa)khoa.add(q.khoa+'|'+q.w+'x'+q.h);if(q.ma&&!q.tat&&!q.mo)co.add(q.ma);if(q.l=='hop'&&!(q.so>=-1&&q.so<q.ds.length))throw Error('danh sách '+q.ma)}
+          for(let i=0;i<L.length;i++)for(let j=0;j<i;j++){const a=L[i],c=L[j];if(a.x<c.x+c.w-1&&c.x<a.x+a.w-1&&a.y<c.y+c.h-1&&c.y<a.y+a.h-1)throw Error(`${t} đè nhau ${JSON.stringify(a)} ${JSON.stringify(c)}`)}
+          for(const n of b.o.filter(q=>q.l=='nhom'))for(const q of L)if(q.y+q.h>n.y&&q.y<n.y+n.h&&q.x<n.x+n.w&&q.x+q.w>n.x&&!(q.x>=n.x&&q.x+q.w<=n.x+n.w&&q.y>=n.y+16&&q.y+q.h<=n.y+n.h-4))throw Error(`${t} cấn khung ${n.t}: ${JSON.stringify(q)}`);return b};
+        for(const so of [1,2,3]){nha.chon('so '+so);for(const[k]of kiem('đầu').trang){nha.chon('trang '+k);kiem(k+so);for(const b of ['tet','que','giap','dep']){nha.chon('bo '+b);kiem(k+b)}}}
+        nha.chon('long giong',2);nha.chon('trang meo');kiem('lông');const vao={mu:2,ten:'Mỡ','long giong':1,'long kieu':2,'long tinh':3,'long nen':'#aabbcc','long m1':'#112233','long m2':'#445566','long mat':'#55aa33','long mat2':'#3355aa'};
+        for(const ma of co){if(ma=='thoat'||ma=='dong')continue;const truoc=may.luuLai;nha.chon(ma,vao[ma]);if(ma=='tat')nha.chon('tat');if(['nen','mat'].some(k=>ma=='long '+k)&&may.luuLai==truoc)throw Error('không có tác dụng '+ma);kiem(ma);chay(3)}
+        if(nha.menu().find(q=>q?.t=='Mũ').con.findIndex(q=>q.chon)!=2)throw Error('chọn mũ '+nha._opt.mu);nha.chon('con 0');nha.chon('ten','Bánh Bao Rất Là Dài Ơi Là Dài');if(!nha.bang||nha._opt.ten[0].length>14||!nha._opt.ten[0].startsWith('Bánh Bao'))throw Error('tên '+nha._opt.ten[0]);
+        for(const k of khoa){const[,a,w,h]=k.match(/^(.*)\|(\d+)x(\d+)$/);may.but(+w,+h,nha.butHinh(a,+w,+h))}nha.chon('tat');kiem('tắt');return co.size+' ô, '+khoa.size+' hình'})()"#);
+}
+
 /// để tự chơi nhiều giờ: có chuyện tự xảy ra, không lặp ngay, có nhắc giờ, đi vắng thì thôi
 #[test]
 fn su_kien_tu_den() {
@@ -155,6 +197,14 @@ fn chup_su_kien() {
         const anh=(ten,cx,cy)=>{const x0=Math.max(0,Math.min(1600-W,cx-W/2)),y0=Math.max(0,Math.min(900-H,cy-H*.62)),L=[],ve=v=>L.push(v),V=[...may._vat.values()];for(const v of V)if(v.ke&&!v.ke[1])ve(v);for(const[i,v]of may._lop)if(!may._an.has(i))ve(v);for(const v of V)if(!v.ke||v.ke[1])ve(v);for(const v of may._fx?.values()||[])ve(v);
           may.chup(ten,W*TI,H*TI,cr=>{cr.scale(TI,TI);cr.setSourceRGB(.36,.55,.68);cr.rectangle(0,0,W,H);cr.fill();cr.setSourceRGB(.13,.15,.19);cr.rectangle(0,860-y0,W,40);cr.fill();for(const v of L){cr.save();cr.translate(v.x-x0,v.y-y0);cr.rectangle(0,0,v.w,v.h);cr.clip();cr.newPath();v.f(cr);cr.restore();cr.newPath()}})};
         for(const m of ma){nha.meo.forEach((q,i)=>{const c=q.pet.cat;c.on={kind:'floor',m:0};c.X=500+i*230;c.set('sit',{dur:99})});for(let i=0;i<20;i++)chay();may._gio=[2026,12,m=='buom'?30:31,m=='buom'?20:9,5,3];nha.chon('su '+m);for(let i=0,n=0;nha.sk.dien&&n<30;i++){may._c=[800+400*Math.sin(i/70),760,0];chay();if(i%(@BUOC)==20&&nha.sk.dien){const d=nha.sk.dien;anh(`@CHO/${m}-${String(n++).padStart(2,'0')}.rgb`,d.con.pet.cat.X,d.con.pet.cat.Y)}}}return 'xong'})()"#.replace("@CHO", &cho).replace("@W", &bien("W", "760")).replace("@H", &bien("H", "460")).replace("@TI", &bien("TI", ".5")).replace("@SU", &ma).replace("@BUOC", &bien("BUOC", "70")));
+}
+
+/// cảnh nhà ngày Tết, ghép bằng đúng mã của bản Windows: ANH=thư_mục cargo test --release -- --ignored chup_nha_tet
+#[test] #[ignore]
+fn chup_nha_tet() {
+    thu("may.k=1.25;may.but=()=>{};may.doc=()=>'{\"so\":3,\"chuyen\":\"tat\",\"mau\":[\"den\",\"trang\",\"tamthe\"],\"do\":[\"thayboi\",\"aodai\",\"\"],\"ten\":[\"Than\",\"\",\"Mỡ\"],\"bay\":[\"noi\",\"neu\",\"doi\",\"bat\",\"thung\"]}'", &r#"(()=>{may._w.clear();const K=may.k,W=1600*K,H=520*K,Y=380*K,chay=n=>{for(let i=0;i<n;i++){nha.khung(1/60);for(const f of may._viec.splice(0))f()}};
+        nha.chon('goc');for(const c of ['dao','mai','quat']){nha.chon('cay '+c);chay(c=='dao'?1500:400);const L=[...may._vat.values(),...may._lop.values(),...may._fx?.values()||[]];may.chupNha(`@CHO/tet-${c}.png`,W,H,[0,Y],cr=>{cr.setSourceRGB(.36,.55,.68);cr.rectangle(0,0,W,H);cr.fill();cr.setSourceRGB(.13,.15,.19);cr.rectangle(0,860*K-Y,W,99);cr.fill()},cr=>{for(const v of L){cr.save();cr.translate(v.x,v.y-Y);cr.rectangle(0,0,v.w,v.h);cr.clip();cr.newPath();v.f(cr);cr.restore();cr.newPath()}})}
+        may.chupAnh=(w,h,f)=>may.chupNha('@CHO/khoe.png',w,h,[0,0],cr=>{cr.setSourceRGB(.8,.86,.9);cr.rectangle(0,0,w,h);cr.fill()},f);nha.chon('cay ');for(const t of ['noi','neu','doi','bat','thung'])nha.chon('bay '+t);nha.chon('chup');return 'xong'})()"#.replace("@CHO", &std::env::var("ANH").unwrap()));
 }
 
 /// đo tốc độ: cargo test --release -- --ignored --nocapture

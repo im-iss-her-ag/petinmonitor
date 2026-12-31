@@ -4,6 +4,8 @@ export const KIEU={tron:'Trơn',van:'Vằn',khoang:'Khoang',xiem:'Xiêm'},TINH5=
 const TRANG='#fffdf8',mau=(v,m)=>/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():m;
 /* nen: màu lông · kieu · m1, m2: màu vằn, màu mảng · mat, mat2: hai mắt (mat2 rỗng là giống nhau) · nguc, mom, tat: ngực, mõm, chân trắng · tinh: tính nết, giọng kêu của màu nào */
 export const MAC={nen:'#e59a4c',kieu:'van',m1:'#b9652a',m2:'#2b2728',mat:'#e8b92f',mat2:'',nguc:true,mom:true,tat:true,tinh:'muop'};
+/* năm màu có sẵn viết theo kiểu lông tự pha, để bắt đầu chỉnh từ đó */
+export const SAN={den:{...MAC,nen:'#1d1d21',kieu:'tron',mat:'#f5d53b',nguc:false,mom:false,tat:false,tinh:'den'},trang:{...MAC,nen:'#fffefb',kieu:'tron',mat:'#6fb4e4',nguc:false,mom:false,tat:false,tinh:'trang'},tamthe:{...MAC,nen:'#fffdf8',kieu:'khoang',m1:'#ee9440',m2:'#2b2728',mat:'#f2b632',nguc:false,mom:false,tat:false,tinh:'tamthe'},muop:{...MAC,nen:'#b19878',kieu:'van',m1:'#4a3b2f',mat:'#d9e05a',nguc:false,mom:true,tat:false,tinh:'muop'},xam:{...MAC,nen:'#868d97',kieu:'tron',mat:'#f3b03c',nguc:false,mom:false,tat:false,tinh:'xam'}};
 export function kiemLong(o){if(!o||typeof o!='object')return null;return{nen:mau(o.nen,MAC.nen),kieu:KIEU[o.kieu]?o.kieu:'tron',m1:mau(o.m1,MAC.m1),m2:mau(o.m2,MAC.m2),mat:mau(o.mat,MAC.mat),mat2:mau(o.mat2,''),nguc:!!o.nguc,mom:!!o.mom,tat:!!o.tat,tinh:TINH5.includes(o.tinh)?o.tinh:'den'}}
 export const kiemTen=v=>typeof v=='string'?[...v.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()].slice(0,14).join(''):'';
 /* mấy con mèo hay gặp, bấm một cái là được */

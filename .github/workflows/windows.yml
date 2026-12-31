@@ -3,7 +3,7 @@ name: Windows
 on:
   workflow_dispatch:
   push:
-    paths: ['windows/**', 'hai-meo/meo2d.js', 'ubuntu/meo-nha@pet.local/*.js', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'hai-meo/meo2d.js', 'ubuntu/meo-nha@pet.local/*.js', 'ubuntu/meo-nha@pet.local/tieng/**', '.github/workflows/windows.yml']
 permissions:
   contents: read
 jobs:
@@ -12,6 +12,7 @@ jobs:
     defaults: {run: {working-directory: windows}}
     steps:
       - uses: actions/checkout@v7 # từ 6.0.3 mới đọc được repo SHA-256
+        with: {fetch-depth: 0} # số phiên bản là số lần commit
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup toolchain install
       - run: cargo test --release --locked
       # giữ bảng tên hàm của đúng bản này để tra chỗ sập, rồi mới bỏ tên hàm khỏi exe
@@ -27,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{bai: co-ban, tile: 100}, {bai: co-ban, tile: 125}, {bai: co-ban, tile: 150}, {bai: cua-so, tile: 100}, {bai: ca-nha, tile: 100}, {bai: lau, tile: 100}, {bai: su-kien, tile: 100, phan: 1}, {bai: su-kien, tile: 100, phan: 2}, {bai: su-kien, tile: 150, phan: 3}]
+        include: [{bai: co-ban, tile: 100}, {bai: co-ban, tile: 125}, {bai: co-ban, tile: 150}, {bai: cua-so, tile: 100}, {bai: ca-nha, tile: 100}, {bai: bang, tile: 100}, {bai: bang, tile: 150}, {bai: lau, tile: 100}, {bai: su-kien, tile: 100, phan: 1}, {bai: su-kien, tile: 100, phan: 2}, {bai: su-kien, tile: 150, phan: 3}]
     name: thu ${{matrix.bai}}${{matrix.phan}} ${{matrix.tile}}%
     runs-on: windows-latest
     timeout-minutes: 12

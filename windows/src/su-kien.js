@@ -1,8 +1,8 @@
 // Chuyện vui của mèo: mỗi sự kiện là một kịch bản viết như kể chuyện, chạy từng khung hình bằng `yield`.
 // Kịch bản mượn mèo (trạng thái `dien` trong meo.js), bày đồ vật ra (mỗi món là một lớp hình riêng), diễn xong thì trả mèo, dọn sạch.
 // Người dùng nhấc mèo giữa chừng, mở phim toàn màn hình hay đổi cỡ thì buổi diễn dừng ngay và cũng dọn sạch.
-import * as V from 'dovat';
-import {clamp,mix,em,MU} from 'dovat';
+import * as V from './do-vat.js';
+import {clamp,mix,em,MU} from './do-vat.js';
 
 const {sin,cos,abs,min,max,PI,floor,ceil,round,sign,hypot,sqrt,random}=Math,TAU=2*PI;
 const rnd=(a,b)=>a+random()*(b-a),pick=a=>a[random()*a.length|0],chance=p=>random()<p;
@@ -344,8 +344,8 @@ let V2=null;
 export class SuKien {
   constructor(nha){this.nha=nha;V2=globalThis.MEO2D;this.so=1;this.dien=null;this.hen=rnd(50,100);this.gan=[];this.deoDs=[];this.lam=0;this.nhacAt=0;this.nhacLau=0;this.phutAt=0;this.daNhac={}}
   get S(){return this.nha._opt.size}
-  /* mèo đang đội gì: mũ theo mùa hoặc mũ tự chọn, cộng đồ của sự kiện, cộng đồ đeo tạm */
-  doi(con){const c=con.pet.cat,m=this.nha._opt.mu,k=m=='mua'?this._mua:m,L=[],them=c.phu2||[];if(k&&MU[k]&&!them.some(q=>q!=MU.aoChoang&&q!=MU.matNa))L.push(MU[k]);L.push(...them);for(const q of this.deoDs)if(q.con==con&&!L.includes(MU[q.k]))L.push(MU[q.k]);c.phu=L.length?L:null}
+  /* mèo đang đội gì: mũ theo mùa hoặc mũ tự chọn (đang mặc trang phục thì thôi, trang phục có mũ riêng), cộng đồ của sự kiện, cộng đồ đeo tạm */
+  doi(con){const c=con.pet.cat,m=this.nha._opt.mu,k=m=='mua'?this._mua:m,L=[],them=c.phu2||[];if(k&&MU[k]&&!c.do&&!them.some(q=>q!=MU.aoChoang&&q!=MU.matNa))L.push(MU[k]);L.push(...them);for(const q of this.deoDs)if(q.con==con&&!L.includes(MU[q.k]))L.push(MU[q.k]);c.phu=L.length?L:null}
   deo(con,k,giay){this.deoDs.push({con,k,het:giay})}
 
   khung(dt){

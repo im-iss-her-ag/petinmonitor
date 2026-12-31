@@ -2,13 +2,13 @@
 use crate::da;
 use rquickjs::{CatchResultExt, Context, Ctx, Function, Module, Object, Runtime};
 
-const MEO: &str = include_str!("../../ubuntu/meo-nha@pet.local/meo.js");
-const HINH2D: &str = include_str!("../../ubuntu/meo-nha@pet.local/hinh2d.js");
 const MEO2D: &str = include_str!("../../hai-meo/meo2d.js");
-const CHOI: &str = include_str!("../../ubuntu/meo-nha@pet.local/choi.js");
-const DO_VAT: &str = include_str!("do-vat.js");
-const SU_KIEN: &str = include_str!("su-kien.js");
-const NHA: &str = include_str!("nha.js");
+macro_rules! chung { ($($f:literal),*) => { &[$(($f, include_str!(concat!("../../ubuntu/meo-nha@pet.local/", $f)))),*] } }
+macro_rules! rieng { ($($f:literal),*) => { &[$(($f, include_str!($f))),*] } }
+/// nạp theo thứ tự này: file nào cần file khác thì đứng sau. Nhóm đầu dùng chung với bản Ubuntu.
+const CHUNG: &[(&str, &str)] = chung!("meo.js", "hinh2d.js", "long.js", "choi.js", "cay.js", "tet.js", "vui.js", "nhacua.js");
+const RIENG: &[(&str, &str)] = rieng!("ten.js", "do-vat.js", "su-kien.js", "bay-do.js", "loa.js");
+const NHA: [(&str, &str); 2] = [("bang.js", include_str!("bang.js")), ("nha.js", include_str!("nha.js"))];
 
 pub struct Nao { pub ctx: Context, _rt: Runtime }
 
@@ -39,7 +39,7 @@ impl Nao {
             let chay = || -> rquickjs::Result<()> {
                 let may = Object::new(c.clone())?; dat(&c, &may)?; c.globals().set("may", may)?;
                 c.eval::<(), _>("globalThis.setTimeout??=()=>0")?;
-                for (ten, ma) in [("meo", MEO), ("hinh2d", HINH2D), ("dovat", DO_VAT), ("sukien", SU_KIEN), ("choi", CHOI), ("nha", NHA)] { let (_, hua) = Module::declare(c.clone(), ten, ma)?.eval()?; hua.finish::<()>()? }
+                for (ten, ma) in CHUNG.iter().chain(RIENG).chain(&NHA) { let (_, hua) = Module::declare(c.clone(), *ten, *ma)?.eval()?; hua.finish::<()>()? }
                 Ok(())
             };
             chay().catch(&c).map_err(|e| e.to_string())

@@ -6,10 +6,9 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import M from './meo2d.js';
-import {KIEU,GIONG,MAC,kiemLong,kiemTen,lamLong} from './long.js';
+import {KIEU,GIONG,SAN,kiemLong,kiemTen,lamLong} from './long.js';
 import {BANGLONG,BANGMAT,TAM,veMeo,hop,chu,doc_,Khung,macCss} from './cuaso.js';
 
-const SAN={den:{...MAC,nen:'#1d1d21',kieu:'tron',mat:'#f5d53b',nguc:false,mom:false,tat:false,tinh:'den'},trang:{...MAC,nen:'#fffefb',kieu:'tron',mat:'#6fb4e4',nguc:false,mom:false,tat:false,tinh:'trang'},tamthe:{...MAC,nen:'#fffdf8',kieu:'khoang',m1:'#ee9440',m2:'#2b2728',mat:'#f2b632',nguc:false,mom:false,tat:false,tinh:'tamthe'},muop:{...MAC,nen:'#b19878',kieu:'van',m1:'#4a3b2f',mat:'#d9e05a',nguc:false,mom:true,tat:false,tinh:'muop'},xam:{...MAC,nen:'#868d97',kieu:'tron',mat:'#f3b03c',nguc:false,mom:false,tat:false,tinh:'xam'}};
 const TINH=[['den','Lì','Thong thả, ít giật mình'],['trang','Nhát','Dễ hoảng, được vuốt thì mau ra tim'],['tamthe','Chảnh','Hay liếm lông, quay lưng'],['muop','Phá','Chạy nhanh, hay bày trò'],['xam','Ham ngủ','Ngủ nhiều, đi chậm']];
 const DANG=[['ngoi','Ngồi'],['di','Đi'],['ngu','Ngủ'],['xach','Nhấc']],bang=(a,b)=>JSON.stringify(a)==JSON.stringify(b),PID=new Gio.Credentials().get_unix_pid();
 GLib.mkdir_with_parents(TAM,0o755);GIONG.forEach(([,o],i)=>{M.MAU['g'+i]=lamLong(kiemLong(o))});

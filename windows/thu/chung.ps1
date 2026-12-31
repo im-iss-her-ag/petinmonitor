@@ -26,6 +26,8 @@ static class W {
   [DllImport("user32")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
   [DllImport("user32")] public static extern IntPtr GetWindow(IntPtr h, uint c);
+  [DllImport("user32")] public static extern bool GetClientRect(IntPtr h, out R r);
+  [DllImport("user32")] public static extern bool ClientToScreen(IntPtr h, ref System.Drawing.Point p);
   [DllImport("user32")] public static extern int GetGuiResources(IntPtr p, int k);
   [DllImport("user32")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32")] public static extern uint GetWindowThreadProcessId(IntPtr h, out int p);
@@ -62,6 +64,10 @@ public static class U {
   public static long Meo(int i) { long k = 0; W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaCon" && (W.GetWindowLong(h, -20) & 0x20) == 0 && W.GetWindowLong(h, -21) == i) k = h.ToInt64(); return true; }, IntPtr.Zero); return k; }
   // đồ vật của các sự kiện đang bày ra; `bam`: chỉ những món bấm vào được
   public static long[] Do(bool bam) { var k = new System.Collections.Generic.List<long>(); W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaVat" && W.IsWindowVisible(h) && (!bam || (W.GetWindowLong(h, -20) & 0x20) == 0)) k.Add(h.ToInt64()); return true; }, IntPtr.Zero); return k.ToArray(); }
+  // mọi cửa sổ đang hiện thuộc một lớp
+  public static long[] Ds(string lop) { var k = new System.Collections.Generic.List<long>(); W.EnumWindows((h, l) => { if (Ten(h) == lop && W.IsWindowVisible(h)) k.Add(h.ToInt64()); return true; }, IntPtr.Zero); return k.ToArray(); }
+  // phần bên trong của cửa sổ, tính theo màn hình
+  public static R Trong(long h) { R r; W.GetClientRect(P(h), out r); var p = new System.Drawing.Point(0, 0); W.ClientToScreen(P(h), ref p); r.L += p.X; r.Rt += p.X; r.T += p.Y; r.B += p.Y; return r; }
   public static int DemMeo() { int k = 0; W.EnumWindows((h, l) => { if (Ten(h) == "MeoNhaCon" && (W.GetWindowLong(h, -20) & 0x20) == 0 && W.IsWindowVisible(h)) k++; return true; }, IntPtr.Zero); return k; }
   // cửa sổ dòng lệnh của máy chạy thử choán gần hết màn hình: thu nhỏ hết; hộp thoại báo thiếu file trao đổi: đóng
   public static void Don() { W.EnumWindows((h, l) => { string t = Ten(h); if ((t == "CASCADIA_HOSTING_WINDOW_CLASS" || t == "ConsoleWindowClass") && W.IsWindowVisible(h)) W.ShowWindow(h, 6); if (t == "#32770") W.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); return true; }, IntPtr.Zero); }
@@ -143,8 +149,8 @@ function Bam-Menu {
   if (-not (Cho 3 { [U]::Menu() -ne 0 })) { return $false }; Ngu .3; $h = [U]::Menu()
   foreach ($t in $args) { $i = [U]::MucSo($h, $t); if ($i -lt 0) { Write-Host "không có mục $t"; [U]::Phim(27); return $false }; $r = [U]::MucO($h, $i); [U]::Toi([int](($r.L + $r.Rt) / 2), [int](($r.T + $r.B) / 2)); Ngu .2; $c = [U]::MucCon($h, $i); [U]::Nut(2); [U]::Nut(4); Ngu .7; if ($c) { $h = $c } }
   return (Cho 2 { [U]::Menu() -eq 0 }) }
-# mặc định tắt các chuyện vui tự đến để bài thử khỏi bị xen ngang; bài nào cần thì tự ghi file lựa chọn trước
-function Nuoi { if (-not (Test-Path $luu)) { Set-Content $luu '{"chuyen":"tat","nhac":false,"mu":"khong"}' }; $q = Start-Process $script:Exe -PassThru; $null = $q.Handle; [void](Cho 8 { [U]::Hien((Meo)) }); if ($q.HasExited) { Ngu 3; throw ("mèo tự tắt, mã thoát 0x{0:x}" -f $q.ExitCode) }; $q }
+# mở kín (/an): không hiện bảng cài đặt, khỏi che chỗ mèo đứng. Mặc định tắt các chuyện vui tự đến để bài thử khỏi bị xen ngang; bài nào cần thì tự ghi file lựa chọn trước
+function Nuoi { if (-not (Test-Path $luu)) { Set-Content $luu '{"chuyen":"tat","nhac":false,"mu":"khong"}' }; $q = Start-Process $script:Exe -ArgumentList '/an' -PassThru; $null = $q.Handle; [void](Cho 8 { [U]::Hien((Meo)) }); if ($q.HasExited) { Ngu 3; throw ("mèo tự tắt, mã thoát 0x{0:x}" -f $q.ExitCode) }; $q }
 function Tat($q) { [U]::Gui([U]::Tim("MeoNhaChinh", $false), 0x10, 0); [void]$q.WaitForExit(5000); $q.HasExited -and $q.ExitCode -eq 0 }
 # cuối bài: mèo còn sống, thoát êm, không ghi lỗi
 function Xong($q) {
