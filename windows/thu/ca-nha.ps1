@@ -15,7 +15,8 @@ Lam 'chay'; Bao "bật tự chạy" ((Get-ItemProperty $khoa).MeoNha -eq "`"$Exe
 # menu ở khay: bốn món đồ chơi với mèo; nhắc từ dòng lệnh
 Bao "menu: thả chuột đồ chơi" ((Bam-Menu "Chuột đồ chơi") -and (Cho 6 { [U]::Do($false).Count -gt 0 })) "$([U]::Do($false).Count) món đồ"; Lam 'goi'; Ngu 2
 Start-Process $Exe -ArgumentList 'nhac', '"Build xong"' -Wait; Bao "nhắc từ dòng lệnh: mèo giơ bảng" (Cho 6 { [U]::Do($true).Count -gt 0 }); Ngu 1.5; Chup "2-nhac"; $q = [U]::Do($true); if ($q.Count) { $o = [U]::O($q[0]); [U]::Toi([int](($o.L + $o.Rt) / 2), [int]($o.T + ($o.B - $o.T) * .3)); Ngu .1; [U]::Nut(2); [U]::Nut(4); Bao "bấm vào bảng thì mèo cất" (Cho 4 { [U]::Do($false).Count -eq 0 }) }
-Lam 'goi'; Ngu .3; Lam 'goi'; Bao "gọi mèo" ((Cho 1.5 { -not (Dung-Tren $san 0) -or -not (Dung-Tren $san 1) })); [void](Cho 8 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) })
+# gọi lần đầu mèo có thể lờ đi, gọi lại thì chắc chắn tới; nó nhảy lên chỉ một thoáng nên phải nhìn ngay
+$nhay = $false; for ($i = 0; $i -lt 5 -and -not $nhay; $i++) { Start-Process $Exe -ArgumentList 'lam', 'goi' -Wait; $nhay = Cho 1.2 { -not (Dung-Tren $san 0) -or -not (Dung-Tren $san 1) } }; Bao "gọi mèo" $nhay; [void](Cho 8 { (Dung-Tren $san 0) -and (Dung-Tren $san 1) -and (Dung-Tren $san 2) })
 Bao "cho ngủ" (Bam-Menu "Đi ngủ"); Ngu 7; Chup "3-ngu"; $p.Refresh(); $c0 = $p.TotalProcessorTime.TotalSeconds; Ngu 10; $p.Refresh(); $cpu = ($p.TotalProcessorTime.TotalSeconds - $c0) * 10; Bao "ba con ngủ thì nhẹ máy" ($cpu -lt 25) ("{0:n0}% của một nhân" -f $cpu)
 
 # Explorer chạy lại thì khay đồng hồ phải có lại mèo
