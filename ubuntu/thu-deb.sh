@@ -25,7 +25,9 @@ co io.github.petinmonitor.MeoNha || hong 'bảng mèo không mở'; co io.github
 # máy chậm thì mèo nạp hình lâu, con đang nhảy dở phải đáp xuống đã: chờ tối đa bấy nhiêu nửa giây
 cho(){ for _ in $(seq "$2"); do lam Lay | grep -q "$1" && return; sleep .5; done; return 1; }
 cho '"dang":\["' 40 || hong 'bật tắt liên tục rồi mèo không ra'
-lam Lam 'nep ngoan' null | grep -q '"nep":"ngoan"' || hong 'đổi nếp sống không ăn'; lam Lam 'thu thap' null > /dev/null; cho '"ma":"thap","con":' 20 || hong 'bảo mèo diễn mà không diễn'; sleep 2
+# máy sạch thì GNOME mở sẵn màn hình tổng quan, lúc đó mèo không bày trò: đóng lại đã
+tongquan(){ T='org.gnome.Shell -o /org/gnome/Shell -m org.freedesktop.DBus.Properties'; gdbus call --session -d $T.Get org.gnome.Shell OverviewActive; gdbus call --session -d $T.Set org.gnome.Shell OverviewActive '<false>' > /dev/null; sleep 1; }
+lam Lam 'nep ngoan' null | grep -q '"nep":"ngoan"' || hong 'đổi nếp sống không ăn'; tongquan; lam Lam 'thu thap' null > /dev/null; cho '"ma":"thap","con":' 20 || hong "bảo mèo diễn mà không diễn, tổng quan: $(tongquan), $(lam Lay | grep -o '"dang":.*' | cut -c1-300)"; sleep 2
 meo-nha nhac 'Xong "việc" rồi' || hong 'meo-nha nhac báo lỗi'; cho 'Xong .*việc' 6 || hong 'lời nhắc không tới nơi'; sleep 6
 lam Lam 'tat 1' null | grep -q '"dang":\[\]' || hong 'tắt mèo mà mèo còn'; sleep 1; meo-nha ra; cho '"dang":\["' 20 || hong 'gọi lại mà mèo không ra'
 # như vừa cài đè bản mới lúc đang tắt mèo: phải nạp lại và mèo ra
